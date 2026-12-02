@@ -621,5 +621,7 @@
   "transfer_tab": "ट्रांसफर",
   "underscore": "अंडरस्कोर",
   "Show statistics forecast": "आंकड़ों में पूर्वानुमान दिखाएं",
-  "Estimate the part of the period that has not happened yet": "अवधि के उस हिस्से का अनुमान लगाता है जो अभी नहीं बीता"
+  "Estimate the part of the period that has not happened yet": "अवधि के उस हिस्से का अनुमान लगाता है जो अभी नहीं बीता",
+  "Forecasting model": "पूर्वानुमान मॉडल",
+  "Which model estimates the missing part of the period": "अवधि के शेष हिस्से का अनुमान कौन-सा मॉडल लगाता है"
 }

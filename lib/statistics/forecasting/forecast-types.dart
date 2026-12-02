@@ -189,6 +189,13 @@ class ForecastSettings {
   /// caller.
   final bool enableRecurringProjection;
 
+  /// Model forced by the user, for every interval.
+  ///
+  /// Null keeps the built-in per-interval choice. Set from the settings
+  /// dropdown: some users trust one model more than the default mix, and the
+  /// benchmark is public enough that they can check.
+  final ForecastMethod? forcedMethod;
+
   /// Model pinned per granularity, bypassing the race.
   ///
   /// Empty means "let the backtest decide". Used by the benchmark to compare a
@@ -204,6 +211,7 @@ class ForecastSettings {
     this.intervalZ = 1.2816, // 80% two-sided normal
     this.maxForecastHorizonBins = 12,
     this.enableRecurringProjection = true,
+    this.forcedMethod,
     this.pinnedMethods = const {},
   });
 
@@ -216,6 +224,7 @@ class ForecastSettings {
     double? intervalZ,
     int? maxForecastHorizonBins,
     bool? enableRecurringProjection,
+    ForecastMethod? forcedMethod,
     Map<ForecastGranularity, ForecastMethod>? pinnedMethods,
   }) {
     return ForecastSettings(
@@ -229,6 +238,7 @@ class ForecastSettings {
           maxForecastHorizonBins ?? this.maxForecastHorizonBins,
       enableRecurringProjection:
           enableRecurringProjection ?? this.enableRecurringProjection,
+      forcedMethod: forcedMethod ?? this.forcedMethod,
       pinnedMethods: pinnedMethods ?? this.pinnedMethods,
     );
   }

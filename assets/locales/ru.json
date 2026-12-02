@@ -621,5 +621,7 @@
   "transfer_tab": "Перевод",
   "underscore": "подчеркивание",
   "Show statistics forecast": "Показывать прогноз в статистике",
-  "Estimate the part of the period that has not happened yet": "Оценивает часть периода, которая ещё не прошла"
+  "Estimate the part of the period that has not happened yet": "Оценивает часть периода, которая ещё не прошла",
+  "Forecasting model": "Модель прогноза",
+  "Which model estimates the missing part of the period": "Какая модель оценивает оставшуюся часть периода"
 }

@@ -53,8 +53,8 @@ Each interval uses a fixed model:
 
 | Interval | Model | Why |
 |----------|-------|-----|
-| Daily bins (week view) | median | most days are empty, the median is the right point estimate |
-| Weekly bins (month view) | winsorized average | a 7-day sum over a 1-5 week horizon: the recent level is the signal |
+| Daily bins (week view) | winsorized average | the median day is ~30% of the mean day, so a total built from medians is systematically low (bias -200 EUR per bin vs -116 for the average) |
+| Weekly bins (month view) | winsorized average **shaped by position** | the 1-7 bin holds 30-40% of a month (rent, bills, payday), not 7/30 |
 | Monthly bins (year view) | EmaForecasting | a year-ahead horizon: same-month analogue plus the recent months |
 | Yearly bins | winsorized average | very long horizon, too few observations for anything else |
 
@@ -280,6 +280,27 @@ survives (default 0, it makes no consistent difference on this data either).
 The lesson worth keeping: **the ranking criterion must be validated on data it
 was not tuned on**, exactly like the forecast itself.
 
+## The shape of the period matters more than the level
+
+A flat daily rate is a poor description of a real month. Measured on the
+reference history, mean error per bin position (forecast minus actual):
+
+| Bin | Flat rate | Shaped by position |
+|-----|-----------|--------------------|
+| 1-7 | **-265 EUR** | +42 EUR |
+| 8-14 | +152 EUR | +28 EUR |
+| 15-21 | -165 EUR | -138 EUR |
+| 22-28 | +148 EUR | +14 EUR |
+| 29-end | +87 EUR | -3 EUR |
+| all | -10 EUR | -12 EUR |
+
+The flat rate compensates an under-forecast of the first bin with an
+over-forecast of the others, so the monthly total looks fine while every
+individual bar is wrong. The shaped model takes the *per-day* share of each
+position from the last months (medians), multiplies it by the expected monthly
+total, and normalises with the current month's bin lengths so 28- and 31-day
+months both add up.
+
 ## Cost and size
 
 One chart refresh, measured with `dart run tool/forecast_perf.dart` (510 records
@@ -361,6 +382,31 @@ Design decisions, and why:
   selection, and a period-level projection next to it would be misleading);
 * **the same swatch in the card and the chart**, so the number and the striped
   bars are visibly the same thing.
+
+## Choosing the model
+
+Settings > Statistics > "Forecasting model" overrides the per-interval choice:
+
+| Option | Effect |
+|--------|--------|
+| **Auto** (default) | the per-interval pin: average (shaped) on weekly bins, EmaForecasting on monthly bins, average on daily bins |
+| Average | the shaped winsorized average everywhere |
+| Median | the daily median everywhere |
+| EmaForecasting | the analogue model everywhere |
+
+Measured on the reference history, median absolute error of the projected total
+(month / year / week):
+
+| Model | Month | Year | Week |
+|-------|-------|------|------|
+| Auto | **212** | **3104** | **73** |
+| EmaForecasting | 234 | 3104 | 109 |
+| Average | 212 | 3453 | 73 |
+
+`Auto` already uses EmaForecasting exactly where it wins (the year view) and
+nowhere else, which is why forcing it globally only loses accuracy. The setting
+exists because a different user may see different numbers; the benchmark can be
+pointed at a backup to check (`--force=<model>`).
 
 ## Turning it off
 

@@ -621,5 +621,7 @@
   "transfer_tab": "பரிமாற்றம்",
   "underscore": "அடிக்கீறு",
   "Show statistics forecast": "புள்ளிவிவரங்களில் முன்னறிவிப்பைக் காட்டு",
-  "Estimate the part of the period that has not happened yet": "இன்னும் நடக்காத காலகட்டத்தின் பகுதியை மதிப்பிடுகிறது"
+  "Estimate the part of the period that has not happened yet": "இன்னும் நடக்காத காலகட்டத்தின் பகுதியை மதிப்பிடுகிறது",
+  "Forecasting model": "முன்னறிவிப்பு மாதிரி",
+  "Which model estimates the missing part of the period": "காலகட்டத்தின் மீதமுள்ள பகுதியை எந்த மாதிரி மதிப்பிடுகிறது"
 }

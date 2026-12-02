@@ -621,5 +621,7 @@
   "transfer_tab": "Umbuchung",
   "underscore": "Unterstrich",
   "Show statistics forecast": "Prognose in der Statistik anzeigen",
-  "Estimate the part of the period that has not happened yet": "Schätzt den noch nicht vergangenen Teil des Zeitraums"
+  "Estimate the part of the period that has not happened yet": "Schätzt den noch nicht vergangenen Teil des Zeitraums",
+  "Forecasting model": "Prognosemodell",
+  "Which model estimates the missing part of the period": "Welches Modell den noch fehlenden Teil des Zeitraums schätzt"
 }

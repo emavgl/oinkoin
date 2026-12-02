@@ -621,5 +621,7 @@
   "transfer_tab": "ଟ୍ରାନ୍ସଫର୍",
   "underscore": "ଅଣ୍ଡରସ୍କୋର",
   "Show statistics forecast": "ପରିସଂଖ୍ୟାନରେ ପୂର୍ବାନୁମାନ ଦେଖାନ୍ତୁ",
-  "Estimate the part of the period that has not happened yet": "ଅବଧିର ଯେଉଁ ଅଂଶ ଏପର୍ଯ୍ୟନ୍ତ ଘଟି ନାହିଁ ତାହା ଅନୁମାନ କରେ"
+  "Estimate the part of the period that has not happened yet": "ଅବଧିର ଯେଉଁ ଅଂଶ ଏପର୍ଯ୍ୟନ୍ତ ଘଟି ନାହିଁ ତାହା ଅନୁମାନ କରେ",
+  "Forecasting model": "ପୂର୍ବାନୁମାନ ମଡେଲ",
+  "Which model estimates the missing part of the period": "ଅବଧିର ବାକି ଅଂଶକୁ କେଉଁ ମଡେଲ ଅନୁମାନ କରେ"
 }

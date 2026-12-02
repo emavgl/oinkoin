@@ -621,5 +621,7 @@
   "transfer_tab": "Փոխանցում",
   "underscore": "ստորագիծ",
   "Show statistics forecast": "Ցուցադրել կանխատեսումը վիճակագրությունում",
-  "Estimate the part of the period that has not happened yet": "Գնահատում է ժամանակաշրջանի այն մասը, որը դեռ չի անցել"
+  "Estimate the part of the period that has not happened yet": "Գնահատում է ժամանակաշրջանի այն մասը, որը դեռ չի անցել",
+  "Forecasting model": "Կանխատեսման մոդել",
+  "Which model estimates the missing part of the period": "Ո՞ր մոդելն է գնահատում ժամանակաշրջանի մնացած մասը"
 }

@@ -16,6 +16,8 @@ import 'package:piggybank/models/wallet.dart';
 import 'package:piggybank/services/database/database-interface.dart';
 import 'package:piggybank/services/service-config.dart';
 import 'package:piggybank/settings/constants/homepage-time-interval.dart';
+import 'package:piggybank/statistics/forecasting/forecasting.dart'
+    show ForecastMethod;
 import 'package:piggybank/settings/constants/overview-time-interval.dart';
 import 'package:piggybank/settings/constants/preferences-keys.dart';
 import 'package:piggybank/settings/currencies-page.dart';
@@ -538,6 +540,21 @@ HomepageTimeInterval getHomepageTimeIntervalEnumSetting() {
   var userDefinedHomepageIntervalIndex = PreferencesUtils.getOrDefault<int>(
       ServiceConfig.sharedPreferences!, PreferencesKeys.homepageTimeInterval)!;
   return HomepageTimeInterval.values[userDefinedHomepageIntervalIndex];
+}
+
+/// Model the user chose for the statistics forecast.
+///
+/// Null means "auto": the engine picks one per interval (the default).
+ForecastMethod? getForcedForecastMethod() {
+  final prefs = ServiceConfig.sharedPreferences;
+  if (prefs == null) return null;
+  final stored = PreferencesUtils.getOrDefault<String>(
+      prefs, PreferencesKeys.forecastMethod);
+  if (stored == null || stored.isEmpty || stored == 'auto') return null;
+  for (final method in ForecastMethod.values) {
+    if (method.name == stored) return method;
+  }
+  return null;
 }
 
 /// Whether the statistics bar chart should draw the estimated part of the

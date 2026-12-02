@@ -4,7 +4,7 @@ import 'package:piggybank/models/record.dart';
 import 'package:piggybank/models/wallet.dart';
 import 'package:piggybank/statistics/forecast-adapter.dart';
 import 'package:piggybank/statistics/forecasting/forecasting.dart'
-    show ForecastResult;
+    show ForecastMethod, ForecastResult;
 import 'package:piggybank/statistics/overview-card.dart';
 import 'package:piggybank/statistics/statistics-models.dart';
 import 'package:piggybank/statistics/statistics-summary-card.dart';
@@ -86,6 +86,7 @@ class StatisticsTabPageState extends State<StatisticsTabPage> {
   DateTime? _forecastTo;
   AggregationMethod? _forecastMethod;
   GroupByType? _forecastGroupBy;
+  ForecastMethod? _forecastMethodOverride;
 
   @override
   void initState() {
@@ -114,7 +115,9 @@ class StatisticsTabPageState extends State<StatisticsTabPage> {
   /// there is nothing left to estimate.
   ForecastResult? _forecastFor(List<Record?> records) {
     if (!widget.showForecast) return null;
+    final method = getForcedForecastMethod();
     final unchanged = identical(records, _forecastRecords) &&
+        method == _forecastMethodOverride &&
         _forecastFrom == widget.from &&
         _forecastTo == widget.to &&
         _forecastMethod == aggregationMethod &&
@@ -126,6 +129,7 @@ class StatisticsTabPageState extends State<StatisticsTabPage> {
     _forecastTo = widget.to;
     _forecastMethod = aggregationMethod;
     _forecastGroupBy = groupByType;
+    _forecastMethodOverride = method;
 
     try {
       _cachedForecast = forecastStatisticsChart(
@@ -137,6 +141,7 @@ class StatisticsTabPageState extends State<StatisticsTabPage> {
         now: DateTime.now(),
         walletCurrencyMap: widget.walletCurrencyMap,
         include: widget.forecastRecordFilter,
+        forcedMethod: method,
       );
     } catch (_) {
       // A forecast must never break the statistics page.

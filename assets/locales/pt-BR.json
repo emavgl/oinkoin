@@ -621,5 +621,7 @@
   "transfer_tab": "Transf.",
   "underscore": "underline",
   "Show statistics forecast": "Exibir a previsão nas estatísticas",
-  "Estimate the part of the period that has not happened yet": "Estima a parte do período que ainda não aconteceu"
+  "Estimate the part of the period that has not happened yet": "Estima a parte do período que ainda não aconteceu",
+  "Forecasting model": "Modelo de previsão",
+  "Which model estimates the missing part of the period": "Qual modelo estima a parte que falta do período"
 }

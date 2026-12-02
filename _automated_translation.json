@@ -8,7 +8,7 @@
       "skip": "Should not be translated (brand names, technical terms, or intentionally English)"
     },
     "last_updated": "2026-12-03",
-    "total_keys": 626
+    "total_keys": 628
   },
   "keys": {
     " and all its records, wallets and recurrent patterns?": {
@@ -6292,6 +6292,26 @@
       "component": "switch subtitle",
       "meaning": "The chart estimates the future (not yet elapsed) portion of the selected period, e.g. the remaining weeks of the month",
       "notes": "Third person singular, describing what the setting does. Keep 'period' generic (month/week/year).",
+      "status": "verified"
+    },
+    "Forecasting model": {
+      "key": "Forecasting model",
+      "context": "Settings > Statistics: title of the dropdown that lets the user pick the model used to estimate the missing part of the period",
+      "file": "lib/settings/customization-page.dart",
+      "page": "Settings > Statistics",
+      "component": "dropdown title",
+      "meaning": "Which statistical model produces the estimate; 'Auto' lets the engine choose one per interval",
+      "notes": "Noun phrase. Options under it are 'Auto', 'Average', 'Median' and 'EmaForecasting' (the last is a model name, kept as-is).",
+      "status": "verified"
+    },
+    "Which model estimates the missing part of the period": {
+      "key": "Which model estimates the missing part of the period",
+      "context": "Subtitle under the 'Forecasting model' dropdown in Settings > Statistics",
+      "file": "lib/settings/customization-page.dart",
+      "page": "Settings > Statistics",
+      "component": "dropdown subtitle",
+      "meaning": "Explains that the choice only affects the estimation of the future part of the displayed period",
+      "notes": "Third person singular; keep 'period' generic (month/week/year).",
       "status": "verified"
     }
   }

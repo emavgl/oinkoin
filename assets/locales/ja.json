@@ -621,5 +621,7 @@
   "transfer_tab": "振替",
   "underscore": "アンダースコア",
   "Show statistics forecast": "統計に予測を表示",
-  "Estimate the part of the period that has not happened yet": "まだ経過していない期間の部分を推定します"
+  "Estimate the part of the period that has not happened yet": "まだ経過していない期間の部分を推定します",
+  "Forecasting model": "予測モデル",
+  "Which model estimates the missing part of the period": "期間の残りを推定するモデル"
 }

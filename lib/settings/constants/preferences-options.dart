@@ -159,6 +159,15 @@ class PreferencesOptions {
         "All".i18n: 999,
       };
 
+  /// Values are the stable identifiers stored in the preferences; the keys are
+  /// what the user reads in the dropdown.
+  static Map<String, String> get forecastMethod => {
+        "Auto".i18n: 'auto',
+        "Average".i18n: 'average',
+        "Median".i18n: 'median',
+        "EmaForecasting": 'emaForecasting',
+      };
+
   static Map<String, int> get amountInputKeyboardType => {
         "Phone keyboard (with math symbols)".i18n: 0,
         "Number keyboard".i18n: 1,

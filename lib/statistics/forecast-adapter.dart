@@ -69,6 +69,7 @@ fc.ForecastResult forecastStatisticsChart({
   Map<int, String?> walletCurrencyMap = const {},
   fc.ForecastSettings settings = const fc.ForecastSettings(),
   bool Function(Record? record)? include,
+  fc.ForecastMethod? forcedMethod,
 }) {
   final granularity = forecastGranularityOf(aggregationMethod);
   final visible = toForecastRecords(
@@ -81,7 +82,10 @@ fc.ForecastResult forecastStatisticsChart({
           walletCurrencyMap: walletCurrencyMap);
 
   final today = DateTime(now.year, now.month, now.day);
-  return fc.SpendingForecaster(settings: settings).forecast(
+  final effectiveSettings = forcedMethod == null
+      ? settings
+      : settings.copyWith(forcedMethod: forcedMethod);
+  return fc.SpendingForecaster(settings: effectiveSettings).forecast(
     records: visible,
     history: past,
     granularity: granularity,

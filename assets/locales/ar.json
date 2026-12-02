@@ -621,5 +621,7 @@
   "transfer_tab": "تحويل",
   "underscore": "واصلة سفلية",
   "Show statistics forecast": "إظهار التوقعات في الإحصائيات",
-  "Estimate the part of the period that has not happened yet": "يقدّر الجزء من الفترة الذي لم يمضِ بعد"
+  "Estimate the part of the period that has not happened yet": "يقدّر الجزء من الفترة الذي لم يمضِ بعد",
+  "Forecasting model": "نموذج التوقعات",
+  "Which model estimates the missing part of the period": "أي نموذج يقدّر الجزء المتبقي من الفترة"
 }

@@ -286,6 +286,11 @@ class CustomizationPageState extends State<CustomizationPage> {
     statisticsPieChartNumberOfCategoriesToDisplay = getKeyFromObject<int>(
         PreferencesOptions.numberOfCategoriesForPieChart,
         numberOfCategoriesToDisplayIndex);
+    forecastMethodKey = getKeyFromObject<String>(
+        PreferencesOptions.forecastMethod,
+        PreferencesUtils.getOrDefault<String>(
+            prefs, PreferencesKeys.forecastMethod),
+        defaultKey: PreferencesOptions.forecastMethod.keys.first);
   }
 
   Future<void> fetchDatabasePreferences() async {
@@ -386,6 +391,7 @@ class CustomizationPageState extends State<CustomizationPage> {
   late bool appLockIsAvailable;
   late bool enableAppLock;
   late bool statisticsPieChartUseCategoryColors;
+  late String forecastMethodKey;
   late String statisticsPieChartNumberOfCategoriesToDisplay;
   late String walletBalanceModeDropdownKey;
 
@@ -948,6 +954,18 @@ class CustomizationPageState extends State<CustomizationPage> {
           selectedDropdownKey: statisticsPieChartNumberOfCategoriesToDisplay,
           sharedConfigKey:
               PreferencesKeys.statisticsPieChartNumberOfCategoriesToDisplay,
+        ),
+      ),
+      _CustomizationOption(
+        section: "Statistics",
+        title: "Forecasting model",
+        subtitle: "Which model estimates the missing part of the period",
+        builder: () => DropdownCustomizationItem<String>(
+          title: "Forecasting model".i18n,
+          subtitle: "Which model estimates the missing part of the period".i18n,
+          dropdownValues: PreferencesOptions.forecastMethod,
+          selectedDropdownKey: forecastMethodKey,
+          sharedConfigKey: PreferencesKeys.forecastMethod,
         ),
       ),
       _CustomizationOption(

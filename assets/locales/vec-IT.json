@@ -621,5 +621,7 @@
   "transfer_tab": "Trasfer.",
   "underscore": "sotołinea",
   "Show statistics forecast": "Mostra ła prevision inte statìsteghe",
-  "Estimate the part of the period that has not happened yet": "El stima ła parte del periodo che no ła xe ncora sucedesta"
+  "Estimate the part of the period that has not happened yet": "El stima ła parte del periodo che no ła xe ncora sucedesta",
+  "Forecasting model": "Modèło de prevision",
+  "Which model estimates the missing part of the period": "Qual modèło el stima ła parte che manca del periodo"
 }

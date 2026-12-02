@@ -621,5 +621,7 @@
   "transfer_tab": "Prijenos",
   "underscore": "podvlaka",
   "Show statistics forecast": "Prikaži prognozu u statistici",
-  "Estimate the part of the period that has not happened yet": "Procjenjuje dio razdoblja koji se još nije dogodio"
+  "Estimate the part of the period that has not happened yet": "Procjenjuje dio razdoblja koji se još nije dogodio",
+  "Forecasting model": "Model prognoze",
+  "Which model estimates the missing part of the period": "Koji model procjenjuje dio razdoblja koji nedostaje"
 }

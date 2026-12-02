@@ -44,6 +44,7 @@ class PreferencesDefaultValues {
         true, // Default to restoring the amount
     PreferencesKeys.enableRecordNameSuggestions: true, // Default to enabled
     PreferencesKeys.showStatisticsForecast: true, // Default to enabled
+    PreferencesKeys.forecastMethod: 'auto',
     PreferencesKeys.amountInputKeyboardType: getAmountInputKeyboardTypeDefault,
     PreferencesKeys.homepageTimeInterval: HomepageTimeInterval
         .CurrentMonth.index, // Default interval (e.g., current month)

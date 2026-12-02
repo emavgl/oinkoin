@@ -621,5 +621,7 @@
   "transfer_tab": "སྤོ་སྒྱུར།",
   "underscore": "གཤམ་ཐིག།",
   "Show statistics forecast": "བསྡོམས་རྩིས་གྲངས་ཐོའི་སྔོན་བཤད་མངོན་པ།",
-  "Estimate the part of the period that has not happened yet": "དུས་ཚོད་དེའི་མ་བྱུང་བའི་ཆ་ཤས་ལ་ཚོད་དཔག་བྱེད་པ།"
+  "Estimate the part of the period that has not happened yet": "དུས་ཚོད་དེའི་མ་བྱུང་བའི་ཆ་ཤས་ལ་ཚོད་དཔག་བྱེད་པ།",
+  "Forecasting model": "སྔོན་བཤད་དཔེ་དབྱིབས།",
+  "Which model estimates the missing part of the period": "དུས་ཚོད་དེའི་ལྷག་པའི་ཆ་ཤས་ལ་དཔེ་དབྱིབས་གང་གིས་ཚོད་དཔག་བྱེད་དམ།"
 }

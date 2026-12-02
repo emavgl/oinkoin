@@ -621,5 +621,7 @@
   "transfer_tab": "Overfør.",
   "underscore": "understregning",
   "Show statistics forecast": "Vis prognose i statistikken",
-  "Estimate the part of the period that has not happened yet": "Anslår den del af perioden, der endnu ikke er sket"
+  "Estimate the part of the period that has not happened yet": "Anslår den del af perioden, der endnu ikke er sket",
+  "Forecasting model": "Prognosemodel",
+  "Which model estimates the missing part of the period": "Hvilken model der anslår den manglende del af perioden"
 }

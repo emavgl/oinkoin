@@ -621,5 +621,7 @@
   "transfer_tab": "Transfer",
   "underscore": "underscore",
   "Show statistics forecast": "Show statistics forecast",
-  "Estimate the part of the period that has not happened yet": "Estimate the part of the period that has not happened yet"
+  "Estimate the part of the period that has not happened yet": "Estimate the part of the period that has not happened yet",
+  "Forecasting model": "Forecasting model",
+  "Which model estimates the missing part of the period": "Which model estimates the missing part of the period"
 }

@@ -621,5 +621,7 @@
   "transfer_tab": "转账",
   "underscore": "下划线",
   "Show statistics forecast": "在统计中显示预测",
-  "Estimate the part of the period that has not happened yet": "估算该时间段尚未发生的部分"
+  "Estimate the part of the period that has not happened yet": "估算该时间段尚未发生的部分",
+  "Forecasting model": "预测模型",
+  "Which model estimates the missing part of the period": "用哪个模型估算该时间段剩余的部分"
 }

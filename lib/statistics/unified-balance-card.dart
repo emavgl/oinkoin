@@ -206,6 +206,7 @@ class _UnifiedBalanceCardState extends State<UnifiedBalanceCard> {
         now: DateTime.now(),
         walletCurrencyMap: widget.walletCurrencyMap,
         include: (r) => r != null && isExpenseRecordForStatistics(r),
+        forcedMethod: getForcedForecastMethod(),
       );
       final income = forecastStatisticsChart(
         records: widget.records,
@@ -216,6 +217,7 @@ class _UnifiedBalanceCardState extends State<UnifiedBalanceCard> {
         now: DateTime.now(),
         walletCurrencyMap: widget.walletCurrencyMap,
         include: (r) => r != null && isIncomeRecordForStatistics(r),
+        forcedMethod: getForcedForecastMethod(),
       );
       if (!expenses.hasForecast && !income.hasForecast) return null;
       return netForecast(expenses, income);

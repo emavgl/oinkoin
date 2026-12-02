@@ -621,5 +621,7 @@
   "transfer_tab": "Μεταφορά",
   "underscore": "κάτω παύλα",
   "Show statistics forecast": "Εμφάνιση πρόβλεψης στα στατιστικά",
-  "Estimate the part of the period that has not happened yet": "Εκτιμά το τμήμα της περιόδου που δεν έχει συμβεί ακόμη"
+  "Estimate the part of the period that has not happened yet": "Εκτιμά το τμήμα της περιόδου που δεν έχει συμβεί ακόμη",
+  "Forecasting model": "Μοντέλο πρόβλεψης",
+  "Which model estimates the missing part of the period": "Ποιο μοντέλο εκτιμά το υπόλοιπο της περιόδου"
 }

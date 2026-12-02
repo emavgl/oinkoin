@@ -150,6 +150,11 @@ void main(List<String> args) {
       .where((v) => v.trim().isNotEmpty)
       .toList();
   final fromYear = _intArg(args, '--from-year');
+  final forcedName = args
+      .where((a) => a.startsWith('--force='))
+      .map((a) => a.substring('--force='.length))
+      .where((v) => v.trim().isNotEmpty)
+      .firstOrNull;
   final modelList = args
       .where((a) => a.startsWith('--models='))
       .map((a) => a.substring('--models='.length))
@@ -176,6 +181,15 @@ void main(List<String> args) {
     backtestBins: backtest ?? 8,
     rateHalfLifeDays: halfLife ?? 45,
   );
+  if (forcedName != null) {
+    final forced =
+        ForecastMethod.values.where((m) => m.name == forcedName.trim()).firstOrNull;
+    if (forced == null) {
+      stderr.writeln('Unknown method: $forcedName');
+      exit(64);
+    }
+    settings = settings.copyWith(forcedMethod: forced);
+  }
   // Only override the shipped default when the flag is given, so the benchmark
   // cannot silently drift from the app.
   if (pinSpec.isNotEmpty) {
@@ -200,6 +214,7 @@ void main(List<String> args) {
 
   stdout.writeln('Settings: winsor=${settings.winsorUpperQuantile}, '
       'backtestBins=${settings.backtestBins}, '
+      'forced=${settings.forcedMethod?.name ?? 'auto'}, '
       'halfLife=${settings.rateHalfLifeDays}, '
       'trainWindow=${settings.trainWindowDays}d');
 

@@ -621,5 +621,7 @@
   "transfer_tab": "Transfer",
   "underscore": "alt çizgi",
   "Show statistics forecast": "İstatistiklerde tahmini göster",
-  "Estimate the part of the period that has not happened yet": "Dönemin henüz gerçekleşmemiş kısmını tahmin eder"
+  "Estimate the part of the period that has not happened yet": "Dönemin henüz gerçekleşmemiş kısmını tahmin eder",
+  "Forecasting model": "Tahmin modeli",
+  "Which model estimates the missing part of the period": "Dönemin kalan kısmını hangi model tahmin eder"
 }

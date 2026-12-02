@@ -621,5 +621,7 @@
   "transfer_tab": "Transf.",
   "underscore": "guió baix",
   "Show statistics forecast": "Mostra la previsió a les estadístiques",
-  "Estimate the part of the period that has not happened yet": "Estima la part del període que encara no ha passat"
+  "Estimate the part of the period that has not happened yet": "Estima la part del període que encara no ha passat",
+  "Forecasting model": "Model de previsió",
+  "Which model estimates the missing part of the period": "Quin model estima la part que falta del període"
 }
