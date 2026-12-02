@@ -229,38 +229,28 @@ int positionInCycle(ForecastGranularity granularity, DateTime binStart) {
   }
 }
 
-/// Robust daily spending profile (layers 1 and 3).
+/// Robust daily rate of variable spending (layer 1).
 class PaceEstimate {
   /// Baseline variable spending per day (magnitude).
   final double dailyRate;
 
-  /// Seven multiplicative factors indexed by `weekday - 1`, weighted mean 1.
-  final List<double> weekdayFactors;
-
   /// Days in the training window that carry variable spending.
   final int activeDays;
 
-  const PaceEstimate({
-    required this.dailyRate,
-    required this.weekdayFactors,
-    required this.activeDays,
-  });
+  const PaceEstimate({required this.dailyRate, required this.activeDays});
 
-  static const List<double> _neutral = [1, 1, 1, 1, 1, 1, 1];
-
-  const PaceEstimate.neutral({this.dailyRate = 0})
-      : weekdayFactors = _neutral,
-        activeDays = 0;
-
-  double factorFor(DateTime day) => weekdayFactors[day.weekday - 1];
-
-  double forecastForDay(DateTime day) => dailyRate * factorFor(day);
+  const PaceEstimate.neutral({this.dailyRate = 0}) : activeDays = 0;
 }
 
-/// Fits the daily profile on the *variable* series of the training window.
+/// Fits the daily rate on the *variable* series of the training window.
 ///
 /// The window excludes "today" on purpose: today is incomplete, and including
 /// it would drag the rate down every time the chart is opened in the morning.
+///
+/// Day-of-week factors used to live here and were removed: on the reference
+/// data set "average x weekday profile" was indistinguishable from the plain
+/// average (213.8 vs 209.5 mean absolute error per weekly bin), so they were
+/// noise carrying a maintenance cost.
 PaceEstimate estimatePace(
   DailySeries train,
   ForecastSettings settings, {
@@ -275,75 +265,22 @@ PaceEstimate estimatePace(
       break;
     }
   }
-  if (firstActive < 0) {
-    return const PaceEstimate.neutral();
-  }
+  if (firstActive < 0) return const PaceEstimate.neutral();
 
   final values = train.variable.sublist(firstActive);
+  if (values.isEmpty) return const PaceEstimate.neutral();
+
   final activeDays = values.where((v) => v > 0).length;
-
-  final double rate;
-  if (values.isEmpty) {
-    return const PaceEstimate.neutral();
-  } else if (useMedian) {
-    rate = m.median(values);
-  } else {
-    rate = m.winsorizedEwmaMean(
-      values,
-      settings.rateHalfLifeDays,
-      upperQuantile: settings.winsorUpperQuantile,
-    );
-  }
-
-  if (rate <= 0) {
-    return PaceEstimate(
-      dailyRate: 0,
-      weekdayFactors: PaceEstimate._neutral,
-      activeDays: activeDays,
-    );
-  }
-
-  // Day-of-week factors, shrunk towards 1 so a single busy Saturday cannot
-  // triple the weekend profile.
-  final sums = List<double>.filled(7, 0);
-  final counts = List<int>.filled(7, 0);
-  for (var i = 0; i < values.length; i++) {
-    final dow =
-        weekdayOfDayNumber(train.startDayNumber + firstActive + i) - 1;
-    sums[dow] += values[i];
-    counts[dow] += 1;
-  }
-
-  final factors = List<double>.filled(7, 1);
-  for (var d = 0; d < 7; d++) {
-    if (counts[d] == 0) continue;
-    final observedMean = sums[d] / counts[d];
-    final shrunk = m.shrink(
-      observedMean,
-      rate,
-      counts[d].toDouble(),
-      settings.weekdayShrinkage,
-    );
-    factors[d] = shrunk / rate;
-  }
-
-  // Re-normalise so the factors do not change the overall level.
-  var weighted = 0.0;
-  var weightTotal = 0.0;
-  for (var d = 0; d < 7; d++) {
-    weighted += factors[d] * counts[d];
-    weightTotal += counts[d];
-  }
-  final normaliser = weightTotal == 0 ? 1.0 : weighted / weightTotal;
-  if (normaliser > 0.01) {
-    for (var d = 0; d < 7; d++) {
-      factors[d] = factors[d] / normaliser;
-    }
-  }
+  final rate = useMedian
+      ? m.median(values)
+      : m.winsorizedEwmaMean(
+          values,
+          settings.rateHalfLifeDays,
+          upperQuantile: settings.winsorUpperQuantile,
+        );
 
   return PaceEstimate(
-    dailyRate: rate,
-    weekdayFactors: factors,
+    dailyRate: rate.isFinite && rate > 0 ? rate : 0,
     activeDays: activeDays,
   );
 }

@@ -31,12 +31,8 @@ const _methods = <ForecastMethod>[
   ForecastMethod.recurringOnly,
   ForecastMethod.average,
   ForecastMethod.median,
-  ForecastMethod.profile,
   ForecastMethod.seasonalNaive,
   ForecastMethod.emaForecasting,
-  ForecastMethod.holtWinters,
-  ForecastMethod.croston,
-  ForecastMethod.ensemble,
   ForecastMethod.weighted,
 ];
 
@@ -152,6 +148,13 @@ void main(List<String> args) {
   final methodMargin = _doubleArg(args, '--method-margin');
   final weekMargin = _doubleArg(args, '--week-margin');
   final fromYear = _intArg(args, '--from-year');
+  final modelList = args
+      .where((a) => a.startsWith('--models='))
+      .map((a) => a.substring('--models='.length))
+      .expand((v) => v.split(','))
+      .map((v) => v.trim())
+      .where((v) => v.isNotEmpty)
+      .toSet();
   final toYear = _intArg(args, '--to-year');
   final biasPenalty = _doubleArg(args, '--bias-penalty');
 
@@ -205,7 +208,12 @@ void main(List<String> args) {
   stdout.writeln('\nEvaluating ${origins.length} simulated views '
       '(${_methods.length + 2} candidates each)...\n');
 
-  final forecaster = SpendingForecaster(settings: settings);
+  final forecaster = SpendingForecaster(
+    settings: settings,
+    models: modelList.isEmpty ? null : _modelsByName(modelList),
+  );
+  stdout.writeln('Layers in the race: '
+      '${(modelList.isEmpty ? SpendingForecaster.defaultModels().map((m) => m.method.name) : modelList).join(", ")}');
   final app = _Results();
   final cold = _Results();
   final stopwatch = Stopwatch()..start();
@@ -299,6 +307,26 @@ int? _intArg(List<String> args, String name) {
     }
   }
   return null;
+}
+
+List<VariableForecastModel> _modelsByName(Set<String> names) {
+  final available = <String, VariableForecastModel Function()>{
+    'recurring': RecurringOnlyModel.new,
+    'average': AverageModel.new,
+    'median': MedianModel.new,
+    'seasonalNaive': SeasonalNaiveModel.new,
+    'emaForecasting': EmaForecastingModel.new,
+  };
+  final out = <VariableForecastModel>[];
+  for (final name in names) {
+    final factory = available[name];
+    if (factory == null) {
+      stderr.writeln('Unknown layer: $name');
+      exit(64);
+    }
+    out.add(factory());
+  }
+  return out;
 }
 
 // -----------------------------------------------------------------------------

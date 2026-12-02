@@ -31,12 +31,12 @@ That makes it testable and runnable from a `dart run` benchmark.
 | # | Layer | File | What it does |
 |---|-------|------|--------------|
 | 0 | Recurring projection | `variable-forecaster.dart` | Projects rent, salary and subscriptions forward from their past cadence. This part is *known*, not estimated. |
-| 1 | Pace | `variable-forecaster.dart` | Robust per-day rate of variable spending: exponentially weighted, winsorized at the 95th percentile so one-offs cannot dominate. |
-| 2 | Seasonal naive | `variable-forecaster.dart` | "The same bin position in the previous cycles" (e.g. the 22-28 week of the last three months), normalised per day so month length does not distort it. |
+| 1 | Average | `variable-forecaster.dart` | Winsorized exponentially weighted average of the daily variable spending, at the 95th percentile so one-offs cannot dominate. |
+| 1b | Median | `variable-forecaster.dart` | Median of the daily variable spending. Only wins on daily bins, where most days are empty. |
+| 2 | Seasonal naive | `forecast-engine.dart` | "The same bin position in the previous cycles", normalised per day. |
 | 2b | EmaForecasting | `ema-forecasting.dart` | Weighted median of the same phase in the previous cycles (December 2025 weight 0.6, December 2024 0.36) **plus** the previous bins of the current cycle (November 2026 0.30, October 2026 0.18). Layer 2 only has the first group. |
-| 3 | Weekday profile | `variable-forecaster.dart` | Multiplicative Saturday/Sunday factors, shrunk towards 1 so a single busy weekend cannot triple them. |
-| 4 | Holt-Winters | `ets-forecaster.dart` | Damped trend + weekly seasonality, only when there are at least 8 weeks of data. |
-| 5 | Croston / TSB | `intermittent-forecaster.dart` | Methods designed for sparse, intermittent series (size of the event and interval between events). |
+
+Plus `weighted`, the inverse-error blend of the layers above.
 
 The final estimate is:
 
@@ -147,32 +147,33 @@ This is what the user actually reads: "the month will end at X".
 | View | Actual average | Showing zero (median error) | Engine (median error) | Typical error on the total |
 |------|----------------|-----------------------------|-----------------------|----------------------------|
 | Month | 2138 | 522 (24%) | **209** (10%) | -60% |
-| Year | 26185 | 11620 (44%) | **3249** (12%) | -72% |
-| Week | 492 | 129 (26%) | **89** (18%) | -31% |
+| Year | 26185 | 11620 (44%) | **3155** (12%) | -73% |
+| Week | 492 | 129 (26%) | **84** (17%) | -35% |
 
 Mean absolute error, for reference: month 900 -> 519 (-42%), year
-15501 -> 6378 (-59%), week 297 -> 233 (-22%).
+15501 -> 6611 (-57%), week 297 -> 224 (-25%).
 
 ### Accuracy of a single bin
 
 | View | Amount to forecast (mean) | Showing zero (median / P90) | Engine (median / P90) |
 |------|---------------------------|-----------------------------|-----------------------|
-| Month, weekly bins | 307 | 144 / 572 | **79 / 426** |
-| Year, monthly bins | 2215 | 1414 / 3002 | **441 / 2083** |
-| Week, daily bins | 74 | **10** / 141 | 15 / **107** |
+| Month, weekly bins | 307 | 144 / 572 | **73 / 360** |
+| Year, monthly bins | 2215 | 1414 / 3002 | **451 / 2178** |
+| Week, daily bins | 74 | **10** / 141 | 14 / **108** |
 
 The daily view is the interesting exception: most days are empty, so "zero" is
 already a good per-day guess and the engine does not beat its median. It still
 wins on the tail (P90) and on the week total, which is what the user acts on.
 
-MASE (error relative to the seasonal-naive benchmark) is 0.73 / 0.64 / 0.66 for
-the three views: the engine is 27-36% better than the standard benchmark.
+MASE (error relative to the seasonal-naive benchmark) is 0.68 for the month
+view and 0.65 for the year view: the engine is ~33% better than the standard
+benchmark. It is not defined for daily bins, where the seasonal layer is not
+applicable.
 
 Notes on that data set:
 
-* the flat average (layers 1+3) is usually the best single layer; seasonal
-  naive, Holt-Winters and Croston do not win on this user, and the blend
-  correctly down-weights them;
+* the winsorized average is usually the best single layer; seasonal naive and
+  the blend do not beat it, and the median only wins on daily bins;
 * the remaining bias is a regime change: monthly spending went from ~1100 to
   ~4000 and back to ~1400 within six years. No model can know that in advance;
 * the 80% interval contains the actual value on most complete bins, which is
@@ -209,6 +210,33 @@ wins them consistently.
 value lets another layer take over when it is that much better on the backtest,
 `double.infinity` (the default) means "never". The guard exists for a user with
 a genuine weekly pattern, which this data does not have.
+
+## Pruning: only what pays for itself
+
+Four layers were removed after measuring their marginal contribution: drop the
+layer, re-run the benchmark, see what happens. A layer that costs nothing to
+remove is noise.
+
+Leave-one-out on the held-out half (2024-2026), median absolute error of the
+projected total:
+
+| Removed | Month | Year | Week | Verdict |
+|---------|-------|------|------|---------|
+| `profile` (average x weekday factors) | 243 | 3954 | **110** | removes noise, *improves* the week |
+| `croston` (Croston/TSB) | 243 | 3954 | 114 | no effect |
+| `ensemble` (median of the layers) | 243 | 3954 | 114 | no effect |
+| `holtWinters` (damped + weekly seasonality) | 243 | 4145 | 114 | -5% on one half, +1% on the other: noise |
+| `seasonalNaive` | 243 | **4529** | 114 | *costs 15%*: kept |
+
+So `profile`, `holtWinters`, `croston` and `ensemble` are gone: about 550 lines
+of model code, the Holt-Winters grid search and the weekday-factor fitting, for
+no loss of accuracy (the week view and the yearly total actually improved).
+`seasonalNaive` stays even though its own forecast is poor, because removing it
+makes the race over-commit to `emaForecasting` and costs 11% on the yearly
+total. It is a useful competitor, not a useful predictor.
+
+Net effect of the whole pruning: month 209 -> 209, year 3469 -> 3155 (-9%),
+week 89 -> 84 (-6%), and one forecast is now ~15% cheaper.
 
 ## Tried and rejected: selecting on the period total
 

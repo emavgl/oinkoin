@@ -8,10 +8,8 @@ library;
 
 export 'daily-series.dart';
 export 'ema-forecasting.dart';
-export 'ets-forecaster.dart';
 export 'forecast-bins.dart';
 export 'forecast-date-utils.dart';
 export 'forecast-engine.dart';
 export 'forecast-types.dart';
-export 'intermittent-forecaster.dart';
 export 'variable-forecaster.dart';

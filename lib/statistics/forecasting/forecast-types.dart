@@ -23,30 +23,28 @@ enum ForecastMethod {
   /// assumed to be zero.
   recurringOnly,
 
-  /// Flat winsorized average of the recent daily variable spending.
+  /// Winsorized average of the recent daily variable spending.
+  ///
+  /// This is the pinned model for weekly bins and the best single layer on the
+  /// reference data set.
   average,
 
-  /// Flat median of the recent daily variable spending (robust to one-offs).
+  /// Median of the recent daily variable spending.
+  ///
+  /// Kept because daily bins are mostly zeros, where the median is the only
+  /// sensible point estimate.
   median,
 
-  /// Average multiplied by day-of-week factors (weekend/weekday profile).
-  profile,
-
-  /// "Same bin in the previous cycles" (seasonal naive).
+  /// "The same bin in the previous cycles" (seasonal naive).
+  ///
+  /// Its own forecast is poor on the reference data, but it is a useful
+  /// competitor: removing it makes the race over-commit to one layer and
+  /// costs 11% on the projected yearly total.
   seasonalNaive,
 
   /// Weighted median of the same phase in previous cycles plus the previous
   /// bins of the current cycle ("EmaForecasting").
   emaForecasting,
-
-  /// Damped Holt-Winters with weekly seasonality.
-  holtWinters,
-
-  /// Croston-SBA / TSB for sparse, intermittent bin series.
-  croston,
-
-  /// Per-bin median of the simple layers (robust combination).
-  ensemble,
 
   /// Inverse-error weighted blend of every layer, with the weights estimated
   /// by the rolling-origin backtest.
@@ -58,12 +56,8 @@ extension ForecastMethodLabel on ForecastMethod {
         ForecastMethod.recurringOnly => 'recurring',
         ForecastMethod.average => 'average',
         ForecastMethod.median => 'median',
-        ForecastMethod.profile => 'profile',
         ForecastMethod.seasonalNaive => 'seasonalNaive',
         ForecastMethod.emaForecasting => 'emaForecasting',
-        ForecastMethod.holtWinters => 'holtWinters',
-        ForecastMethod.croston => 'croston',
-        ForecastMethod.ensemble => 'ensemble',
         ForecastMethod.weighted => 'weighted',
       };
 }
@@ -275,9 +269,6 @@ class ForecastSettings {
   /// How many previous cycles the seasonal-naive model looks at.
   final int seasonalCycles;
 
-  /// Shrinkage strength of the day-of-week factors (in "equivalent days").
-  final double weekdayShrinkage;
-
   /// Quantile at which the daily amounts are capped before averaging.
   ///
   /// Personal spending is heavy-tailed: a single laptop or a deposit would
@@ -313,12 +304,6 @@ class ForecastSettings {
   /// Hard cap on how far ahead a bin is forecast, in bins.
   final int maxForecastHorizonBins;
 
-  /// Enable the Holt-Winters layer (needs >= 8 weeks of daily data).
-  final bool enableHoltWinters;
-
-  /// Enable the Croston/TSB layer (needs a sparse bin series).
-  final bool enableCroston;
-
   /// Add the recurring projector on top of the future records provided by the
   /// caller.
   final bool enableRecurringProjection;
@@ -346,7 +331,6 @@ class ForecastSettings {
     this.minActiveDays = 15,
     this.rateHalfLifeDays = 45,
     this.seasonalCycles = 3,
-    this.weekdayShrinkage = 3,
     this.winsorUpperQuantile = 0.95,
     this.backtestBins = 8,
     this.minBacktestSamples = 4,
@@ -354,8 +338,6 @@ class ForecastSettings {
     this.weekBinSwitchMargin = double.infinity,
     this.intervalZ = 1.2816, // 80% two-sided normal
     this.maxForecastHorizonBins = 12,
-    this.enableHoltWinters = true,
-    this.enableCroston = true,
     this.enableRecurringProjection = true,
     this.enableCombination = true,
     this.blendCutoff = 1.25,
@@ -368,7 +350,6 @@ class ForecastSettings {
     int? minActiveDays,
     double? rateHalfLifeDays,
     int? seasonalCycles,
-    double? weekdayShrinkage,
     double? winsorUpperQuantile,
     int? backtestBins,
     int? minBacktestSamples,
@@ -376,8 +357,6 @@ class ForecastSettings {
     double? weekBinSwitchMargin,
     double? intervalZ,
     int? maxForecastHorizonBins,
-    bool? enableHoltWinters,
-    bool? enableCroston,
     bool? enableRecurringProjection,
     bool? enableCombination,
     double? blendCutoff,
@@ -389,7 +368,6 @@ class ForecastSettings {
       minActiveDays: minActiveDays ?? this.minActiveDays,
       rateHalfLifeDays: rateHalfLifeDays ?? this.rateHalfLifeDays,
       seasonalCycles: seasonalCycles ?? this.seasonalCycles,
-      weekdayShrinkage: weekdayShrinkage ?? this.weekdayShrinkage,
       winsorUpperQuantile: winsorUpperQuantile ?? this.winsorUpperQuantile,
       backtestBins: backtestBins ?? this.backtestBins,
       minBacktestSamples: minBacktestSamples ?? this.minBacktestSamples,
@@ -398,8 +376,6 @@ class ForecastSettings {
       intervalZ: intervalZ ?? this.intervalZ,
       maxForecastHorizonBins:
           maxForecastHorizonBins ?? this.maxForecastHorizonBins,
-      enableHoltWinters: enableHoltWinters ?? this.enableHoltWinters,
-      enableCroston: enableCroston ?? this.enableCroston,
       enableRecurringProjection:
           enableRecurringProjection ?? this.enableRecurringProjection,
       enableCombination: enableCombination ?? this.enableCombination,

@@ -2,12 +2,10 @@ import 'dart:math' as math;
 
 import 'daily-series.dart';
 import 'ema-forecasting.dart';
-import 'ets-forecaster.dart';
 import 'forecast-bins.dart';
 import 'forecast-date-utils.dart';
 import 'forecast-math.dart' as m;
 import 'forecast-types.dart';
-import 'intermittent-forecaster.dart';
 import 'variable-forecaster.dart';
 
 /// One rolling-origin backtest observation.
@@ -254,96 +252,51 @@ class _RecurringAmounts {
   }
 }
 
-/// Combines the layers with a per-bin median instead of picking one.
-///
-/// Forecast combination is the most robust choice when the models fail in
-/// different ways, and a *median* also rejects a single layer going wild on an
-/// unusual window.
-class EnsembleModel extends VariableForecastModel {
-  final List<VariableForecastModel> members;
-
-  EnsembleModel([List<VariableForecastModel>? members])
-      : members = members ??
-            [
-              AverageModel(),
-              ProfileModel(),
-              SeasonalNaiveModel(),
-              CrostonTsbModel(),
-            ];
-
-  @override
-  ForecastMethod get method => ForecastMethod.ensemble;
-
-  @override
-  bool isApplicable(VariableForecastContext ctx) =>
-      members.where((m) => m.isApplicable(ctx)).length >= 2;
-
-  @override
-  List<double> forecastBins(VariableForecastContext ctx) {
-    final active = members.where((m) => m.isApplicable(ctx)).toList();
-    if (active.isEmpty) return List<double>.filled(ctx.visibleBins.length, 0);
-    final forecasts = active.map((m) => m.forecastBins(ctx)).toList();
-    return List<double>.generate(
-      ctx.visibleBins.length,
-      (i) => m.median([for (final f in forecasts) f[i]]),
-    );
-  }
-}
-
-/// Layer 1 + 3: average multiplied by the day-of-week profile.
-class ProfileModel extends VariableForecastModel {
-  @override
-  ForecastMethod get method => ForecastMethod.profile;
-
-  @override
-  List<double> forecastBins(VariableForecastContext ctx) {
-    return ctx.visibleBins.map((bin) {
-      var sum = 0.0;
-      for (var d = dayNumber(bin.start);
-          d < dayNumber(bin.endExclusive);
-          d++) {
-        sum += ctx.pace.dailyRate *
-            ctx.pace.weekdayFactors[weekdayOfDayNumber(d) - 1];
-      }
-      return sum;
-    }).toList(growable: false);
-  }
-}
-
 /// Layer 2: "the same bin in the previous cycles".
 ///
 /// For a weekly bin this is "the 22-28 bin of the previous months", which
-/// automatically captures salary-day and rent-day effects without modelling
-/// them. Estimates are computed on the per-day rate so bins with a different
-/// number of days (a 2-day "29-end" bin vs a 3-day one) stay comparable.
+/// captures salary-day and rent-day effects without modelling them. Estimates
+/// are computed on the per-day rate so bins with a different number of days (a
+/// 2-day "29-end" bin versus a 7-day one) stay comparable.
 class SeasonalNaiveModel extends VariableForecastModel {
   @override
   ForecastMethod get method => ForecastMethod.seasonalNaive;
 
   @override
-  bool isApplicable(VariableForecastContext ctx) => ctx.historyBins.isNotEmpty;
+  bool isApplicable(VariableForecastContext ctx) {
+    // "The same day of the month in the previous months" is far too noisy on
+    // daily bins: the benchmark shows it losing to a flat average there. Only
+    // use it where a bin averages several days, i.e. weekly and monthly bins.
+    if (ctx.granularity == ForecastGranularity.day) return false;
+    return ctx.historyBins.isNotEmpty;
+  }
 
   @override
   List<double> forecastBins(VariableForecastContext ctx) {
     final cycles = ctx.settings.seasonalCycles;
     final byPosition = <int, List<BinObservation>>{};
     for (final bin in ctx.historyBins) {
+      if (bin.isEmpty) continue;
       byPosition.putIfAbsent(bin.positionInCycle, () => []).add(bin);
     }
     for (final list in byPosition.values) {
       list.sort((a, b) => a.start.compareTo(b.start));
     }
 
-    return ctx.visibleBins.map((bin) {
-      final pos = positionInCycle(ctx.granularity, bin.start);
+    return List<double>.generate(ctx.visibleBins.length, (index) {
+      final bin = ctx.visibleBins[index];
+      final windowDays = ctx.windowFor(index).days;
+      if (windowDays <= 0) return 0;
+
+      final position = positionInCycle(ctx.granularity, bin.start);
       final cycle = cycleStartOf(ctx.granularity, bin.start);
-      final candidates = (byPosition[pos] ?? const <BinObservation>[])
+      final candidates = (byPosition[position] ?? const <BinObservation>[])
           .where((o) => o.start.isBefore(cycle))
           .toList(growable: false);
 
       if (candidates.isEmpty) {
-        // No previous cycle: fall back to the flat profile.
-        return ctx.pace.dailyRate * bin.days;
+        // No previous cycle: fall back to the flat rate.
+        return ctx.pace.dailyRate * windowDays;
       }
 
       final recent = candidates.length <= cycles
@@ -360,11 +313,9 @@ class SeasonalNaiveModel extends VariableForecastModel {
       }
 
       final rate = m.weightedMedian(values, weights);
-      if (rate <= 0) {
-        return ctx.pace.dailyRate * bin.days;
-      }
-      return rate * bin.days;
-    }).toList(growable: false);
+      if (rate <= 0) return ctx.pace.dailyRate * windowDays;
+      return rate * windowDays;
+    }, growable: false);
   }
 }
 
@@ -396,12 +347,8 @@ class SpendingForecaster {
         RecurringOnlyModel(),
         AverageModel(),
         MedianModel(),
-        ProfileModel(),
         SeasonalNaiveModel(),
         EmaForecastingModel(),
-        HoltWintersModel(),
-        CrostonTsbModel(),
-        EnsembleModel(),
       ];
 
   /// Forecasts the bins of a statistics chart (the engine's own choice).
