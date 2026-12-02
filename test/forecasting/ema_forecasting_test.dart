@@ -36,6 +36,25 @@ VariableForecastContext context({
 
 void main() {
   group('EmaForecasting', () {
+    test('a month with no income counts as zero, it is not skipped', () {
+      // December 2024 had 100/day of income, December 2025 had none at all.
+      // Skipping the empty month would compare December 2026 with the last
+      // *non-empty* December and predict 100/day — the salary that did not
+      // arrive last year. With zeros counted, the weighted median is 0.
+      final history = [
+        monthBin(DateTime(2024, 12, 1), 100),
+        monthBin(DateTime(2025, 12, 1), 0),
+      ];
+
+      // Only the same-phase group, so the empty month decides on its own.
+      final model = EmaForecastingModel(maxRecentBins: 0);
+      final result = model.forecastBins(
+        context(history: history, target: DateTime(2026, 12, 1)),
+      );
+
+      expect(result.single, closeTo(0, 0.01));
+    });
+
     test('weights December of the previous years more than the recent months',
         () {
       // December 2025 = 100/day (weight 0.6)
@@ -96,7 +115,10 @@ void main() {
       expect(result.single, closeTo(100 * 28, 0.01));
     });
 
-    test('ignores empty history bins', () {
+    test('counts empty history bins as zero', () {
+      // Two Decembers with no income at all, one recent month with 50/day: the
+      // same-phase evidence (weight 1.07) outweighs the single recent month
+      // (0.8), so December is expected to be empty — not to repeat November.
       final history = [
         monthBin(DateTime(2024, 12, 1), 0),
         monthBin(DateTime(2025, 12, 1), 0),
@@ -105,7 +127,7 @@ void main() {
       final result = EmaForecastingModel().forecastBins(
         context(history: history, target: DateTime(2026, 12, 1)),
       );
-      expect(result.single, closeTo(50 * 31, 0.01));
+      expect(result.single, closeTo(0, 0.01));
     });
   });
 }

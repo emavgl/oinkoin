@@ -448,6 +448,31 @@ Robustness wins over recency here: with twelve months the median already
 ignores the odd month, and concentrating the weight on the last few months
 throws away the months that make the median stable.
 
+## A week with nothing in it is a zero, not a gap
+
+The forecast is built from *how often* a position holds something, so an empty
+week has to be in the sample or the model learns from the good months only. That
+bug appeared twice:
+
+* **skipping empty bins** when collecting the per-position samples — a position
+  empty in seven months out of twelve was estimated from the five that were not,
+  which put 1,276 EUR into a week that is normally empty;
+* a **`rate <= 0` guard** in the analogue model that treated a legitimate zero
+  as "nothing to go on" and fell back to the flat pace — a December with no
+  income in the previous years was then forecast at a salary anyway.
+
+Both are tests now. The distinction that has to be kept: a bin *before the first
+record* is not a zero, it is "no data yet". The history deliberately starts one
+bin early so the seasonal layers have a comparable bin; that phantom bin must be
+excluded from the samples, and it is (`forecast-engine.dart`, `historyBins`).
+On the reference history it was the only empty bin in the dataset — September
+2020, before the first record — and excluding it leaves every measured number
+unchanged while making the behaviour correct for a user who really has an empty
+month.
+
+With the shares branch gone (it was only reachable on weekly bins, where this
+model is not offered), `EmaForecastingModel` lost 58 lines and keeps 8.
+
 ## The shape and the level are one number
 
 Weekly bins used to be built in two steps: a level per month (a pace, or a

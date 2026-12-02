@@ -633,6 +633,13 @@ class SpendingForecaster {
     final historyBins = <BinObservation>[];
     for (final bin in universeBins) {
       if (dayNumber(bin.endExclusive) > cutoffDay) continue;
+      // A bin that ended before the first record is not a zero, it is "no data
+      // yet": the history starts one bin early so the seasonal layers have a
+      // comparable bin, and that phantom bin must not enter the samples.
+      if (firstRecordDay != null &&
+          dayNumber(bin.endExclusive) <= firstRecordDay) {
+        continue;
+      }
       final split = dayIndex.splitRange(bin.start, bin.endExclusive);
       historyBins.add(BinObservation(
         start: bin.start,
