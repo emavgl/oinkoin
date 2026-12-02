@@ -426,7 +426,10 @@ class AverageModel extends VariableForecastModel {
   /// median over [medianCycles] cycles.
   final double recencyDecay;
 
-  AverageModel({this.medianCycles = 12, this.recencyDecay = 1.0});
+  AverageModel({
+    this.medianCycles = 12,
+    this.recencyDecay = 1.0,
+  });
 
   @override
   List<double> forecastBins(VariableForecastContext ctx) {

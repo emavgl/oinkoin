@@ -332,6 +332,51 @@ base salary of ~2,700, because two of the last six months contained a 13th/14th
 salary. Telling those apart needs the category or recurrence semantics, not
 statistics — no model can infer "this month is a double month" from six points.
 
+## Strategies that were measured and rejected
+
+Four statistical alternatives were written, benchmarked, cross-checked on the
+personas and deleted, because none of them beat what ships. Their numbers are
+kept here so the same idea is not tried twice.
+
+Monthly view (weekly bins): per-bin median error / projected-total median error.
+
+| model | per bin | total |
+|---|---|---|
+| per-position median (**ships**) | **74.9** | **189** |
+| Huber location (M-estimator, k=1.345) | 75.2 | 209 |
+| level-corrected median (recent/12-month level ratio) | 96.4 | 239 |
+| Theil-Sen slope per position | 72.3 | 194 |
+| EmaForecasting (analogue) | 141.2 | 504 |
+| per-day normalisation of the 29-end bin | 70.6 | 193 |
+
+Yearly view (monthly bins):
+
+| model | per bin | total |
+|---|---|---|
+| EmaForecasting (**ships**) | **408.6** | **2,558** |
+| level-corrected median | 509.4 | 2,454 |
+| Huber location | 533.2 | 2,489 |
+| Theil-Sen slope | 522.3 | 2,711 |
+| blend with the flat pace (0.6/0.4) | 424.0 | 3,462 |
+
+Four lessons, each of which cost a wrong decision somewhere:
+
+1. **Huber sits on top of the median.** Discarding the magnitude costs nothing
+   here: the two estimators agree to within 0.4%. The median is not leaving
+   information on the table, so there is no reason to complicate it.
+2. **Per-bin and total metrics disagree systematically.** Analogues win per bin,
+   level models win on the total (2,454 against 2,558). Optimising one quietly
+   breaks the other, and both are on screen.
+3. **The personas are what kill the tempting winner.** The level-corrected
+   median was the best model on the real history and the worst of all on a user
+   whose spending grows: 8,415 EUR against 2,286 for the plain pace. A win on
+   one history is not a win.
+4. **The benchmark only holds expenses.** The per-day normalisation of the
+   29-end bin looked like a win (74.9 -> 70.6 per bin) and inflated the income
+   estimate by 27% (2,848 -> 3,432), because a salary does not scale with the
+   number of days in its bin. Every change has to be re-read on the income view
+   by hand before shipping.
+
 ## How the two constants were chosen
 
 Both models expose their weights so the sweeps below can be re-run with

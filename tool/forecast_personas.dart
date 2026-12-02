@@ -61,10 +61,8 @@ void main(List<String> args) {
     }),
   ];
 
-  const methods = [
-    ForecastMethod.average,
-    ForecastMethod.median,
-    ForecastMethod.emaForecasting,
+  final methods = [
+    for (final m in models) m.method,
   ];
 
   print('${'persona'.padRight(14)} ${'vista'.padRight(7)} migliori (mediana errore sul totale)');

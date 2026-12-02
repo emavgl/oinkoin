@@ -39,6 +39,7 @@ enum ForecastMethod {
   /// bins of the current cycle ("EmaForecasting").
   emaForecasting,
 
+
 }
 
 
