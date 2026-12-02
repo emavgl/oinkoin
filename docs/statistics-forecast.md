@@ -97,21 +97,39 @@ not counted twice.
 ## Latest results
 
 Measured on a real 6-year backup (3024 expense movements, 33% of days empty,
-EUR), full origin grid (651 weekly bins, 126 monthly bins, 1284 daily bins):
+EUR), full origin grid (651 weekly bins, 126 monthly bins, 1284 daily bins).
 
-| View | Bin | Showing zero (MAE) | Engine (MAE) | Error reduction |
-|------|-----|--------------------|--------------|-----------------|
-| Month | weekly bins | 307 | 231 | -25% |
-| Year | monthly bins | 2215 | 1247 | -44% |
-| Week | daily bins | 74 | 66 | -12% |
+The *median* absolute error is the number to look at: the mean is dominated by
+the two or three one-off purchases nobody can predict (this user has a
+13.550 EUR day).
 
-Projected total of the whole displayed period:
+### Accuracy of the projected total of the period
 
-| View | Showing zero (MAE) | Engine (MAE) | Error reduction |
-|------|--------------------|--------------|-----------------|
-| Month | 900 | 539 | -40% |
-| Year | 15501 | 6343 | -59% |
-| Week | 297 | 233 | -22% |
+This is what the user actually reads: "the month will end at X".
+
+| View | Actual average | Showing zero (median error) | Engine (median error) | Typical error on the total |
+|------|----------------|-----------------------------|-----------------------|----------------------------|
+| Month | 2138 | 522 (24%) | **237** (11%) | -55% |
+| Year | 26185 | 11620 (44%) | **3249** (12%) | -72% |
+| Week | 492 | 129 (26%) | **89** (18%) | -31% |
+
+Mean absolute error, for reference: month 900 -> 539 (-40%), year
+15501 -> 6343 (-59%), week 297 -> 233 (-22%).
+
+### Accuracy of a single bin
+
+| View | Amount to forecast (mean) | Showing zero (median / P90) | Engine (median / P90) |
+|------|---------------------------|-----------------------------|-----------------------|
+| Month, weekly bins | 307 | 144 / 572 | **79 / 426** |
+| Year, monthly bins | 2215 | 1414 / 3002 | **441 / 2083** |
+| Week, daily bins | 74 | **10** / 141 | 15 / **107** |
+
+The daily view is the interesting exception: most days are empty, so "zero" is
+already a good per-day guess and the engine does not beat its median. It still
+wins on the tail (P90) and on the week total, which is what the user acts on.
+
+MASE (error relative to the seasonal-naive benchmark) is 0.73 / 0.64 / 0.66 for
+the three views: the engine is 27-36% better than the standard benchmark.
 
 Notes on that data set:
 
@@ -119,8 +137,9 @@ Notes on that data set:
   naive, Holt-Winters and Croston do not win on this user, and the blend
   correctly down-weights them;
 * the remaining bias is a regime change: monthly spending went from ~1100 to
-  ~4000 and back to ~1400 within six years. No model can know that in advance.
-* daily bins are inherently noisy; the gain there is small in absolute terms.
+  ~4000 and back to ~1400 within six years. No model can know that in advance;
+* the 80% interval contains the actual value on most complete bins, which is
+  what makes the range honest rather than decorative.
 
 ## Limitations
 

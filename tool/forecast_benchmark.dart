@@ -68,9 +68,15 @@ class _Accumulator {
   double mapeSum = 0;
   int mapeN = 0;
 
+  /// Absolute errors, kept so the report can show the median and the 90th
+  /// percentile: a mean is dominated by the two or three one-off purchases
+  /// nobody can predict.
+  final List<double> absErrors = [];
+
   void add(double forecast, double actual) {
     final error = forecast - actual;
     n++;
+    absErrors.add(error.abs());
     absSum += error.abs();
     sqSum += error * error;
     biasSum += error;
@@ -83,6 +89,18 @@ class _Accumulator {
 
   double get mae => n == 0 ? 0 : absSum / n;
   double get rmse => n == 0 ? 0 : math.sqrt(sqSum / n);
+  double get medianAbsError => _quantile(absErrors, 0.5);
+  double get p90AbsError => _quantile(absErrors, 0.9);
+
+  static double _quantile(List<double> values, double q) {
+    if (values.isEmpty) return 0;
+    final sorted = List<double>.of(values)..sort();
+    final pos = (sorted.length - 1) * q;
+    final lower = pos.floor();
+    final upper = pos.ceil();
+    if (lower == upper) return sorted[lower];
+    return sorted[lower] * (upper - pos) + sorted[upper] * (pos - lower);
+  }
   double get bias => n == 0 ? 0 : biasSum / n;
   double get mape => mapeN == 0 ? 0 : mapeSum / mapeN;
   double get meanActual => n == 0 ? 0 : actualSum / n;
@@ -543,9 +561,9 @@ void _printResults(String scenario, _Results results) {
     stdout.writeln('\n${_viewLabel(view)}   '
         '(mean amount to forecast: ${scale.toStringAsFixed(0)})');
     stdout.writeln(
-        '${'candidate'.padRight(18)} ${'n'.padLeft(6)} ${'MAE'.padLeft(9)} '
-        '${'RMSE'.padLeft(9)} ${'bias'.padLeft(9)} ${'relMAE'.padLeft(8)} '
-        '${'MASE'.padLeft(7)} ${'MAPE'.padLeft(8)}');
+        '${'candidate'.padRight(18)} ${'n'.padLeft(6)} ${'MedAE'.padLeft(9)} '
+        '${'P90AE'.padLeft(9)} ${'MAE'.padLeft(9)} ${'bias'.padLeft(9)} '
+        '${'relMAE'.padLeft(8)} ${'MASE'.padLeft(7)}');
 
     for (final key in binRows.keys) {
       if (key == 'oracle') continue;
@@ -555,12 +573,12 @@ void _printResults(String scenario, _Results results) {
       final mase = benchmarkMae > 1e-9 ? a.mae / benchmarkMae : double.nan;
       stdout.writeln(
           '${key.padRight(18)} ${a.n.toString().padLeft(6)} '
+          '${a.medianAbsError.toStringAsFixed(1).padLeft(9)} '
+          '${a.p90AbsError.toStringAsFixed(1).padLeft(9)} '
           '${a.mae.toStringAsFixed(1).padLeft(9)} '
-          '${a.rmse.toStringAsFixed(1).padLeft(9)} '
           '${a.bias.toStringAsFixed(1).padLeft(9)} '
           '${(rel * 100).toStringAsFixed(1).padLeft(7)}% '
-          '${mase.isNaN ? '  n/a' : mase.toStringAsFixed(2).padLeft(7)} '
-          '${(a.mape * 100).toStringAsFixed(0).padLeft(7)}%');
+          '${mase.isNaN ? '  n/a' : mase.toStringAsFixed(2).padLeft(7)}');
     }
 
     final totals = results.totals[view];
@@ -570,13 +588,14 @@ void _printResults(String scenario, _Results results) {
           totalOracle != null && totalOracle.n > 0 ? totalOracle.meanActual : 1.0;
       stdout.writeln('\n  projected total of the range '
           '(actual average ${totalScale.toStringAsFixed(0)}):');
-      stdout.writeln('  ${'candidate'.padRight(18)} ${'MAE'.padLeft(9)} '
-          '${'bias'.padLeft(9)} ${'relMAE'.padLeft(8)}');
+      stdout.writeln('  ${'candidate'.padRight(18)} ${'MedAE'.padLeft(9)} '
+          '${'MAE'.padLeft(9)} ${'bias'.padLeft(9)} ${'relMAE'.padLeft(8)}');
       for (final key in totals.keys) {
         if (key == 'oracle') continue;
         final a = totals[key]!;
         if (a.n == 0) continue;
         stdout.writeln('  ${key.padRight(18)} '
+            '${a.medianAbsError.toStringAsFixed(0).padLeft(9)} '
             '${a.mae.toStringAsFixed(0).padLeft(9)} '
             '${a.bias.toStringAsFixed(0).padLeft(9)} '
             '${((a.mae / totalScale) * 100).toStringAsFixed(1).padLeft(7)}%');
