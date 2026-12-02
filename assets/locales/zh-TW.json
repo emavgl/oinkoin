@@ -239,7 +239,7 @@
   "First Day of Week": "一週起始日",
   "Follow the backup destination": "跟隨備份目標資料夾",
   "Food": "食品支出",
-  "Forecast": "Forecast",
+  "Forecast": "預測",
   "Forest": "森林綠",
   "From %s to %s": "從 %s 到 %s",
   "Generate and display upcoming recurrent records (they will be included in statistics)": "生成並顯示即將到來的定期記錄（將納入統計）",
@@ -619,5 +619,7 @@
   "selected": "已選擇",
   "space": "空格",
   "transfer_tab": "轉帳",
-  "underscore": "下劃線"
+  "underscore": "下劃線",
+  "Show statistics forecast": "在統計中顯示預測",
+  "Estimate the part of the period that has not happened yet": "估算該期間尚未發生的部分"
 }

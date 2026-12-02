@@ -239,7 +239,7 @@
   "First Day of Week": "வாரத்தின் முதல் நாள்",
   "Follow the backup destination": "காப்பு இலக்கு கோப்புறையைப் பின்பற்று",
   "Food": "உணவு",
-  "Forecast": "Forecast",
+  "Forecast": "முன்னறிவிப்பு",
   "Forest": "காடு பச்சை",
   "From %s to %s": "%s முதல் %s வரை",
   "Generate and display upcoming recurrent records (they will be included in statistics)": "வரவிருக்கும் தொடர் பதிவுகளை உருவாக்கி காட்டு (அவை புள்ளிவிவரங்களில் சேர்க்கப்படும்)",
@@ -619,5 +619,7 @@
   "selected": "தேர்ந்தெடுக்கப்பட்ட",
   "space": "இடைவெளி",
   "transfer_tab": "பரிமாற்றம்",
-  "underscore": "அடிக்கீறு"
+  "underscore": "அடிக்கீறு",
+  "Show statistics forecast": "புள்ளிவிவரங்களில் முன்னறிவிப்பைக் காட்டு",
+  "Estimate the part of the period that has not happened yet": "இன்னும் நடக்காத காலகட்டத்தின் பகுதியை மதிப்பிடுகிறது"
 }

@@ -239,7 +239,7 @@
   "First Day of Week": "أول يوم في الأسبوع",
   "Follow the backup destination": "اتباع مجلد وجهة النسخ الاحتياطي",
   "Food": "الطعام",
-  "Forecast": "Forecast",
+  "Forecast": "التوقعات",
   "Forest": "أخضر غابي",
   "From %s to %s": "من %s إلى %s",
   "Generate and display upcoming recurrent records (they will be included in statistics)": "توليد وعرض السجلات المتكررة القادمة (سيتم تضمينها في الإحصاءات)",
@@ -619,5 +619,7 @@
   "selected": "محدد",
   "space": "فضاء",
   "transfer_tab": "تحويل",
-  "underscore": "واصلة سفلية"
+  "underscore": "واصلة سفلية",
+  "Show statistics forecast": "إظهار التوقعات في الإحصائيات",
+  "Estimate the part of the period that has not happened yet": "يقدّر الجزء من الفترة الذي لم يمضِ بعد"
 }

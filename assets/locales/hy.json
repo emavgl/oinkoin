@@ -239,7 +239,7 @@
   "First Day of Week": "Շաբաթվա առաջին օրը",
   "Follow the backup destination": "Հետևիր պահուստային պատճենի թղթապանակին",
   "Food": "Սնունդ",
-  "Forecast": "Forecast",
+  "Forecast": "Կանխատեսում",
   "Forest": "Անտառային կանաչ",
   "From %s to %s": "%s-ից մինչև %s",
   "Generate and display upcoming recurrent records (they will be included in statistics)": "Ստեղծել և ցուցադրել առաջիկա պարբերական գրառումները (դրանք կներառվեն վիճակագրության մեջ)",
@@ -619,5 +619,7 @@
   "selected": "ընտրված",
   "space": "բացատ",
   "transfer_tab": "Փոխանցում",
-  "underscore": "ստորագիծ"
+  "underscore": "ստորագիծ",
+  "Show statistics forecast": "Ցուցադրել կանխատեսումը վիճակագրությունում",
+  "Estimate the part of the period that has not happened yet": "Գնահատում է ժամանակաշրջանի այն մասը, որը դեռ չի անցել"
 }

@@ -239,7 +239,7 @@
   "First Day of Week": "Primer dia de la setmana",
   "Follow the backup destination": "Segueix la carpeta de destinació de la còpia",
   "Food": "Menjar",
-  "Forecast": "Forecast",
+  "Forecast": "Previsió",
   "Forest": "Verd bosc",
   "From %s to %s": "Del %s al %s",
   "Generate and display upcoming recurrent records (they will be included in statistics)": "Genera i mostra els registres recurrents propers (s'inclourán en les estadístiques)",
@@ -619,5 +619,7 @@
   "selected": "seleccionat",
   "space": "espai",
   "transfer_tab": "Transf.",
-  "underscore": "guió baix"
+  "underscore": "guió baix",
+  "Show statistics forecast": "Mostra la previsió a les estadístiques",
+  "Estimate the part of the period that has not happened yet": "Estima la part del període que encara no ha passat"
 }

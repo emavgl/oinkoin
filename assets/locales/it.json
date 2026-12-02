@@ -239,7 +239,7 @@
   "First Day of Week": "Primo giorno della settimana",
   "Follow the backup destination": "Segui la cartella di destinazione del backup",
   "Food": "Cibo",
-  "Forecast": "Forecast",
+  "Forecast": "Previsione",
   "Forest": "Verde foresta",
   "From %s to %s": "Dal %s al %s",
   "Generate and display upcoming recurrent records (they will be included in statistics)": "Genera e mostra i prossimi movimenti ricorrenti (saranno inclusi nelle statistiche)",
@@ -619,5 +619,7 @@
   "selected": "selezionato",
   "space": "spazio",
   "transfer_tab": "Trasfer.",
-  "underscore": "sottolineatura"
+  "underscore": "sottolineatura",
+  "Show statistics forecast": "Mostra la previsione nelle statistiche",
+  "Estimate the part of the period that has not happened yet": "Stima la parte del periodo che non si è ancora verificata"
 }

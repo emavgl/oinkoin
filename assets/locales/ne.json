@@ -239,7 +239,7 @@
   "First Day of Week": "हप्ताको पहिलो दिन",
   "Follow the backup destination": "ब्याकअप गन्तव्य फोल्डर अनुसरण गर्नुहोस्",
   "Food": "खाना",
-  "Forecast": "Forecast",
+  "Forecast": "पूर्वानुमान",
   "Forest": "जङ्गल",
   "From %s to %s": "%s देखि %s सम्म",
   "Generate and display upcoming recurrent records (they will be included in statistics)": "आगामी आवर्ती रेकर्डहरू सिर्जना गर्नुहोस् र देखाउनुहोस् (तिनीहरू तथ्याङ्कमा समावेश हुनेछन्)",
@@ -619,5 +619,7 @@
   "selected": "चयन गरिएको",
   "space": "स्पेस",
   "transfer_tab": "ट्रान्सफर",
-  "underscore": "अन्डरस्कोर"
+  "underscore": "अन्डरस्कोर",
+  "Show statistics forecast": "तथ्याङ्कमा पूर्वानुमान देखाउनुहोस्",
+  "Estimate the part of the period that has not happened yet": "अझै नबितेको अवधिको भाग अनुमान गर्छ"
 }

@@ -1,7 +1,10 @@
 import 'dart:math';
 
+import 'package:community_charts_common/community_charts_common.dart'
+    as common;
 import 'package:community_charts_flutter/community_charts_flutter.dart'
     as charts;
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/material.dart';
 import 'package:piggybank/helpers/records-utility-functions.dart';
 import 'package:piggybank/models/record.dart';
@@ -13,6 +16,9 @@ import 'package:piggybank/statistics/statistics-utils.dart';
 
 import '../i18n.dart';
 import '../models/category-type.dart';
+
+/// Series id of the estimated segment, also used to attach its custom renderer.
+const String forecastSeriesId = 'Forecast';
 
 class BarChartCard extends StatefulWidget {
   final List<Record?> records;
@@ -258,17 +264,22 @@ class _BarChartCardState extends State<BarChartCard> {
     return data;
   }
 
-  List<charts.Series<StringSeriesRecord, String>> _createSeriesList() {
-    bool allExpenses = widget.records.isNotEmpty &&
+  /// Colour of the real bars: red for expenses, green for income.
+  charts.Color _baseColor() {
+    final allExpenses = widget.records.isNotEmpty &&
         widget.records
             .every((r) => r?.category?.categoryType == CategoryType.expense);
-    bool allIncome = widget.records.isNotEmpty &&
+    final allIncome = widget.records.isNotEmpty &&
         widget.records
             .every((r) => r?.category?.categoryType == CategoryType.income);
 
-    charts.Color baseColor = charts.MaterialPalette.blue.shadeDefault;
-    if (allExpenses) baseColor = charts.MaterialPalette.red.shadeDefault;
-    if (allIncome) baseColor = charts.MaterialPalette.green.shadeDefault;
+    if (allExpenses) return charts.MaterialPalette.red.shadeDefault;
+    if (allIncome) return charts.MaterialPalette.green.shadeDefault;
+    return charts.MaterialPalette.blue.shadeDefault;
+  }
+
+  List<charts.Series<StringSeriesRecord, String>> _createSeriesList() {
+    final baseColor = _baseColor();
 
     charts.Color colorFor(int? index) {
       if (_selectedIndex == null || index == _selectedIndex) {
@@ -287,12 +298,12 @@ class _BarChartCardState extends State<BarChartCard> {
         data: _chartData,
       ),
       // Estimated amounts: the part of the bin that has not happened yet.
-      // Drawn stacked on top of the recorded part, in a neutral colour so it
-      // can never be mistaken for real spending.
+      // Faded hue of the real series plus diagonal stripes, so an estimate can
+      // never be mistaken for recorded spending.
       new charts.Series<StringSeriesRecord, String>(
-        id: 'Forecast',
+        id: forecastSeriesId,
         colorFn: (StringSeriesRecord record, int? index) =>
-            _forecastColor(baseColor, index),
+            _forecastFill(baseColor, index),
         domainFn: (StringSeriesRecord entries, _) => entries.key!,
         measureFn: (StringSeriesRecord entries, _) => entries.forecastValue,
         data: _chartData,
@@ -300,12 +311,24 @@ class _BarChartCardState extends State<BarChartCard> {
     ];
   }
 
-  charts.Color _forecastColor(charts.Color baseColor, int? index) {
-    final color = charts.MaterialPalette.gray.shade400;
-    if (_selectedIndex == null || index == _selectedIndex) {
-      return color;
-    }
-    return color.lighter.lighter;
+  /// Faded version of the bar colour: same hue, much lower opacity.
+  charts.Color _forecastFill(charts.Color baseColor, int? index) {
+    final dimmed = (_selectedIndex != null && index != _selectedIndex);
+    return charts.Color(
+      r: baseColor.r,
+      g: baseColor.g,
+      b: baseColor.b,
+      a: dimmed ? 35 : 80,
+    );
+  }
+
+  charts.Color _forecastStroke(charts.Color baseColor) {
+    return charts.Color(
+      r: baseColor.r,
+      g: baseColor.g,
+      b: baseColor.b,
+      a: 190,
+    );
   }
 
   bool animate = true;
@@ -326,6 +349,17 @@ class _BarChartCardState extends State<BarChartCard> {
           defaultRenderer: new charts.BarRendererConfig(
             cornerStrategy: const charts.ConstCornerStrategy(0),
           ),
+          customSeriesRenderers: [
+            charts.BarRendererConfig<String>(
+              customRendererId: forecastSeriesId,
+              cornerStrategy: const charts.ConstCornerStrategy(0),
+              groupingType: charts.BarGroupingType.stacked,
+              stackedBarPaddingPx: 0,
+              barRendererDecorator: _ForecastHatchDecorator(
+                _forecastStroke(_baseColor()),
+              ),
+            ),
+          ],
           behaviors: [
             charts.RangeAnnotation([
               new charts.LineAnnotationSegment(
@@ -415,7 +449,7 @@ class _BarChartCardState extends State<BarChartCard> {
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
       child: Row(
         children: [
-          _legendDot(charts.MaterialPalette.gray.shade400),
+          _legendDot(_forecastFill(_baseColor(), null)),
           const SizedBox(width: 6),
           Flexible(
             child: Text(
@@ -470,4 +504,72 @@ class _BarChartCardState extends State<BarChartCard> {
     }
     return ticksNumber;
   }
+}
+/// Draws diagonal stripes over the estimated bar segments.
+///
+/// The built-in `FillPatternType.forwardHatch` fills the bar with a hard-coded
+/// white background first, which looks wrong in dark mode; painting the stripes
+/// ourselves keeps the bar's own (faded) colour underneath.
+class _ForecastHatchDecorator extends common.BarRendererDecorator<String> {
+  static const double _spacingPx = 6;
+  static const double _strokeWidthPx = 1;
+
+  final charts.Color stroke;
+
+  const _ForecastHatchDecorator(this.stroke);
+
+  @override
+  void decorate(
+    Iterable<common.ImmutableBarRendererElement<String>> barElements,
+    common.ChartCanvas canvas,
+    common.GraphicsFactory graphicsFactory, {
+    required Rectangle<int> drawBounds,
+    required double animationPercent,
+    required bool renderingVertically,
+    bool rtl = false,
+  }) {
+    // Drawing mid-animation would leave stripes outside the growing bar.
+    if (animationPercent != 1.0) return;
+
+    for (final element in barElements) {
+      final bounds = element.bounds;
+      if (bounds == null) continue;
+      if (bounds.height < 6 || bounds.width < 2) continue;
+
+      for (final segment in forecastHatchSegments(bounds, _spacingPx)) {
+        canvas.drawLine(
+          points: [segment.$1, segment.$2],
+          clipBounds: bounds,
+          stroke: stroke,
+          strokeWidthPx: _strokeWidthPx,
+        );
+      }
+    }
+  }
+}
+
+/// 45-degree stripes covering [bounds], spaced [spacing] pixels apart.
+///
+/// Kept as a pure function so the geometry (which is the part that can be
+/// wrong: stripes outside the bar, zero-length lines) is unit-testable without
+/// a canvas.
+@visibleForTesting
+List<(Point<num>, Point<num>)> forecastHatchSegments(
+  Rectangle<int> bounds,
+  double spacing,
+) {
+  final segments = <(Point<num>, Point<num>)>[];
+  if (spacing <= 0 || bounds.height <= 0 || bounds.width <= 0) return segments;
+
+  final bottom = bounds.bottom.toDouble();
+  final top = bounds.top.toDouble();
+  final height = bounds.height.toDouble();
+
+  for (var offset = -height; offset < bounds.width; offset += spacing) {
+    segments.add((
+      Point<num>(bounds.left + offset, bottom),
+      Point<num>(bounds.left + offset + height, top),
+    ));
+  }
+  return segments;
 }

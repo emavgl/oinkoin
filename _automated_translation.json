@@ -7,8 +7,8 @@
       "verified": "Context researched and documented",
       "skip": "Should not be translated (brand names, technical terms, or intentionally English)"
     },
-    "last_updated": "2026-12-02",
-    "total_keys": 624
+    "last_updated": "2026-12-03",
+    "total_keys": 626
   },
   "keys": {
     " and all its records, wallets and recurrent patterns?": {
@@ -6272,6 +6272,26 @@
       "component": "Section header label",
       "meaning": "Group title for settings that control where and whether this wallet is shown",
       "notes": "Short section header above the Hidden switch; translate as the noun 'visibility', not 'privacy'",
+      "status": "verified"
+    },
+    "Show statistics forecast": {
+      "key": "Show statistics forecast",
+      "context": "Settings switch title in the Statistics section. Turns the forecast segment of the statistics bar chart on or off.",
+      "file": "lib/settings/customization-page.dart",
+      "page": "Settings > Statistics",
+      "component": "switch title",
+      "meaning": "Enable/disable the estimate drawn for the part of the displayed period that has not happened yet",
+      "notes": "Imperative verb form, like the neighbouring 'Show future recurrent records'. Male/female neutral where possible.",
+      "status": "verified"
+    },
+    "Estimate the part of the period that has not happened yet": {
+      "key": "Estimate the part of the period that has not happened yet",
+      "context": "Subtitle under the 'Show statistics forecast' switch, explaining what the forecast is.",
+      "file": "lib/settings/customization-page.dart",
+      "page": "Settings > Statistics",
+      "component": "switch subtitle",
+      "meaning": "The chart estimates the future (not yet elapsed) portion of the selected period, e.g. the remaining weeks of the month",
+      "notes": "Third person singular, describing what the setting does. Keep 'period' generic (month/week/year).",
       "status": "verified"
     }
   }

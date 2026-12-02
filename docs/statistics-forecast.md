@@ -314,7 +314,21 @@ the settings that actually change a number.
 * The engine reads the user's default-currency values, so it needs the
   `forecastHistory` list to be loaded with the same conversion settings.
 
+## How it looks
+
+The estimated part of a bar is drawn on top of the recorded part, stacked, with
+a **faded version of the same hue** and **45 degree stripes** over it, so an
+estimate can never be mistaken for recorded spending. The stripes are painted by
+a small custom bar decorator (`_ForecastHatchDecorator`) rather than by the
+library's `FillPatternType.forwardHatch`, because that one fills the bar with a
+hard-coded white background first and looks wrong in dark mode.
+
+A caption under the chart shows the estimated amount and its 80% range
+("Forecast: 210.00 EUR (170.00 - 250.00)"), with a swatch in the same faded
+colour.
+
 ## Turning it off
 
-`PreferencesKeys.showStatisticsForecast` (default `true`) disables both the
+Settings > Statistics > "Show statistics forecast"
+(`PreferencesKeys.showStatisticsForecast`, default `true`) skips both the
 engine call and the extra chart segment.

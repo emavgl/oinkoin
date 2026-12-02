@@ -239,7 +239,7 @@
   "First Day of Week": "Haftanın İlk Günü",
   "Follow the backup destination": "Yedekleme hedef klasörünü izle",
   "Food": "Gıda",
-  "Forecast": "Forecast",
+  "Forecast": "Tahmin",
   "Forest": "Orman Yeşili",
   "From %s to %s": "%s - %s arası",
   "Generate and display upcoming recurrent records (they will be included in statistics)": "Yaklaşan tekrarlayan kayıtları oluştur ve göster (istatistiklere dahil edilecekler)",
@@ -619,5 +619,7 @@
   "selected": "seçili",
   "space": "boşluk",
   "transfer_tab": "Transfer",
-  "underscore": "alt çizgi"
+  "underscore": "alt çizgi",
+  "Show statistics forecast": "İstatistiklerde tahmini göster",
+  "Estimate the part of the period that has not happened yet": "Dönemin henüz gerçekleşmemiş kısmını tahmin eder"
 }

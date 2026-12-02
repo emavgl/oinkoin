@@ -239,7 +239,7 @@
   "First Day of Week": "Первый день недели",
   "Follow the backup destination": "Использовать папку назначения резервных копий",
   "Food": "Продукты",
-  "Forecast": "Forecast",
+  "Forecast": "Прогноз",
   "Forest": "Тёмно-зелёный",
   "From %s to %s": "С %s по %s",
   "Generate and display upcoming recurrent records (they will be included in statistics)": "Создавать и отображать предстоящие повторяющиеся записи (они будут включены в статистику)",
@@ -619,5 +619,7 @@
   "selected": "выбранный",
   "space": "пробел",
   "transfer_tab": "Перевод",
-  "underscore": "подчеркивание"
+  "underscore": "подчеркивание",
+  "Show statistics forecast": "Показывать прогноз в статистике",
+  "Estimate the part of the period that has not happened yet": "Оценивает часть периода, которая ещё не прошла"
 }

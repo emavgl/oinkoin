@@ -239,7 +239,7 @@
   "First Day of Week": "Primo dì de ła setemana",
   "Follow the backup destination": "Drio ła carteła de destin del backup",
   "Food": "Manjare",
-  "Forecast": "Forecast",
+  "Forecast": "Prevision",
   "Forest": "Verde scuro",
   "From %s to %s": "Dal %s al %s",
   "Generate and display upcoming recurrent records (they will be included in statistics)": "Zenera e mostra i movimenti recorenti futuri (i sarà inclusi ne łe statistiche)",
@@ -619,5 +619,7 @@
   "selected": "sełezionà",
   "space": "spasio",
   "transfer_tab": "Trasfer.",
-  "underscore": "sotołinea"
+  "underscore": "sotołinea",
+  "Show statistics forecast": "Mostra ła prevision inte statìsteghe",
+  "Estimate the part of the period that has not happened yet": "El stima ła parte del periodo che no ła xe ncora sucedesta"
 }

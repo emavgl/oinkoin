@@ -239,7 +239,7 @@
   "First Day of Week": "Πρώτη ημέρα της εβδομάδας",
   "Follow the backup destination": "Ακολούθησε τον φάκελο προορισμού του αντιγράφου ασφαλείας",
   "Food": "Φαγητό",
-  "Forecast": "Forecast",
+  "Forecast": "Πρόβλεψη",
   "Forest": "Πράσινο δάσους",
   "From %s to %s": "Από %s έως %s",
   "Generate and display upcoming recurrent records (they will be included in statistics)": "Δημιούργησε και εμφάνισε τις επερχόμενες επαναλαμβανόμενες εγγραφές (θα περιλαμβάνονται στα στατιστικά)",
@@ -619,5 +619,7 @@
   "selected": "επιλεγμένο",
   "space": "διάστημα",
   "transfer_tab": "Μεταφορά",
-  "underscore": "κάτω παύλα"
+  "underscore": "κάτω παύλα",
+  "Show statistics forecast": "Εμφάνιση πρόβλεψης στα στατιστικά",
+  "Estimate the part of the period that has not happened yet": "Εκτιμά το τμήμα της περιόδου που δεν έχει συμβεί ακόμη"
 }

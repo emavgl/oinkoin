@@ -239,7 +239,7 @@
   "First Day of Week": "གཟའ་འཁོར་གྱི་ཉིན་དང་པོ།",
   "Follow the backup destination": "ཉར་ཚགས་གནས་ཡུལ་ཡིག་ཁུག་གྱི་རྗེས་སུ་འབྲང་།",
   "Food": "ཟས་རིགས།",
-  "Forecast": "Forecast",
+  "Forecast": "སྔོན་བཤད།",
   "Forest": "ནགས་ཚལ།",
   "From %s to %s": "%s ནས་ %s བར།",
   "Generate and display upcoming recurrent records (they will be included in statistics)": "འབྱུང་འགྱུར་གྱི་བསྐྱར་ཟློས་ཐོ་གཞུང་རྣམས་བཟོ་བ་དང་མངོན་པར་བྱེད། (དེ་དག་རྩིས་ཐོའི་གྲངས་ཐོའི་ནང་དུ་ཚུད་རྒྱུ་རེད།)",
@@ -619,5 +619,7 @@
   "selected": "བདམ་ཟིན།",
   "space": "བར་སྟོང་།",
   "transfer_tab": "སྤོ་སྒྱུར།",
-  "underscore": "གཤམ་ཐིག།"
+  "underscore": "གཤམ་ཐིག།",
+  "Show statistics forecast": "བསྡོམས་རྩིས་གྲངས་ཐོའི་སྔོན་བཤད་མངོན་པ།",
+  "Estimate the part of the period that has not happened yet": "དུས་ཚོད་དེའི་མ་བྱུང་བའི་ཆ་ཤས་ལ་ཚོད་དཔག་བྱེད་པ།"
 }

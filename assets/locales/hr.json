@@ -239,7 +239,7 @@
   "First Day of Week": "Prvi dan tjedna",
   "Follow the backup destination": "Prati odredišnu mapu sigurnosne kopije",
   "Food": "Hrana",
-  "Forecast": "Forecast",
+  "Forecast": "Prognoza",
   "Forest": "Šumsko zelena",
   "From %s to %s": "Od %s do %s",
   "Generate and display upcoming recurrent records (they will be included in statistics)": "Generiraj i prikaži nadolazeće ponavljajuće zapise (bit će uključeni u statistiku)",
@@ -619,5 +619,7 @@
   "selected": "odabrano",
   "space": "razmak",
   "transfer_tab": "Prijenos",
-  "underscore": "podvlaka"
+  "underscore": "podvlaka",
+  "Show statistics forecast": "Prikaži prognozu u statistici",
+  "Estimate the part of the period that has not happened yet": "Procjenjuje dio razdoblja koji se još nije dogodio"
 }

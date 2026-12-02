@@ -239,7 +239,7 @@
   "First Day of Week": "週の開始曜日",
   "Follow the backup destination": "バックアップ先フォルダーを使う",
   "Food": "食費",
-  "Forecast": "Forecast",
+  "Forecast": "予測",
   "Forest": "フォレストグリーン",
   "From %s to %s": "%s から %s",
   "Generate and display upcoming recurrent records (they will be included in statistics)": "今後の定期記録を生成して表示します（統計に含まれます）",
@@ -619,5 +619,7 @@
   "selected": "選択済み",
   "space": "スペース",
   "transfer_tab": "振替",
-  "underscore": "アンダースコア"
+  "underscore": "アンダースコア",
+  "Show statistics forecast": "統計に予測を表示",
+  "Estimate the part of the period that has not happened yet": "まだ経過していない期間の部分を推定します"
 }

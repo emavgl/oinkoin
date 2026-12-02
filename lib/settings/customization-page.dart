@@ -965,6 +965,19 @@ class CustomizationPageState extends State<CustomizationPage> {
         ),
       ),
       _CustomizationOption(
+        section: "Statistics",
+        title: "Show statistics forecast",
+        subtitle: "Estimate the part of the period that has not happened yet",
+        builder: () => SwitchCustomizationItem(
+          title: "Show statistics forecast".i18n,
+          subtitle:
+              "Estimate the part of the period that has not happened yet".i18n,
+          switchValue: PreferencesUtils.getOrDefault<bool>(
+              prefs, PreferencesKeys.showStatisticsForecast)!,
+          sharedConfigKey: PreferencesKeys.showStatisticsForecast,
+        ),
+      ),
+      _CustomizationOption(
         section: "Additional Settings",
         title: "Amount input keyboard type",
         subtitle: "Select the keyboard layout for amount input",
