@@ -332,6 +332,31 @@ base salary of ~2,700, because two of the last six months contained a 13th/14th
 salary. Telling those apart needs the category or recurrence semantics, not
 statistics — no model can infer "this month is a double month" from six points.
 
+## The shape and the level are one number
+
+Weekly bins used to be built in two steps: a level per month (a pace, or a
+median of the cycle totals) and a per-position share to distribute it. Two
+steps, two ways to be wrong, and the level of a sparse series was the wrong
+quantity in the first place: a month with a double salary inflates it for
+months.
+
+They are one step now: **the median of the amounts that historically landed in
+this same position**. A salary sits in 29-end, so the median there is the salary
+and it goes in that bin; a position that is empty in seven months out of twelve
+has a median near zero; a bonus month does not move a median.
+
+Measured on the reference backup, per-bin error for the month view falls from
+77.9 to 74.9 median and the projected total from 220 to 189, and December comes
+out at 1,234 EUR against a median month of 1,283 and a recent pace of
+1,173-1,205.
+
+The one trap, which cost a detour: **an empty bin is data, not a gap**. Skipping
+empty bins took the median of only the months that had income in that position,
+which put 1,276 EUR into a week that is empty in seven months out of twelve.
+
+Daily bins keep the pace, except for sparse series where a flat rate would
+invent a salary-sized slice every day.
+
 ## Money already dated in the future is known, not estimated
 
 A record the user put on the 28th (a rent, a planned purchase) is not in
