@@ -35,6 +35,10 @@ enum ForecastMethod {
   /// "Same bin in the previous cycles" (seasonal naive).
   seasonalNaive,
 
+  /// Weighted median of the same phase in previous cycles plus the previous
+  /// bins of the current cycle ("EmaForecasting").
+  emaForecasting,
+
   /// Damped Holt-Winters with weekly seasonality.
   holtWinters,
 
@@ -56,6 +60,7 @@ extension ForecastMethodLabel on ForecastMethod {
         ForecastMethod.median => 'median',
         ForecastMethod.profile => 'profile',
         ForecastMethod.seasonalNaive => 'seasonalNaive',
+        ForecastMethod.emaForecasting => 'emaForecasting',
         ForecastMethod.holtWinters => 'holtWinters',
         ForecastMethod.croston => 'croston',
         ForecastMethod.ensemble => 'ensemble',

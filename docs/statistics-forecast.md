@@ -33,6 +33,7 @@ That makes it testable and runnable from a `dart run` benchmark.
 | 0 | Recurring projection | `variable-forecaster.dart` | Projects rent, salary and subscriptions forward from their past cadence. This part is *known*, not estimated. |
 | 1 | Pace | `variable-forecaster.dart` | Robust per-day rate of variable spending: exponentially weighted, winsorized at the 95th percentile so one-offs cannot dominate. |
 | 2 | Seasonal naive | `variable-forecaster.dart` | "The same bin position in the previous cycles" (e.g. the 22-28 week of the last three months), normalised per day so month length does not distort it. |
+| 2b | EmaForecasting | `ema-forecasting.dart` | Weighted median of the same phase in the previous cycles (December 2025 weight 0.6, December 2024 0.36) **plus** the previous bins of the current cycle (November 2026 0.30, October 2026 0.18). Layer 2 only has the first group. |
 | 3 | Weekday profile | `variable-forecaster.dart` | Multiplicative Saturday/Sunday factors, shrunk towards 1 so a single busy weekend cannot triple them. |
 | 4 | Holt-Winters | `ets-forecaster.dart` | Damped trend + weekly seasonality, only when there are at least 8 weeks of data. |
 | 5 | Croston / TSB | `intermittent-forecaster.dart` | Methods designed for sparse, intermittent series (size of the event and interval between events). |
@@ -93,6 +94,42 @@ Two scenarios are evaluated:
 
 Identical results in both scenarios are the proof that recurring movements are
 not counted twice.
+
+## EmaForecasting vs the other layers
+
+`EmaForecasting` was added after the first benchmark, to test the intuition that
+"December 2026 looks like December 2025, and then like November 2026, October
+2026, ...". It is the only layer that combines a seasonal analogue with the
+recent level of the same cycle.
+
+Measured on the same backup, median absolute error of the **projected total of
+the period** (lower is better):
+
+| Layer | Month view (avg 2138) | Year view (avg 26185) |
+|-------|-----------------------|------------------------|
+| showing zero | 522 | 11620 |
+| average (layers 1+3) | **209** | 3453 |
+| profile | 226 | 3574 |
+| ensemble | 235 | 3927 |
+| weighted blend | 241 | 3416 |
+| **emaForecasting** | 234 | **3104** |
+| engine selection | 238 | 3469 |
+
+Per bin, `emaForecasting` has the best median error on weekly bins (70.7 vs 72.7
+of the flat average) and the smallest systematic bias of any statistical layer
+(-96 vs -125 in the month view, -789 vs -972 in the year view).
+
+Read it this way:
+
+* on the **year view** it is the best single layer, and the only one that keeps
+  a sane total when the level shifts mid-year;
+* on the **month view** it is on par with the flat average;
+* on **daily bins** it is disabled: "the same day of the month" plus "the
+  previous days of this month" is too noisy there and it loses to a flat
+  average by ~14%.
+
+It is part of the blend and of the model-selection race, so it is used where it
+wins and ignored where it does not.
 
 ## Latest results
 

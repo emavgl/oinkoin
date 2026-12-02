@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'daily-series.dart';
+import 'ema-forecasting.dart';
 import 'ets-forecaster.dart';
 import 'forecast-bins.dart';
 import 'forecast-date-utils.dart';
@@ -397,6 +398,7 @@ class SpendingForecaster {
         MedianModel(),
         ProfileModel(),
         SeasonalNaiveModel(),
+        EmaForecastingModel(),
         HoltWintersModel(),
         CrostonTsbModel(),
         EnsembleModel(),

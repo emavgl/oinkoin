@@ -33,6 +33,7 @@ const _methods = <ForecastMethod>[
   ForecastMethod.median,
   ForecastMethod.profile,
   ForecastMethod.seasonalNaive,
+  ForecastMethod.emaForecasting,
   ForecastMethod.holtWinters,
   ForecastMethod.croston,
   ForecastMethod.ensemble,

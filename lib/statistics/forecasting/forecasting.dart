@@ -7,6 +7,7 @@
 library;
 
 export 'daily-series.dart';
+export 'ema-forecasting.dart';
 export 'ets-forecaster.dart';
 export 'forecast-bins.dart';
 export 'forecast-date-utils.dart';
