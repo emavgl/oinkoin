@@ -1,0 +1,216 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:piggybank/statistics/forecasting/forecasting.dart';
+
+import 'forecast_core_test.dart' show syntheticRecords;
+
+ForecastBin binStartingAt(ForecastResult result, DateTime day) {
+  return result.bins.firstWhere(
+    (b) =>
+        b.start.year == day.year &&
+        b.start.month == day.month &&
+        b.start.day == day.day,
+    orElse: () => throw StateError('no bin at $day: ${result.bins}'),
+  );
+}
+
+void main() {
+  final settings = const ForecastSettings();
+
+  group('month view with a regular user', () {
+    final now = DateTime(2026, 6, 20);
+    final history = syntheticRecords(
+      start: DateTime(2026, 1, 1),
+      end: DateTime(2026, 6, 30),
+    );
+    final june = history
+        .where((r) => r.date.month == 6 && r.date.year == 2026)
+        .toList();
+
+    final result = SpendingForecaster(settings: settings).forecast(
+      records: june,
+      history: history.where((r) => r.date.isBefore(DateTime(2026, 6, 1))).toList(),
+      granularity: ForecastGranularity.week,
+      from: DateTime(2026, 6, 1),
+      to: DateTime(2026, 6, 30),
+      now: now,
+    );
+
+    test('keeps observed values for complete bins', () {
+      final first = binStartingAt(result, DateTime(2026, 6, 1));
+      expect(first.isComplete, isTrue);
+      // 600 rent + 7 days x 10
+      expect(first.observed, closeTo(670, 0.01));
+      expect(first.forecast, 0);
+    });
+
+    test('only estimates the days after today in the current bin', () {
+      final current = binStartingAt(result, DateTime(2026, 6, 15));
+      expect(current.isPartial, isTrue);
+      // days 15..20 recorded = 6 x 10
+      expect(current.observed, closeTo(60, 0.01));
+      // only day 21 is estimated
+      expect(current.forecast, closeTo(10, 1.5));
+      expect(current.daysObserved, 6);
+    });
+
+    test('estimates whole future bins', () {
+      final future = binStartingAt(result, DateTime(2026, 6, 22));
+      expect(future.isFuture, isTrue);
+      expect(future.observed, 0);
+      expect(future.forecast, closeTo(70, 2));
+      expect(future.recurringForecast, closeTo(0, 0.01));
+
+      final tail = binStartingAt(result, DateTime(2026, 6, 29));
+      expect(tail.days, 2);
+      expect(tail.forecast, closeTo(20, 1));
+    });
+
+    test('projected total matches the real month total', () {
+      expect(result.projectedTotal, closeTo(900, 5));
+      expect(result.hasForecast, isTrue);
+      expect(result.method, isNotNull);
+    });
+
+    test('intervals bracket the estimate and never go negative', () {
+      for (final bin in result.bins.where((b) => b.hasForecast)) {
+        expect(bin.low, lessThanOrEqualTo(bin.forecast));
+        expect(bin.high, greaterThanOrEqualTo(bin.forecast));
+        expect(bin.low, greaterThanOrEqualTo(0));
+      }
+    });
+  });
+
+  group('no forecast when there is nothing to estimate', () {
+    test('a fully past range is left untouched', () {
+      final records = syntheticRecords(
+        start: DateTime(2025, 1, 1),
+        end: DateTime(2025, 3, 31),
+      );
+      final result = SpendingForecaster().forecast(
+        records: records,
+        granularity: ForecastGranularity.week,
+        from: DateTime(2025, 3, 1),
+        to: DateTime(2025, 3, 31),
+        now: DateTime(2026, 1, 1),
+      );
+      expect(result.hasForecast, isFalse);
+      expect(result.disabledReason, ForecastDisabledReason.noFutureBins);
+      expect(result.bins.every((b) => b.forecast == 0), isTrue);
+    });
+
+    test('mixed income and expenses are refused', () {
+      final records = [
+        for (var i = 0; i < 40; i++)
+          ForecastRecord(DateTime(2026, 1, 1 + i), i.isEven ? -10 : 10),
+      ];
+      final result = SpendingForecaster().forecast(
+        records: records,
+        granularity: ForecastGranularity.week,
+        from: DateTime(2026, 1, 1),
+        to: DateTime(2026, 1, 31),
+        now: DateTime(2026, 1, 20),
+      );
+      expect(result.hasForecast, isFalse);
+      expect(result.disabledReason, ForecastDisabledReason.mixedSigns);
+    });
+  });
+
+  group('recurring movements are never counted twice', () {
+    final now = DateTime(2026, 6, 20);
+    final history = syntheticRecords(
+      start: DateTime(2025, 1, 1),
+      end: DateTime(2026, 6, 19),
+    );
+    final july = syntheticRecords(
+      start: DateTime(2026, 7, 1),
+      end: DateTime(2026, 7, 1),
+      withVariable: false,
+    );
+
+    ForecastResult run({required bool provideFutureRent}) {
+      return SpendingForecaster().forecast(
+        records: provideFutureRent ? july : const [],
+        history: history,
+        granularity: ForecastGranularity.month,
+        from: DateTime(2026, 1, 1),
+        to: DateTime(2026, 12, 31),
+        now: now,
+      );
+    }
+
+    test('the rent is projected even without future records', () {
+      final result = run(provideFutureRent: false);
+      final julyBin = binStartingAt(result, DateTime(2026, 7, 1));
+      expect(julyBin.recurringForecast, closeTo(600, 0.01));
+    });
+
+    test('providing the future record does not double it', () {
+      final result = run(provideFutureRent: true);
+      final julyBin = binStartingAt(result, DateTime(2026, 7, 1));
+      expect(julyBin.recurringForecast, closeTo(600, 0.01));
+    });
+  });
+
+  group('forecast horizon', () {
+    test('stops after maxForecastHorizonBins', () {
+      final history = syntheticRecords(
+        start: DateTime(2024, 1, 1),
+        end: DateTime(2026, 6, 19),
+      );
+      final result = SpendingForecaster(
+        settings: const ForecastSettings(maxForecastHorizonBins: 3),
+      ).forecast(
+        records: const [],
+        history: history,
+        granularity: ForecastGranularity.month,
+        from: DateTime(2026, 1, 1),
+        to: DateTime(2026, 12, 31),
+        now: DateTime(2026, 6, 20),
+      );
+
+      final forecasted =
+          result.bins.where((b) => b.forecast > 0).toList(growable: false);
+      expect(forecasted.length, 3);
+      // June, July, August.
+      expect(forecasted.last.start.month, 8);
+    });
+  });
+
+  group('backtest', () {
+    test('selects a layer and beats the "draw zero" baseline', () {
+      // A user with a strong weekend pattern and a monthly rent.
+      final records = <ForecastRecord>[];
+      var day = DateTime(2025, 1, 1);
+      while (day.isBefore(DateTime(2026, 6, 20))) {
+        final weekend = day.weekday >= 6;
+        records.add(ForecastRecord(day, weekend ? -60 : -10));
+        if (day.day == 1) {
+          records.add(ForecastRecord(day, -500, recurrenceId: 'rent'));
+        }
+        day = DateTime(day.year, day.month, day.day + 1);
+      }
+
+      final report = SpendingForecaster().backtest(
+        records: records,
+        granularity: ForecastGranularity.week,
+        from: DateTime(2026, 6, 1),
+        to: DateTime(2026, 6, 30),
+        now: DateTime(2026, 6, 20),
+      );
+
+      expect(report.samples, greaterThan(0));
+      expect(report.maeByMethod.keys, isNotEmpty);
+
+      final best = report.maeByMethod.values.reduce((a, b) => a < b ? a : b);
+      final meanActual = report.meanActual;
+      expect(best, lessThan(meanActual * 0.6),
+          reason: 'the best layer should be much better than showing zero');
+
+      // The weighted combination must exist and be sensible.
+      expect(report.weights, isNotEmpty);
+      final weightSum =
+          report.weights.values.fold<double>(0, (a, b) => a + b);
+      expect(weightSum, closeTo(1, 1e-6));
+    });
+  });
+}

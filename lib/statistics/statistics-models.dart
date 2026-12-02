@@ -13,8 +13,19 @@ class StringSeriesRecord {
   double value;
   DateFormat formatter;
 
+  /// Value already recorded in this bin (magnitude).
+  double observedValue = 0;
+
+  /// Estimated value for the part of the bin that has not happened yet
+  /// (magnitude). Zero when the bin is fully observed.
+  double forecastValue = 0;
+
+  /// True when [forecastValue] comes from the forecast engine.
+  bool hasForecast = false;
+
   StringSeriesRecord(this.timestamp, this.value, this.formatter) {
     this.key = this.formatter.format(this.timestamp!);
+    this.observedValue = this.value;
   }
 
   StringSeriesRecordFromDateTimeSeriesRecord(
@@ -23,6 +34,7 @@ class StringSeriesRecord {
     this.formatter = formatter;
     this.key = this.formatter.format(this.timestamp!);
     this.value = dsr.value;
+    this.observedValue = dsr.value;
   }
 }
 

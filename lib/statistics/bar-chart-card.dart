@@ -3,7 +3,11 @@ import 'dart:math';
 import 'package:community_charts_flutter/community_charts_flutter.dart'
     as charts;
 import 'package:flutter/material.dart';
+import 'package:piggybank/helpers/records-utility-functions.dart';
 import 'package:piggybank/models/record.dart';
+import 'package:piggybank/statistics/forecast-adapter.dart';
+import 'package:piggybank/statistics/forecasting/forecasting.dart'
+    show ForecastBin, ForecastResult;
 import 'package:piggybank/statistics/statistics-models.dart';
 import 'package:piggybank/statistics/statistics-utils.dart';
 
@@ -18,10 +22,19 @@ class BarChartCard extends StatefulWidget {
   final DateTime? selectedDate;
   final Map<int, String?> walletCurrencyMap;
 
+  /// Records *before* [from], used to fit the forecast models. When empty the
+  /// engine falls back to what is inside [records].
+  final List<Record?> forecastHistory;
+
+  /// Whether to draw the forecast segment.
+  final bool showForecast;
+
   BarChartCard(this.from, this.to, this.records, this.aggregationMethod,
       {this.onSelectionChanged,
       this.selectedDate,
-      this.walletCurrencyMap = const {}});
+      this.walletCurrencyMap = const {},
+      this.forecastHistory = const [],
+      this.showForecast = true});
 
   @override
   _BarChartCardState createState() => _BarChartCardState();
@@ -37,6 +50,10 @@ class _BarChartCardState extends State<BarChartCard> {
   int? _selectedIndex;
   late List<StringSeriesRecord> _chartData;
 
+  /// Forecast for the displayed bins, or null when there is nothing to
+  /// estimate (fully past range, no history, ...).
+  ForecastResult? _forecast;
+
   bool _animate = true;
 
   @override
@@ -51,7 +68,9 @@ class _BarChartCardState extends State<BarChartCard> {
     if (widget.records != oldWidget.records ||
         widget.aggregationMethod != oldWidget.aggregationMethod ||
         widget.from != oldWidget.from ||
-        widget.to != oldWidget.to) {
+        widget.to != oldWidget.to ||
+        widget.forecastHistory != oldWidget.forecastHistory ||
+        widget.showForecast != oldWidget.showForecast) {
       _animate = true;
       _initializeData();
     }
@@ -85,7 +104,6 @@ class _BarChartCardState extends State<BarChartCard> {
         walletCurrencyMap: widget.walletCurrencyMap);
 
     chartScope = config.scopeLabel;
-    ticksListY = _createYTicks(this.aggregatedRecords);
 
     // Use shared ChartTickGenerator for consistent tick generation
     final tickLabels = ChartTickGenerator.generateTicks(config);
@@ -93,6 +111,9 @@ class _BarChartCardState extends State<BarChartCard> {
         tickLabels.map((label) => charts.TickSpec<String>(label)).toList();
 
     _chartData = _prepareData(visibleRecords, config);
+    _computeForecast();
+    _applyForecast();
+    ticksListY = _createYTicksFromChartData(_chartData);
     seriesList = _createSeriesList();
 
     double sumValues = (this
@@ -103,6 +124,59 @@ class _BarChartCardState extends State<BarChartCard> {
     _selectedIndex = null;
 
     _updateSelectedIndexFromDate();
+  }
+
+  /// Runs the forecast engine for the visible bins.
+  ///
+  /// Failures must never break the chart: any problem silently degrades to the
+  /// current behaviour (future bins drawn as zero).
+  void _computeForecast() {
+    _forecast = null;
+    if (!widget.showForecast) return;
+    if (widget.from == null || widget.to == null) return;
+    try {
+      final result = forecastStatisticsChart(
+        records: widget.records,
+        history: widget.forecastHistory,
+        aggregationMethod: widget.aggregationMethod,
+        from: widget.from,
+        to: widget.to,
+        now: DateTime.now(),
+        walletCurrencyMap: widget.walletCurrencyMap,
+      );
+      if (result.hasForecast) _forecast = result;
+    } catch (_) {
+      _forecast = null;
+    }
+  }
+
+  /// Splits each bar into the recorded part and the estimated part.
+  void _applyForecast() {
+    final forecast = _forecast;
+    for (final datum in _chartData) {
+      datum.observedValue = datum.value.abs();
+      datum.forecastValue = 0;
+      datum.hasForecast = false;
+    }
+    if (forecast == null || forecast.bins.isEmpty) return;
+
+    final byStart = <int, ForecastBin>{};
+    for (final bin in forecast.bins) {
+      byStart[DateTime(bin.start.year, bin.start.month, bin.start.day)
+          .millisecondsSinceEpoch] = bin;
+    }
+
+    for (final datum in _chartData) {
+      final timestamp = datum.timestamp;
+      if (timestamp == null) continue;
+      final key = DateTime(timestamp.year, timestamp.month, timestamp.day)
+          .millisecondsSinceEpoch;
+      final bin = byStart[key];
+      if (bin == null || !bin.hasForecast) continue;
+      datum.observedValue = bin.observed;
+      datum.forecastValue = bin.forecast;
+      datum.hasForecast = true;
+    }
   }
 
   void _updateSelectedIndexFromDate() {
@@ -196,21 +270,42 @@ class _BarChartCardState extends State<BarChartCard> {
     if (allExpenses) baseColor = charts.MaterialPalette.red.shadeDefault;
     if (allIncome) baseColor = charts.MaterialPalette.green.shadeDefault;
 
+    charts.Color colorFor(int? index) {
+      if (_selectedIndex == null || index == _selectedIndex) {
+        return baseColor;
+      }
+      return baseColor.lighter.lighter;
+    }
+
     return [
+      // Recorded amounts: what really happened.
       new charts.Series<StringSeriesRecord, String>(
-        id: 'DailyRecords',
-        colorFn: (StringSeriesRecord record, int? index) {
-          if (_selectedIndex == null || index == _selectedIndex) {
-            return baseColor;
-          } else {
-            return baseColor.lighter.lighter;
-          }
-        },
+        id: 'Recorded',
+        colorFn: (StringSeriesRecord record, int? index) => colorFor(index),
         domainFn: (StringSeriesRecord entries, _) => entries.key!,
-        measureFn: (StringSeriesRecord entries, _) => entries.value.abs(),
+        measureFn: (StringSeriesRecord entries, _) => entries.observedValue,
         data: _chartData,
-      )
+      ),
+      // Estimated amounts: the part of the bin that has not happened yet.
+      // Drawn stacked on top of the recorded part, in a neutral colour so it
+      // can never be mistaken for real spending.
+      new charts.Series<StringSeriesRecord, String>(
+        id: 'Forecast',
+        colorFn: (StringSeriesRecord record, int? index) =>
+            _forecastColor(baseColor, index),
+        domainFn: (StringSeriesRecord entries, _) => entries.key!,
+        measureFn: (StringSeriesRecord entries, _) => entries.forecastValue,
+        data: _chartData,
+      ),
     ];
+  }
+
+  charts.Color _forecastColor(charts.Color baseColor, int? index) {
+    final color = charts.MaterialPalette.gray.shade400;
+    if (_selectedIndex == null || index == _selectedIndex) {
+      return color;
+    }
+    return color.lighter.lighter;
   }
 
   bool animate = true;
@@ -227,6 +322,10 @@ class _BarChartCardState extends State<BarChartCard> {
         child: new charts.BarChart(
           seriesList,
           animate: _animate,
+          barGroupingType: charts.BarGroupingType.stacked,
+          defaultRenderer: new charts.BarRendererConfig(
+            cornerStrategy: const charts.ConstCornerStrategy(0),
+          ),
           behaviors: [
             charts.RangeAnnotation([
               new charts.LineAnnotationSegment(
@@ -273,15 +372,73 @@ class _BarChartCardState extends State<BarChartCard> {
   }
 
   Widget _buildCard(BuildContext context) {
+    final hasForecast = _forecast != null;
     return Container(
-        height: 250,
+        height: hasForecast ? 282 : 250,
         child: Column(
           children: <Widget>[
             Expanded(
               child: _buildLineChart(context),
-            )
+            ),
+            if (hasForecast) _buildForecastCaption(context),
           ],
         ));
+  }
+
+  /// Legend + total of the estimated part.
+  ///
+  /// The estimated amount is shown explicitly because bars alone make it hard
+  /// to read "how much is still missing".
+  Widget _buildForecastCaption(BuildContext context) {
+    final forecast = _forecast;
+    if (forecast == null) return const SizedBox.shrink();
+
+    final bins = forecast.bins.where((b) => b.hasForecast).toList();
+    if (bins.isEmpty) return const SizedBox.shrink();
+
+    final estimated =
+        bins.fold<double>(0, (acc, b) => acc + b.forecast);
+    final low = bins.fold<double>(0, (acc, b) => acc + b.low);
+    final high = bins.fold<double>(0, (acc, b) => acc + b.high);
+
+    final currency = getDefaultCurrency();
+    String fmt(double value) => currency != null && currency.isNotEmpty
+        ? formatCurrencyAmount(value, currency)
+        : getCurrencyValueString(value);
+
+    final theme = Theme.of(context);
+    final textStyle = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
+      child: Row(
+        children: [
+          _legendDot(charts.MaterialPalette.gray.shade400),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              "${'Forecast'.i18n}: ${fmt(estimated)} "
+              "(${fmt(low)} - ${fmt(high)})",
+              style: textStyle,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _legendDot(charts.Color color) {
+    return Container(
+      width: 10,
+      height: 10,
+      decoration: BoxDecoration(
+        color: charts.ColorUtil.toDartColor(color),
+        borderRadius: BorderRadius.circular(2),
+      ),
+    );
   }
 
   @override
@@ -290,12 +447,21 @@ class _BarChartCardState extends State<BarChartCard> {
   }
 
   // Ticks creation utils
-  List<charts.TickSpec<num>> _createYTicks(List<DateTimeSeriesRecord> records) {
-    if (records.isEmpty) {
+  List<charts.TickSpec<num>> _createYTicksFromChartData(
+      List<StringSeriesRecord> data) {
+    if (data.isEmpty) {
       return [charts.TickSpec<num>(0)];
     }
 
-    double maxRecord = records.map((e) => e.value.abs()).reduce(max);
+    double maxRecord = 0;
+    for (final datum in data) {
+      final total = datum.observedValue + datum.forecastValue;
+      if (total > maxRecord) maxRecord = total;
+    }
+    if (maxRecord <= 0) {
+      return [charts.TickSpec<num>(0)];
+    }
+
     int maxNumberOfTicks = 4;
     var interval = max(10, (maxRecord / (maxNumberOfTicks * 10)).round() * 10);
     List<charts.TickSpec<num>> ticksNumber = [];

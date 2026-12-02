@@ -693,31 +693,62 @@ class TabRecordsController {
     }
   }
 
-  void navigateToStatisticsPage(BuildContext context) {
+  Future<void> navigateToStatisticsPage(BuildContext context) async {
     final currencyMap = walletCurrencyMap;
     final wallets = walletMap;
+
+    // One year of history: enough for the seasonal layer and for the rolling
+    // backtest the forecast engine uses to pick a model.
+    final forecastHistory = await _loadForecastHistory();
+    final showForecast = getShowStatisticsForecast();
+
+    if (!context.mounted) return;
+
     // Statistics follow the homepage wallet filter, which has already been
     // applied to filteredRecords.
     if (customIntervalTo == null) {
       var hti = getHomepageTimeIntervalEnumSetting();
-      getTimeIntervalFromHomepageTimeInterval(_database, hti)
-          .then((userDefinedInterval) => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => StatisticsPage(userDefinedInterval[0],
-                      userDefinedInterval[1], filteredRecords,
-                      walletCurrencyMap: currencyMap, walletMap: wallets),
-                ),
-              ));
+      final userDefinedInterval =
+          await getTimeIntervalFromHomepageTimeInterval(_database, hti);
+      if (!context.mounted) return;
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => StatisticsPage(
+              userDefinedInterval[0], userDefinedInterval[1], filteredRecords,
+              walletCurrencyMap: currencyMap,
+              walletMap: wallets,
+              forecastHistory: forecastHistory,
+              showForecast: showForecast),
+        ),
+      );
     } else {
-      Navigator.push(
+      await Navigator.push(
         context,
         MaterialPageRoute(
           builder: (context) => StatisticsPage(
               customIntervalFrom, customIntervalTo, filteredRecords,
-              walletCurrencyMap: currencyMap, walletMap: wallets),
+              walletCurrencyMap: currencyMap,
+              walletMap: wallets,
+              forecastHistory: forecastHistory,
+              showForecast: showForecast),
         ),
       );
+    }
+  }
+
+  /// Records of the last year, used by the statistics forecast.
+  ///
+  /// Failures are not fatal: without history the chart simply falls back to
+  /// what is inside the displayed range.
+  Future<List<Record?>> _loadForecastHistory() async {
+    try {
+      final now = DateTime.now();
+      final from = DateTime(now.year - 1, now.month, now.day);
+      return await getRecordsByInterval(_database, from, now,
+          profileId: ProfileService.instance.activeProfileId);
+    } catch (_) {
+      return const [];
     }
   }
 

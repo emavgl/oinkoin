@@ -41,6 +41,9 @@ class StatisticsSummaryCard extends StatefulWidget {
   final Map<int, String?> walletCurrencyMap;
   final Map<int, Wallet> walletMap;
 
+  /// History used by the forecast engine inside the drill-down pages.
+  final List<Record?> forecastHistory;
+
   const StatisticsSummaryCard({
     Key? key,
     required this.records,
@@ -60,6 +63,7 @@ class StatisticsSummaryCard extends StatefulWidget {
     this.showRecordsToggle = false,
     this.walletCurrencyMap = const {},
     this.walletMap = const {},
+    this.forecastHistory = const [],
   }) : super(key: key);
 
   @override
@@ -208,6 +212,7 @@ class _StatisticsSummaryCardState extends State<StatisticsSummaryCard> {
           detailRecords,
           walletCurrencyMap: widget.walletCurrencyMap,
           walletMap: widget.walletMap,
+          forecastHistory: widget.forecastHistory,
         ),
       ),
     );
@@ -549,6 +554,7 @@ class _StatisticsSummaryCardState extends State<StatisticsSummaryCard> {
           detailRecords,
           walletCurrencyMap: widget.walletCurrencyMap,
           walletMap: widget.walletMap,
+          forecastHistory: widget.forecastHistory,
         ),
       ),
     );
@@ -741,6 +747,7 @@ class _StatisticsSummaryCardState extends State<StatisticsSummaryCard> {
           detailRecords,
           walletCurrencyMap: widget.walletCurrencyMap,
           walletMap: widget.walletMap,
+          forecastHistory: widget.forecastHistory,
         ),
       ),
     );

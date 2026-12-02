@@ -32,6 +32,12 @@ class StatisticsTabPage extends StatefulWidget {
   final Map<int, String?> walletCurrencyMap;
   final Map<int, Wallet> walletMap;
 
+  /// Records before [from], used to fit the forecast models.
+  final List<Record?> forecastHistory;
+
+  /// Whether the bar chart may draw the estimated part of the bins.
+  final bool showForecast;
+
   StatisticsTabPage(this.from, this.to, this.records,
       {this.onIntervalSelected,
       this.selectedDate,
@@ -43,7 +49,9 @@ class StatisticsTabPage extends StatefulWidget {
       this.hideWalletsSelection = false,
       this.onListBackCallback,
       this.walletCurrencyMap = const {},
-      this.walletMap = const {}})
+      this.walletMap = const {},
+      this.forecastHistory = const [],
+      this.showForecast = true})
       : super();
 
   @override
@@ -169,6 +177,8 @@ class StatisticsTabPageState extends State<StatisticsTabPage> {
         aggregationMethod,
         selectedDate: selectedDate,
         walletCurrencyMap: widget.walletCurrencyMap,
+        forecastHistory: widget.forecastHistory,
+        showForecast: widget.showForecast,
         onSelectionChanged: (double? amount, DateTime? date) {
           setState(() {
             selectedAmount = amount;

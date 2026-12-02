@@ -55,6 +55,11 @@ class PreferencesKeys {
   // filesystem paths.
   static const databaseFolderPath = 'databaseFolderPath';
 
+  // Statistics
+  // When true the bar chart also draws an estimate for the part of the
+  // displayed period that has not happened yet (future weeks/months).
+  static const showStatisticsForecast = 'showStatisticsForecast';
+
   // Homepage
   static const homepageTimeInterval = 'homepageTimeInterval';
   static const homepageRecordsMonthStartDay = 'homepageRecordsMonthStartDay';

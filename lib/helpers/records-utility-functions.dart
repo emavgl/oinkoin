@@ -540,6 +540,16 @@ HomepageTimeInterval getHomepageTimeIntervalEnumSetting() {
   return HomepageTimeInterval.values[userDefinedHomepageIntervalIndex];
 }
 
+/// Whether the statistics bar chart should draw the estimated part of the
+/// bins (future weeks/months). Defaults to true.
+bool getShowStatisticsForecast() {
+  final prefs = ServiceConfig.sharedPreferences;
+  if (prefs == null) return true;
+  return PreferencesUtils.getOrDefault<bool>(
+          prefs, PreferencesKeys.showStatisticsForecast) ??
+      true;
+}
+
 OverviewTimeInterval getHomepageOverviewWidgetTimeIntervalEnumSetting() {
   var userDefinedHomepageIntervalIndex = PreferencesUtils.getOrDefault<int>(
       ServiceConfig.sharedPreferences!,

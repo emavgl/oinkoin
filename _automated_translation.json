@@ -7,8 +7,8 @@
       "verified": "Context researched and documented",
       "skip": "Should not be translated (brand names, technical terms, or intentionally English)"
     },
-    "last_updated": "2026-10-29",
-    "total_keys": 623
+    "last_updated": "2026-12-02",
+    "total_keys": 624
   },
   "keys": {
     " and all its records, wallets and recurrent patterns?": {
@@ -2438,6 +2438,16 @@
       "meaning": null,
       "notes": null,
       "status": "pending"
+    },
+    "Forecast": {
+      "key": "Forecast",
+      "context": "Caption under the statistics bar chart showing the estimated amount for the bins that have not happened yet (future weeks/months of the displayed period)",
+      "file": "lib/statistics/bar-chart-card.dart",
+      "page": "Statistics > Expenses / Income tab > bar chart",
+      "component": "chart legend caption",
+      "meaning": "Estimated amount expected to be spent (or earned) in the part of the period that has not happened yet, based on the user's past data",
+      "notes": "Noun (a forecast/previsione), not a verb. Keep it short: it is a chart caption. Italian: 'Previsione'. French: 'Prévision'. German: 'Prognose'.",
+      "status": "verified"
     },
     "Forest": {
       "key": "Forest",

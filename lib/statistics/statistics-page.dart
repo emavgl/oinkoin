@@ -13,8 +13,19 @@ class StatisticsPage extends StatefulWidget {
   final DateTime? to;
   final Map<int, String?> walletCurrencyMap;
   final Map<int, Wallet> walletMap;
+
+  /// Records before [from], used to fit the forecast models. Optional: without
+  /// it the engine only sees the records of the displayed range.
+  final List<Record?> forecastHistory;
+
+  /// Whether the charts may draw the estimated part of the bins.
+  final bool showForecast;
+
   StatisticsPage(this.from, this.to, this.records,
-      {this.walletCurrencyMap = const {}, this.walletMap = const {}});
+      {this.walletCurrencyMap = const {},
+      this.walletMap = const {},
+      this.forecastHistory = const [],
+      this.showForecast = true});
 
   @override
   _StatisticsPageState createState() => _StatisticsPageState();
@@ -90,6 +101,8 @@ class _StatisticsPageState extends State<StatisticsPage>
               showRecordsToggle: true,
               walletCurrencyMap: widget.walletCurrencyMap,
               walletMap: widget.walletMap,
+              forecastHistory: widget.forecastHistory,
+              showForecast: widget.showForecast,
               onIntervalSelected: (newTitle, date, amount) {
                 setState(() {
                   _selectedIntervalTitle = newTitle;
@@ -109,6 +122,8 @@ class _StatisticsPageState extends State<StatisticsPage>
               showRecordsToggle: true,
               walletCurrencyMap: widget.walletCurrencyMap,
               walletMap: widget.walletMap,
+              forecastHistory: widget.forecastHistory,
+              showForecast: widget.showForecast,
               onIntervalSelected: (newTitle, date, amount) {
                 setState(() {
                   _selectedIntervalTitle = newTitle;
