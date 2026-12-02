@@ -163,6 +163,17 @@ void main(List<String> args) {
       .where((v) => v.isNotEmpty)
       .toSet();
   final toYear = _intArg(args, '--to-year');
+  // --ema=cycleDecay,sameCycleFactor,maxCycles,maxRecentBins: builds the
+  // analogue layer with explicit constants so they can be swept from the shell.
+  final emaSpec = args
+      .where((a) => a.startsWith('--ema='))
+      .map((a) => a.substring('--ema='.length))
+      .firstOrNull;
+  // --avg=medianCycles,recencyDecay
+  final avgSpec = args
+      .where((a) => a.startsWith('--avg='))
+      .map((a) => a.substring('--avg='.length))
+      .firstOrNull;
 
   tzdata.initializeTimeZones();
 
@@ -238,7 +249,8 @@ void main(List<String> args) {
 
   final forecaster = SpendingForecaster(
     settings: settings,
-    models: modelList.isEmpty ? null : _modelsByName(modelList),
+    models: modelList.isEmpty ? null : _modelsByName(modelList,
+            emaSpec: emaSpec, avgSpec: avgSpec),
   );
   stdout.writeln('Layers in the race: '
       '${(modelList.isEmpty ? SpendingForecaster.defaultModels().map((m) => m.method.name) : modelList).join(", ")}');
@@ -337,13 +349,15 @@ int? _intArg(List<String> args, String name) {
   return null;
 }
 
-List<VariableForecastModel> _modelsByName(Set<String> names) {
+List<VariableForecastModel> _modelsByName(Set<String> names,
+    {String? emaSpec, String? avgSpec}) {
   final available = <String, VariableForecastModel Function()>{
     'recurring': RecurringOnlyModel.new,
     'average': AverageModel.new,
     'median': MedianModel.new,
     'emaForecasting': EmaForecastingModel.new,
   };
+  final ema = _parseEma(emaSpec);
   final out = <VariableForecastModel>[];
   for (final name in names) {
     final factory = available[name];
@@ -351,9 +365,37 @@ List<VariableForecastModel> _modelsByName(Set<String> names) {
       stderr.writeln('Unknown layer: $name');
       exit(64);
     }
-    out.add(factory());
+    out.add(name == 'emaForecasting'
+        ? ema
+        : name == 'average'
+            ? _parseAverage(avgSpec)
+            : factory());
   }
   return out;
+}
+
+AverageModel _parseAverage(String? spec) {
+  if (spec == null) return AverageModel();
+  final parts = spec.split(',').map((p) => p.trim()).toList();
+  double d(int i, double fallback) =>
+      i < parts.length && parts[i].isNotEmpty ? double.parse(parts[i]) : fallback;
+  return AverageModel(
+    medianCycles: d(0, 12).round(),
+    recencyDecay: d(1, 1.0),
+  );
+}
+
+EmaForecastingModel _parseEma(String? spec) {
+  if (spec == null) return EmaForecastingModel();
+  final parts = spec.split(',').map((p) => p.trim()).toList();
+  double d(int i, double fallback) =>
+      i < parts.length && parts[i].isNotEmpty ? double.parse(parts[i]) : fallback;
+  return EmaForecastingModel(
+    cycleDecay: d(0, 0.6),
+    sameCycleFactor: d(1, 0.5),
+    maxCycles: d(2, 3).round(),
+    maxRecentBins: d(3, 6).round(),
+  );
 }
 
 // -----------------------------------------------------------------------------

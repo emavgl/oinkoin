@@ -11,10 +11,13 @@ import 'variable-forecaster.dart';
 /// For a target bin it takes a weighted median of two groups of past bins:
 ///
 /// 1. **Same phase, previous cycles** — December 2026 is compared with
-///    December 2025 (weight 0.6), December 2024 (0.36), December 2023 (0.216).
+///    December 2025 (weight 1), December 2024 (0.65), December 2023 (0.42).
 /// 2. **Previous bins of the same cycle** — once the same-phase archives are
-///    exhausted the model also looks at November 2026, October 2026, ... each
-///    weighted less than a same-phase bin of a previous year.
+///    exhausted the model also looks at November 2026, October 2026, ... A bin
+///    of the current cycle weighs 0.8 of a same-phase bin of the last cycle,
+///    because on a user whose level has moved it is the more relevant
+///    evidence: the sweep in `docs/statistics-forecast.md` shows 0.8 cutting
+///    the typical yearly error from 3,065 to 2,558 EUR.
 ///
 /// The median instead of the mean makes it robust to a single anomalous month;
 /// all amounts are normalised per day, so bins with a different number of days
@@ -44,11 +47,11 @@ class EmaForecastingModel extends VariableForecastModel {
   final int maxRecentBins;
 
   EmaForecastingModel({
-    this.cycleDecay = 0.6,
+    this.cycleDecay = 0.65,
     this.recentDecay = 0.6,
-    this.sameCycleFactor = 0.5,
+    this.sameCycleFactor = 0.8,
     this.maxCycles = 3,
-    this.maxRecentBins = 6,
+    this.maxRecentBins = 8,
   });
 
   @override

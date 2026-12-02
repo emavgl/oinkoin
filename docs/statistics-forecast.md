@@ -332,6 +332,41 @@ base salary of ~2,700, because two of the last six months contained a 13th/14th
 salary. Telling those apart needs the category or recurrence semantics, not
 statistics — no model can infer "this month is a double month" from six points.
 
+## How the two constants were chosen
+
+Both models expose their weights so the sweeps below can be re-run with
+`tool/forecast_benchmark.dart --ema=` and `--avg=`; `tool/forecast_personas.dart
+--ema=` checks that a win on one real history is not a loss on synthetic ones.
+
+**EmaForecasting, yearly view** (typical error on the projected total, per-bin
+error in brackets), reference backup:
+
+| cycleDecay / sameCycle / cycles / recent | typical | per-bin |
+|---|---|---|
+| 0.6 / 0.5 / 3 / 6 (previous default) | 3,065 | 486 |
+| 0.6 / 0.8 / 3 / 12 | 2,558 | 384 |
+| 0.65 / 0.8 / 3 / 8 (**current**) | **2,558** | **409** |
+
+Two findings: the weight of the bins of the *current* cycle matters more than
+the decay across years (0.5 -> 0.8), which is what a user whose level has moved
+needs; and looking further back in the same cycle (6 -> 8-12 bins) helps. The
+0.65 step was chosen over 0.6 because it keeps the infected persona at its old
+error, where 0.6 with 9 recent bins made it worse.
+
+**AverageModel, monthly view** — the plain median was *not* improved by recency
+weighting, which is the opposite of the intuition:
+
+| cycles / recency decay | typical | per-bin |
+|---|---|---|
+| 12 / 1.0 (**current**) | **189** | 75 |
+| 12 / 0.85 | 197 | 72 |
+| 6 / 1.0 | 198 | 81 |
+| 12 / 0.7 | 234 | 77 |
+
+Robustness wins over recency here: with twelve months the median already
+ignores the odd month, and concentrating the weight on the last few months
+throws away the months that make the median stable.
+
 ## The shape and the level are one number
 
 Weekly bins used to be built in two steps: a level per month (a pace, or a

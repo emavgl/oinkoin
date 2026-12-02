@@ -334,6 +334,8 @@ class CycleTotals {
 
   int get length => _totals.length;
 
+  /// Day numbers of the cycles, ascending.
+  List<int> get days => _totals.keys.toList()..sort();
 }
 
 /// Everything a variable model needs to produce a per-bin estimate.
@@ -417,6 +419,15 @@ class AverageModel extends VariableForecastModel {
   /// Minimum complete cycles before trusting a position.
   static const int _minCyclesForShape = 2;
 
+  /// How many cycles back the median looks (the most recent ones).
+  final int medianCycles;
+
+  /// Weight of a cycle relative to the next more recent one. 1 means a plain
+  /// median over [medianCycles] cycles.
+  final double recencyDecay;
+
+  AverageModel({this.medianCycles = 12, this.recencyDecay = 1.0});
+
   @override
   List<double> forecastBins(VariableForecastContext ctx) {
     final rate = ctx.pace.dailyRate;
@@ -458,16 +469,35 @@ class AverageModel extends VariableForecastModel {
     );
     if (cycles.length < _minCyclesForShape) return null;
 
-    final samples = <int, List<double>>{};
+    // Most recent cycles last: keep the tail and weight by distance from now.
+    final all = cycles.days;
+    final recent =
+        all.length <= medianCycles ? all : all.sublist(all.length - medianCycles);
+    final rankOf = <int, int>{
+      for (var i = 0; i < recent.length; i++) recent[i]: recent.length - 1 - i,
+    };
+
+    final samples = <int, List<(double, double)>>{};
     for (final bin in ctx.historyBins) {
-      if (!cycles.contains(cycleStartOf(ctx.granularity, bin.start))) continue;
-      samples.putIfAbsent(bin.positionInCycle, () => []).add(bin.variable);
+      final rank =
+          rankOf[dayNumber(cycleStartOf(ctx.granularity, bin.start))];
+      if (rank == null) continue;
+      // An empty bin is information, not a gap: a position that holds nothing
+      // in seven months out of twelve must estimate near zero, and dropping
+      // those months would take the median of the five that did have income.
+      final weight = recencyDecay == 1.0
+          ? 1.0
+          : math.pow(recencyDecay, rank).toDouble();
+      samples.putIfAbsent(bin.positionInCycle, () => []).add((bin.variable, weight));
     }
     if (samples.isEmpty) return null;
 
     final out = <int, double>{};
-    samples.forEach((position, values) {
-      out[position] = m.median(values);
+    samples.forEach((position, pairs) {
+      out[position] = recencyDecay == 1.0
+          ? m.median([for (final p in pairs) p.$1])
+          : m.weightedMedian([for (final p in pairs) p.$1],
+              [for (final p in pairs) p.$2]);
     });
     return out;
   }

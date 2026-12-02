@@ -32,7 +32,20 @@ class Persona {
   }
 }
 
-void main() {
+void main(List<String> args) {
+  // --ema=cycleDecay,sameCycleFactor,maxCycles,maxRecentBins
+  final emaSpec = args
+      .where((a) => a.startsWith('--ema='))
+      .map((a) => a.substring('--ema='.length))
+      .firstOrNull;
+  final ema = _parseEma(emaSpec);
+  final models = <VariableForecastModel>[
+    RecurringOnlyModel(),
+    AverageModel(),
+    MedianModel(),
+    ema,
+  ];
+
   final personas = <Persona>[
     Persona('piatto      ', (d) => 60),
     Persona('stagionale  ', (d) {
@@ -77,7 +90,7 @@ void main() {
               .toList();
           final history = all.where((r) => r.date.isBefore(from)).toList();
           if (visible.isEmpty) continue;
-          final bundle = SpendingForecaster().forecastAll(
+          final bundle = SpendingForecaster(models: models).forecastAll(
             records: visible, history: history, granularity: gran,
             from: from, to: to, now: now,
           );
@@ -106,3 +119,16 @@ void main() {
 }
 
 double median(List<double> v) => v.isEmpty ? 0 : v[v.length ~/ 2];
+
+EmaForecastingModel _parseEma(String? spec) {
+  if (spec == null) return EmaForecastingModel();
+  final parts = spec.split(',').map((p) => p.trim()).toList();
+  double d(int i, double fallback) =>
+      i < parts.length && parts[i].isNotEmpty ? double.parse(parts[i]) : fallback;
+  return EmaForecastingModel(
+    cycleDecay: d(0, 0.6),
+    sameCycleFactor: d(1, 0.5),
+    maxCycles: d(2, 3).round(),
+    maxRecentBins: d(3, 6).round(),
+  );
+}
