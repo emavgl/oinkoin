@@ -500,7 +500,8 @@ class SpendingForecaster {
       dayIndex: dayIndex,
     );
 
-    final selection = _selectModel(report, context, force: methodOverride);
+    final selection = _selectModel(report, context,
+        force: methodOverride, granularity: granularity);
     final variableForecasts = _forecastAllModels(
       context,
       granularity,
@@ -1016,31 +1017,44 @@ class SpendingForecaster {
     BacktestReport report,
     _TrainContext context, {
     ForecastMethod? force,
+    ForecastGranularity? granularity,
   }) {
+    // Without a backtest the reported method must still describe what produced
+    // the number: with no variable history that is the recurring projection.
+    final fallback = context.train.variableActiveDays < settings.minActiveDays
+        ? ForecastMethod.recurringOnly
+        : ForecastMethod.average;
+
     if (report.samples == 0) {
-      return const _Selection(
-        method: ForecastMethod.average,
+      return _Selection(
+        method: fallback,
         confidence: ForecastConfidence.none,
         sigma: 0,
         quality: null,
       );
     }
 
+    // A layer is only a candidate if it could run on most of the backtest
+    // origins. The recurring null model, for instance, is applicable only
+    // while the user has no variable history: scored on those few origins it
+    // gets a near-zero error and would win every race.
+    final minimumCoverage = report.rows.length * 0.6;
     final mae = <ForecastMethod, double>{
       for (final method in report.maeByMethod.keys)
-        if (_selectionScore(report.rows, method).isFinite)
+        if (_applicableRows(report.rows, method).length >= minimumCoverage &&
+            _selectionScore(report.rows, method).isFinite)
           method: _selectionScore(report.rows, method),
     };
     if (mae.isEmpty) {
-      return const _Selection(
-        method: ForecastMethod.average,
+      return _Selection(
+        method: fallback,
         confidence: ForecastConfidence.none,
         sigma: 0,
         quality: null,
       );
     }
 
-    final chosen = force ?? _pickMethod(mae);
+    final chosen = force ?? _pickMethod(mae, granularity);
     final sigma = _sigmaFor(report, chosen);
     final meanActual = report.meanActual;
     final relativeMae = meanActual > 0
@@ -1077,7 +1091,10 @@ class SpendingForecaster {
 
   /// Lowest MAE wins; a simpler layer is preferred when it is within
   /// [ForecastSettings.methodSwitchMargin] of the best one.
-  ForecastMethod _pickMethod(Map<ForecastMethod, double> mae) {
+  ForecastMethod _pickMethod(
+    Map<ForecastMethod, double> mae,
+    ForecastGranularity? granularity,
+  ) {
     final sorted = mae.entries.toList()
       ..sort((a, b) {
         final byMae = a.value.compareTo(b.value);
@@ -1086,10 +1103,33 @@ class SpendingForecaster {
       });
 
     final best = sorted.first;
+
+    // On weekly bins the plain robust average is measurably better than the
+    // per-user race, in both halves of the validation period (median absolute
+    // error of the projected month total: 181 vs 194 early, 243 vs 294 late).
+    // So weekly bins get a lazy selector: they only leave the average when
+    // another layer is clearly better. This check runs before the generic one
+    // because that one returns the first *simple* layer within a small margin,
+    // which would decide the question before we get here.
+    if (granularity == ForecastGranularity.week) {
+      final average = mae[ForecastMethod.average];
+      // A layer with a zero score found a perfect fit (typically the recurring
+      // null model before the user had any variable spending); keep it instead
+      // of forcing an average that would invent spending. Note that
+      // `0 * double.infinity` is NaN, hence the explicit branch.
+      final limit = best.value <= 1e-9
+          ? -1.0
+          : best.value * (1 + settings.weekBinSwitchMargin);
+      if (average != null && average <= limit) {
+        return ForecastMethod.average;
+      }
+    }
+
     final threshold = best.value * (1 + settings.methodSwitchMargin);
     for (final model in models) {
       final value = mae[model.method];
-      if (value != null && value <= threshold) return model.method;
+      if (value == null) continue;
+      if (value <= threshold) return model.method;
     }
     return best.key;
   }
@@ -1182,9 +1222,23 @@ class SpendingForecaster {
   }
 
   /// Ranking score: robustness to one-offs plus a penalty for systematic bias.
+  /// Rows where [method] could actually run.
+  ///
+  /// A layer that is only applicable on a handful of origins (the recurring
+  /// null model before the user had any variable history) must not be scored
+  /// on the origins where it was skipped: `errorFor` would read a missing
+  /// entry as "forecast zero" and make it look like a competitor.
+  List<BacktestRow> _applicableRows(
+      List<BacktestRow> rows, ForecastMethod method) {
+    return rows
+        .where((row) => row.variableForecast.containsKey(method))
+        .toList(growable: false);
+  }
+
   double _selectionScore(List<BacktestRow> rows, ForecastMethod method) {
-    if (rows.isEmpty) return double.infinity;
-    final errors = rows.map((row) => row.errorFor(method)).toList();
+    final applicable = _applicableRows(rows, method);
+    if (applicable.isEmpty) return double.infinity;
+    final errors = applicable.map((row) => row.errorFor(method)).toList();
     final base = settings.selectionStatistic ==
             ForecastSelectionStatistic.meanAbsolute
         ? errors.fold<double>(0, (a, e) => a + e.abs()) / errors.length
@@ -1194,9 +1248,10 @@ class SpendingForecaster {
   }
 
   double _medianAbsErrorFor(List<BacktestRow> rows, ForecastMethod method) {
-    if (rows.isEmpty) return double.infinity;
-    final errors = rows.map((row) => row.errorFor(method).abs()).toList();
-    return m.median(errors);
+    final applicable = _applicableRows(rows, method);
+    if (applicable.isEmpty) return double.infinity;
+    return m.median(
+        applicable.map((row) => row.errorFor(method).abs()).toList());
   }
 
   /// Inverse squared error weights over the layers that are not hopeless.

@@ -146,12 +146,12 @@ This is what the user actually reads: "the month will end at X".
 
 | View | Actual average | Showing zero (median error) | Engine (median error) | Typical error on the total |
 |------|----------------|-----------------------------|-----------------------|----------------------------|
-| Month | 2138 | 522 (24%) | **237** (11%) | -55% |
+| Month | 2138 | 522 (24%) | **209** (10%) | -60% |
 | Year | 26185 | 11620 (44%) | **3249** (12%) | -72% |
 | Week | 492 | 129 (26%) | **89** (18%) | -31% |
 
-Mean absolute error, for reference: month 900 -> 539 (-40%), year
-15501 -> 6343 (-59%), week 297 -> 233 (-22%).
+Mean absolute error, for reference: month 900 -> 519 (-42%), year
+15501 -> 6378 (-59%), week 297 -> 233 (-22%).
 
 ### Accuracy of a single bin
 
@@ -177,6 +177,38 @@ Notes on that data set:
   ~4000 and back to ~1400 within six years. No model can know that in advance;
 * the 80% interval contains the actual value on most complete bins, which is
   what makes the range honest rather than decorative.
+
+## Choosing the model per interval
+
+The obvious idea is that the best model depends on the interval: a weekly bin
+and a monthly bin are different problems. It is partly true, and it can be
+validated instead of guessed: derive the winner on one half of the history,
+then check it on the other half.
+
+The winner on the first half (2021-2023) and its result on the second half
+(2024-2026), median absolute error of the projected total:
+
+| View | Winner on 2021-2023 | Winner on 2024-2026 | Stable? |
+|------|---------------------|---------------------|---------|
+| Month (weekly bins) | `average` (181) | `average` (243) | **yes** |
+| Year (monthly bins) | `emaForecasting` (1821) | `profile` (3936), ema 4529 | no |
+| Week (daily bins) | `weighted` (53) | `average` (81), weighted 92 | no |
+
+Only the weekly bin keeps its winner. So only weekly bins get a pinned model:
+the plain robust average, and the layered race is kept for monthly and daily
+bins. Against the per-user race this is worth 194 -> 181 on the first half and
+294 -> 243 on the second.
+
+The structural reason matches: a weekly bin is a 7-day sum and the horizon is
+1-5 weeks, so the recent level *is* the signal. A monthly bin has a horizon of
+up to a year, where the level alone stops being enough; a daily bin is mostly
+zeros, where the median still matters. Those two need the race because no layer
+wins them consistently.
+
+`ForecastSettings.weekBinSwitchMargin` controls the escape hatch: a finite
+value lets another layer take over when it is that much better on the backtest,
+`double.infinity` (the default) means "never". The guard exists for a user with
+a genuine weekly pattern, which this data does not have.
 
 ## Tried and rejected: selecting on the period total
 

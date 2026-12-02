@@ -150,6 +150,9 @@ void main(List<String> args) {
   final backtest = _intArg(args, '--backtest');
   final halfLife = _doubleArg(args, '--half-life');
   final methodMargin = _doubleArg(args, '--method-margin');
+  final weekMargin = _doubleArg(args, '--week-margin');
+  final fromYear = _intArg(args, '--from-year');
+  final toYear = _intArg(args, '--to-year');
   final biasPenalty = _doubleArg(args, '--bias-penalty');
 
   tzdata.initializeTimeZones();
@@ -164,13 +167,18 @@ void main(List<String> args) {
   final records = _loadExpenseRecords(data);
   _printDatasetSummary(records);
 
-  final settings = ForecastSettings(
+  var settings = ForecastSettings(
     winsorUpperQuantile: winsor ?? 0.95,
     backtestBins: backtest ?? 8,
     rateHalfLifeDays: halfLife ?? 45,
     biasPenalty: biasPenalty ?? 0.0,
     methodSwitchMargin: methodMargin ?? 0.02,
   );
+  // Only override the shipped default when the flag is given, so the benchmark
+  // cannot silently drift from the app.
+  if (weekMargin != null) {
+    settings = settings.copyWith(weekBinSwitchMargin: weekMargin);
+  }
 
   stdout.writeln('Settings: winsor=${settings.winsorUpperQuantile}, '
       'backtestBins=${settings.backtestBins}, '
@@ -183,7 +191,11 @@ void main(List<String> args) {
     ..._monthViewOrigins(records, quick: quick),
     ..._yearViewOrigins(records, quick: quick),
     ..._weekViewOrigins(records, quick: quick),
-  ].where((o) => views.isEmpty || views.contains(o.view)).toList();
+  ]
+      .where((o) => views.isEmpty || views.contains(o.view))
+      .where((o) => fromYear == null || o.now.year >= fromYear)
+      .where((o) => toYear == null || o.now.year <= toYear)
+      .toList();
 
   if (origins.isEmpty) {
     stdout.writeln('No origins matched.');

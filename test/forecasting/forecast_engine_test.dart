@@ -65,6 +65,7 @@ void main() {
       expect(tail.forecast, closeTo(20, 1));
     });
 
+
     test('projected total matches the real month total', () {
       expect(result.projectedTotal, closeTo(900, 5));
       expect(result.hasForecast, isTrue);
@@ -148,6 +149,88 @@ void main() {
       final result = run(provideFutureRent: true);
       final julyBin = binStartingAt(result, DateTime(2026, 7, 1));
       expect(julyBin.recurringForecast, closeTo(600, 0.01));
+    });
+  });
+
+  group('weekly bins', () {
+    test('use the robust mean, not the median of the days', () {
+      // One purchase of 70 per week and nothing else: the mean is 10/day, the
+      // median of the days is 0. Forecasting a 7-day bin with the median would
+      // say "zero" every week, which is exactly the mistake the weekly policy
+      // exists to avoid.
+      const amounts = [50.0, 70.0, 90.0];
+      final records = <ForecastRecord>[];
+      var day = DateTime(2025, 1, 6); // a Monday
+      var week = 0;
+      while (day.isBefore(DateTime(2026, 6, 20))) {
+        // Irregular on purpose: no layer may fit this perfectly, otherwise the
+        // selector correctly keeps the perfect one.
+        if (week % 5 != 4) {
+          records.add(ForecastRecord(day, -amounts[week % amounts.length]));
+        }
+        week++;
+        day = DateTime(day.year, day.month, day.day + 7);
+      }
+
+      final result = SpendingForecaster().forecast(
+        records: const [],
+        history: records,
+        granularity: ForecastGranularity.week,
+        from: DateTime(2026, 6, 1),
+        to: DateTime(2026, 6, 30),
+        now: DateTime(2026, 6, 20),
+      );
+
+      expect(result.method, ForecastMethod.average);
+      final future = result.bins.where((b) => b.isFuture).toList();
+      expect(future, isNotEmpty);
+      // ~55 per full week, definitely not 0. (The 29-end bin has 2 days.)
+      for (final bin in future.where((b) => b.days >= 7)) {
+        expect(bin.forecast, greaterThan(30));
+      }
+    });
+  });
+
+  group('null model', () {
+    test('a user with only recurring movements gets recurring only', () {
+      // Every record comes from a recurrence pattern: there is nothing to
+      // estimate, and the engine must not invent variable spending.
+      final records = <ForecastRecord>[];
+      var month = DateTime(2025, 1, 1);
+      while (month.isBefore(DateTime(2026, 6, 1))) {
+        records.add(ForecastRecord(month, -500, recurrenceId: 'rent'));
+        month = DateTime(month.year, month.month + 1, 1);
+      }
+
+      final result = SpendingForecaster().forecast(
+        records: const [],
+        history: records,
+        granularity: ForecastGranularity.week,
+        from: DateTime(2026, 6, 1),
+        to: DateTime(2026, 6, 30),
+        now: DateTime(2026, 6, 20),
+      );
+
+      expect(result.method, ForecastMethod.recurringOnly);
+      for (final bin in result.bins) {
+        expect(bin.variableForecast, closeTo(0, 1e-9));
+      }
+    });
+
+    test('with variable history the null model is out of the race', () {
+      final records = syntheticRecords(
+        start: DateTime(2025, 1, 1),
+        end: DateTime(2026, 6, 19),
+      );
+      final result = SpendingForecaster().forecast(
+        records: const [],
+        history: records,
+        granularity: ForecastGranularity.week,
+        from: DateTime(2026, 6, 1),
+        to: DateTime(2026, 6, 30),
+        now: DateTime(2026, 6, 20),
+      );
+      expect(result.method, isNot(ForecastMethod.recurringOnly));
     });
   });
 
