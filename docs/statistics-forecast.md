@@ -178,6 +178,45 @@ Notes on that data set:
 * the 80% interval contains the actual value on most complete bins, which is
   what makes the range honest rather than decorative.
 
+## Tried and rejected: selecting on the period total
+
+**Hypothesis.** Model selection ranks the layers by the error of a single bin.
+The user does not read a single bin, they read the projected total of the
+period, and the two are not the same objective: a layer can be accurate per bin
+and still drift away from the correct total once the horizon grows.
+
+**What was tried.** A second backtest that replays exactly the user's question:
+cut a past cycle in the middle (at 25%, 50% and 75%), forecast the remaining
+bins, and compare the sum. Cycles were weighted by recency (0.6 per cycle back)
+and the score was blended with the per-bin one.
+
+**Result.** The cycle-level criterion is *worse* than the per-bin one, on every
+view. Median absolute error of the projected total:
+
+| Ranking | Month view | Year view | Week view |
+|---------|-----------|-----------|-----------|
+| per bin only (shipped) | **240** | **3469** | **89** |
+| 50% per bin / 50% per cycle | 270 | 3943 | 93 |
+| per cycle only | 261 | 4324 | 94 |
+
+**Why.** Two reasons, both structural:
+
+* the cycle backtest has few, highly correlated samples (3 cuts of the same
+  month are nearly the same observation), while the per-bin backtest has eight
+  independent ones;
+* this user's spending is non-stationary, so a cycle three or six periods old is
+  a weak witness of the current level. One early variant looked like a win on
+  the year view (3104 vs 3469), but it only did so with five cuts over three
+  cycles — a configuration picked after looking at the same data. With a fairer
+  sample the advantage disappears and reverses.
+
+The code was removed: it doubled the cost of one forecast for no accuracy, and
+an unused knob that looks useful is worse than no knob. Only `biasPenalty`
+survives (default 0, it makes no consistent difference on this data either).
+
+The lesson worth keeping: **the ranking criterion must be validated on data it
+was not tuned on**, exactly like the forecast itself.
+
 ## Limitations
 
 * The forecast needs history: with fewer than ~15 active days the engine shows
