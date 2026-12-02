@@ -323,9 +323,32 @@ a small custom bar decorator (`_ForecastHatchDecorator`) rather than by the
 library's `FillPatternType.forwardHatch`, because that one fills the bar with a
 hard-coded white background first and looks wrong in dark mode.
 
-A caption under the chart shows the estimated amount and its 80% range
-("Forecast: 210.00 EUR (170.00 - 250.00)"), with a swatch in the same faded
-colour.
+### Where the number appears
+
+The projected **total of the period** is shown in two places, computed once and
+shared:
+
+* under the recorded total in the overview card, as a secondary line with the
+  same hatched swatch as the bars: `Forecast: 1,850.00 EUR (1,600.00 - 2,100.00)`;
+* under the bar chart, same wording.
+
+Design decisions, and why:
+
+* **the projected total never replaces the recorded one.** Claus Wilke's
+  *Fundamentals of Data Visualization* (chapter on uncertainty) makes the point
+  that a value drawn with the same authority as a measured one is read as
+  measured. So the real total stays the only large number and the projection is
+  a small line, muted, like the average and median lines next to it;
+* **a range, not a single figure.** The same chapter recommends intuitive
+  representations over error bars for a lay audience, so the interval is spelled
+  out in words and brackets instead of a ± notation;
+* **progressive disclosure** (NN/g): the projection is secondary information for
+  the same screen, so it is one line that can be ignored, not another card;
+* **it disappears when it has nothing to say**: fully past periods, forecasts
+  disabled, or a bar/pie selection active (the big number then describes the
+  selection, and a period-level projection next to it would be misleading);
+* **the same swatch in the card and the chart**, so the number and the striped
+  bars are visibly the same thing.
 
 ## Turning it off
 

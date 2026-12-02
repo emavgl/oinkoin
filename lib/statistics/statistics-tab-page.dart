@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:piggybank/i18n.dart';
 import 'package:piggybank/models/record.dart';
 import 'package:piggybank/models/wallet.dart';
+import 'package:piggybank/statistics/forecast-adapter.dart';
+import 'package:piggybank/statistics/forecasting/forecasting.dart'
+    show ForecastResult;
 import 'package:piggybank/statistics/overview-card.dart';
 import 'package:piggybank/statistics/statistics-models.dart';
 import 'package:piggybank/statistics/statistics-summary-card.dart';
@@ -69,6 +72,15 @@ class StatisticsTabPageState extends State<StatisticsTabPage> {
   late GroupByType groupByType;
   GroupByType? filterGroupByType;
 
+  // Forecast cache: computed once per (records, range, aggregation, grouping)
+  // so the chart, the overview card and the caption share the same number.
+  ForecastResult? _cachedForecast;
+  List<Record?>? _forecastRecords;
+  DateTime? _forecastFrom;
+  DateTime? _forecastTo;
+  AggregationMethod? _forecastMethod;
+  GroupByType? _forecastGroupBy;
+
   @override
   void initState() {
     super.initState();
@@ -90,6 +102,40 @@ class StatisticsTabPageState extends State<StatisticsTabPage> {
         }
       });
     }
+  }
+
+  /// Estimate for the displayed range, or null when forecasts are disabled or
+  /// there is nothing left to estimate.
+  ForecastResult? _forecastFor(List<Record?> records) {
+    if (!widget.showForecast) return null;
+    final unchanged = identical(records, _forecastRecords) &&
+        _forecastFrom == widget.from &&
+        _forecastTo == widget.to &&
+        _forecastMethod == aggregationMethod &&
+        _forecastGroupBy == groupByType;
+    if (unchanged) return _cachedForecast;
+
+    _forecastRecords = records;
+    _forecastFrom = widget.from;
+    _forecastTo = widget.to;
+    _forecastMethod = aggregationMethod;
+    _forecastGroupBy = groupByType;
+
+    try {
+      _cachedForecast = forecastStatisticsChart(
+        records: records,
+        history: widget.forecastHistory,
+        aggregationMethod: aggregationMethod,
+        from: widget.from,
+        to: widget.to,
+        now: DateTime.now(),
+        walletCurrencyMap: widget.walletCurrencyMap,
+      );
+    } catch (_) {
+      // A forecast must never break the statistics page.
+      _cachedForecast = null;
+    }
+    return _cachedForecast;
   }
 
   List<Widget> _buildNoRecordSlivers() {
@@ -122,6 +168,7 @@ class StatisticsTabPageState extends State<StatisticsTabPage> {
             : widget.records;
 
     final List<Widget> slivers = [];
+    final forecast = _forecastFor(recordsToVisualize);
 
     Widget chartWidget = Container();
     if (showPieChart) {
@@ -177,8 +224,7 @@ class StatisticsTabPageState extends State<StatisticsTabPage> {
         aggregationMethod,
         selectedDate: selectedDate,
         walletCurrencyMap: widget.walletCurrencyMap,
-        forecastHistory: widget.forecastHistory,
-        showForecast: widget.showForecast,
+        forecast: forecast,
         onSelectionChanged: (double? amount, DateTime? date) {
           setState(() {
             selectedAmount = amount;
@@ -224,6 +270,7 @@ class StatisticsTabPageState extends State<StatisticsTabPage> {
           ? _getSelectionRecords()
           : const [],
       walletCurrencyMap: widget.walletCurrencyMap,
+      forecast: forecast,
       actions: <OverviewCardAction>[
         OverviewCardAction(
           icon: showPieChart ? Icons.bar_chart : Icons.pie_chart,

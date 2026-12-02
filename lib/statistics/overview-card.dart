@@ -3,6 +3,9 @@ import 'package:piggybank/models/record.dart';
 import 'package:piggybank/statistics/statistics-models.dart';
 import 'package:piggybank/statistics/statistics-utils.dart';
 import 'package:piggybank/statistics/statistics-calculator.dart';
+import 'package:piggybank/statistics/forecast-summary.dart';
+import 'package:piggybank/statistics/forecasting/forecasting.dart'
+    show ForecastResult;
 import '../helpers/records-utility-functions.dart';
 import '../helpers/currency_breakdown_sheet.dart';
 import 'package:piggybank/i18n.dart';
@@ -39,6 +42,10 @@ class OverviewCard extends StatelessWidget {
 
   final bool isBalance;
   final List<OverviewCardAction> actions;
+
+  /// Estimate for the period, shown as a secondary line under the recorded
+  /// total. Null when there is nothing to estimate or forecasts are disabled.
+  final ForecastResult? forecast;
   final Map<int, String?> walletCurrencyMap;
   final RecordsTotalResult _convertedResult;
   final double _signedTotal;
@@ -49,7 +56,8 @@ class OverviewCard extends StatelessWidget {
       this.selectedRecords = const [],
       this.isBalance = false,
       this.actions = const [],
-      this.walletCurrencyMap = const {}})
+      this.walletCurrencyMap = const {},
+      this.forecast})
       : aggregatedRecords = aggregateRecordsByDate(records, aggregationMethod),
         _convertedResult = computeConvertedTotal(records, walletCurrencyMap,
             isAbsValue: !isBalance),
@@ -330,6 +338,18 @@ class OverviewCard extends StatelessWidget {
                 const SizedBox(height: 2),
                 _buildStatAmountLine(
                     context, medianLabelKey, median, originalCurrency),
+                // Only for the whole period: when a bar or a pie slice is
+                // selected the big number describes that selection, and a
+                // period-level projection next to it would be misleading.
+                if (forecast != null &&
+                    forecast!.hasForecast &&
+                    selectedAmount == null) ...[
+                  const SizedBox(height: 6),
+                  Padding(
+                    padding: const EdgeInsets.only(left: 1),
+                    child: ForecastSummaryLine(forecast: forecast!),
+                  ),
+                ],
               ],
             ),
           ),

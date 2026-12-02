@@ -6,11 +6,10 @@ import 'package:community_charts_flutter/community_charts_flutter.dart'
     as charts;
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/material.dart';
-import 'package:piggybank/helpers/records-utility-functions.dart';
 import 'package:piggybank/models/record.dart';
-import 'package:piggybank/statistics/forecast-adapter.dart';
 import 'package:piggybank/statistics/forecasting/forecasting.dart'
     show ForecastBin, ForecastResult;
+import 'package:piggybank/statistics/forecast-summary.dart';
 import 'package:piggybank/statistics/statistics-models.dart';
 import 'package:piggybank/statistics/statistics-utils.dart';
 
@@ -28,19 +27,17 @@ class BarChartCard extends StatefulWidget {
   final DateTime? selectedDate;
   final Map<int, String?> walletCurrencyMap;
 
-  /// Records *before* [from], used to fit the forecast models. When empty the
-  /// engine falls back to what is inside [records].
-  final List<Record?> forecastHistory;
-
-  /// Whether to draw the forecast segment.
-  final bool showForecast;
+  /// Estimate for the part of the range that has not happened yet.
+  ///
+  /// Computed once by the parent so the chart and the overview card always show
+  /// the same number.
+  final ForecastResult? forecast;
 
   BarChartCard(this.from, this.to, this.records, this.aggregationMethod,
       {this.onSelectionChanged,
       this.selectedDate,
       this.walletCurrencyMap = const {},
-      this.forecastHistory = const [],
-      this.showForecast = true});
+      this.forecast});
 
   @override
   _BarChartCardState createState() => _BarChartCardState();
@@ -56,9 +53,7 @@ class _BarChartCardState extends State<BarChartCard> {
   int? _selectedIndex;
   late List<StringSeriesRecord> _chartData;
 
-  /// Forecast for the displayed bins, or null when there is nothing to
-  /// estimate (fully past range, no history, ...).
-  ForecastResult? _forecast;
+  ForecastResult? get _forecast => widget.forecast;
 
   bool _animate = true;
 
@@ -75,8 +70,7 @@ class _BarChartCardState extends State<BarChartCard> {
         widget.aggregationMethod != oldWidget.aggregationMethod ||
         widget.from != oldWidget.from ||
         widget.to != oldWidget.to ||
-        widget.forecastHistory != oldWidget.forecastHistory ||
-        widget.showForecast != oldWidget.showForecast) {
+        widget.forecast != oldWidget.forecast) {
       _animate = true;
       _initializeData();
     }
@@ -117,7 +111,6 @@ class _BarChartCardState extends State<BarChartCard> {
         tickLabels.map((label) => charts.TickSpec<String>(label)).toList();
 
     _chartData = _prepareData(visibleRecords, config);
-    _computeForecast();
     _applyForecast();
     ticksListY = _createYTicksFromChartData(_chartData);
     seriesList = _createSeriesList();
@@ -130,30 +123,6 @@ class _BarChartCardState extends State<BarChartCard> {
     _selectedIndex = null;
 
     _updateSelectedIndexFromDate();
-  }
-
-  /// Runs the forecast engine for the visible bins.
-  ///
-  /// Failures must never break the chart: any problem silently degrades to the
-  /// current behaviour (future bins drawn as zero).
-  void _computeForecast() {
-    _forecast = null;
-    if (!widget.showForecast) return;
-    if (widget.from == null || widget.to == null) return;
-    try {
-      final result = forecastStatisticsChart(
-        records: widget.records,
-        history: widget.forecastHistory,
-        aggregationMethod: widget.aggregationMethod,
-        from: widget.from,
-        to: widget.to,
-        now: DateTime.now(),
-        walletCurrencyMap: widget.walletCurrencyMap,
-      );
-      if (result.hasForecast) _forecast = result;
-    } catch (_) {
-      _forecast = null;
-    }
   }
 
   /// Splits each bar into the recorded part and the estimated part.
@@ -419,58 +388,20 @@ class _BarChartCardState extends State<BarChartCard> {
         ));
   }
 
-  /// Legend + total of the estimated part.
-  ///
-  /// The estimated amount is shown explicitly because bars alone make it hard
-  /// to read "how much is still missing".
+  /// Caption under the chart: the projected total, in the same visual
+  /// language as the hatched segments.
   Widget _buildForecastCaption(BuildContext context) {
     final forecast = _forecast;
     if (forecast == null) return const SizedBox.shrink();
-
-    final bins = forecast.bins.where((b) => b.hasForecast).toList();
-    if (bins.isEmpty) return const SizedBox.shrink();
-
-    final estimated =
-        bins.fold<double>(0, (acc, b) => acc + b.forecast);
-    final low = bins.fold<double>(0, (acc, b) => acc + b.low);
-    final high = bins.fold<double>(0, (acc, b) => acc + b.high);
-
-    final currency = getDefaultCurrency();
-    String fmt(double value) => currency != null && currency.isNotEmpty
-        ? formatCurrencyAmount(value, currency)
-        : getCurrencyValueString(value);
-
-    final theme = Theme.of(context);
-    final textStyle = theme.textTheme.bodySmall?.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
-    );
+    if (!forecast.bins.any((b) => b.hasForecast)) {
+      return const SizedBox.shrink();
+    }
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
-      child: Row(
-        children: [
-          _legendDot(_forecastFill(_baseColor(), null)),
-          const SizedBox(width: 6),
-          Flexible(
-            child: Text(
-              "${'Forecast'.i18n}: ${fmt(estimated)} "
-              "(${fmt(low)} - ${fmt(high)})",
-              style: textStyle,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _legendDot(charts.Color color) {
-    return Container(
-      width: 10,
-      height: 10,
-      decoration: BoxDecoration(
-        color: charts.ColorUtil.toDartColor(color),
-        borderRadius: BorderRadius.circular(2),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: ForecastSummaryLine(forecast: forecast),
       ),
     );
   }

@@ -284,6 +284,14 @@ class ForecastResult {
   /// Total the range is expected to reach (observed + estimates).
   double get projectedTotal => bins.fold<double>(0, (acc, b) => acc + b.total);
 
+  /// Lower bound of [projectedTotal] (sum of the bin lower bounds).
+  double get projectedTotalLow =>
+      bins.fold<double>(0, (acc, b) => acc + b.observed + b.low);
+
+  /// Upper bound of [projectedTotal] (sum of the bin upper bounds).
+  double get projectedTotalHigh =>
+      bins.fold<double>(0, (acc, b) => acc + b.observed + b.high);
+
   /// Turns a magnitude back into an app amount.
   double signed(double magnitude) => sign * magnitude;
 

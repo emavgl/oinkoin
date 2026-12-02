@@ -8,6 +8,10 @@ import 'package:piggybank/models/category.dart';
 import 'package:piggybank/models/record.dart';
 import 'package:piggybank/services/service-config.dart';
 import 'package:piggybank/statistics/bar-chart-card.dart';
+import 'package:piggybank/statistics/forecast-adapter.dart';
+import 'package:piggybank/statistics/forecasting/forecasting.dart'
+    show ForecastResult;
+import 'package:piggybank/statistics/overview-card.dart';
 import 'package:piggybank/statistics/statistics-models.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
@@ -69,6 +73,15 @@ void main() {
     final visible = history
         .where((r) => !r.dateTime.isBefore(from) && !r.dateTime.isAfter(to))
         .toList();
+    final forecast = forecastStatisticsChart(
+      records: visible,
+      history: history,
+      aggregationMethod: AggregationMethod.WEEK,
+      from: from,
+      to: to,
+      now: DateTime.now(),
+    );
+    expect(forecast.hasForecast, isTrue);
 
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
@@ -80,8 +93,7 @@ void main() {
             to,
             visible,
             AggregationMethod.WEEK,
-            forecastHistory: history,
-            showForecast: true,
+            forecast: forecast,
           ),
         ),
       ),
@@ -93,7 +105,51 @@ void main() {
     expect(find.textContaining('Forecast'), findsOneWidget);
   });
 
-  testWidgets('without forecasts there is no caption', (tester) async {
+  testWidgets('the overview card shows the projected total next to the real one',
+      (tester) async {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final history = <Record>[
+      for (var i = 200; i >= 0; i--)
+        _expense(DateTime(today.year, today.month, today.day - i), 12),
+    ];
+    final from = DateTime(today.year, today.month, 1);
+    final to = DateTime(today.year, today.month + 1, 0);
+    final visible = history
+        .where((r) => !r.dateTime.isBefore(from) && !r.dateTime.isAfter(to))
+        .toList();
+    final forecast = forecastStatisticsChart(
+      records: visible,
+      history: history,
+      aggregationMethod: AggregationMethod.WEEK,
+      from: from,
+      to: to,
+      now: DateTime.now(),
+    );
+
+    Future<void> pump(ForecastResult? value) => tester.pumpWidget(MaterialApp(
+          home: Scaffold(
+            body: OverviewCard(
+              from,
+              to,
+              visible,
+              AggregationMethod.WEEK,
+              forecast: value,
+            ),
+          ),
+        ));
+
+    await pump(forecast);
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining('Forecast'), findsOneWidget);
+
+    // And it must disappear when there is nothing to estimate.
+    await pump(null);
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining('Forecast'), findsNothing);
+  });
+
+  testWidgets('without a forecast there is no caption', (tester) async {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final history = <Record>[
@@ -116,8 +172,6 @@ void main() {
                     !r.dateTime.isBefore(from) && !r.dateTime.isAfter(to))
                 .toList(),
             AggregationMethod.WEEK,
-            forecastHistory: history,
-            showForecast: false,
           ),
         ),
       ),
