@@ -143,6 +143,21 @@ class _RecurringAmounts {
     return sum;
   }
 
+  /// Days of the range that already carry a known amount.
+  ///
+  /// The variable models are fitted on *all* spending, so their estimate for
+  /// those days already contains this money: adding both would count it twice.
+  int daysInRange(DateTime start, DateTime endExclusive) {
+    if (byDay.isEmpty) return 0;
+    final from = dayNumber(start);
+    final to = dayNumber(endExclusive);
+    var days = 0;
+    for (var d = from; d < to; d++) {
+      if (byDay.containsKey(d)) days++;
+    }
+    return days;
+  }
+
   static _RecurringAmounts build(
     List<ForecastRecord> records,
     DateTime cutoff,
@@ -153,10 +168,12 @@ class _RecurringAmounts {
     final cutoffDay = dayNumber(cutoff);
     final byDay = <int, double>{};
 
-    // Deterministic: occurrences the app already generated and the caller
-    // passed in as future records.
+    // Deterministic: every record dated after the cutoff is *known*, not
+    // estimated — a rent the user scheduled for the 17th, a recurring
+    // occurrence the app already generated, and so on. It is absent from
+    // `observed` (that stops at the cutoff), so leaving it out here would drop
+    // it from the chart entirely.
     for (final r in records) {
-      if (!r.isRecurring) continue;
       final day = dayNumber(r.date);
       if (day < cutoffDay) continue;
       final magnitude = r.value * sign;
@@ -467,16 +484,28 @@ class SpendingForecaster {
 
       final recurringAmount =
           recurring.sumInRange(range.start, range.endExclusive);
-      final variableAmount =
-          (i < variable.length && variable[i].isFinite && variable[i] > 0)
-              ? variable[i]
-              : 0.0;
-      final total = recurringAmount + variableAmount;
 
       final remainingDays = daysBetween(
         range.start.isBefore(observedUntil) ? observedUntil : range.start,
         range.endExclusive,
       );
+
+      // The estimate covers the same days the known amounts already sit on, so
+      // shrink it by the covered share: a known 500 EUR rent on the 17th is
+      // that day's spending, not 500 more on top of the average day.
+      final coveredDays = recurring.daysInRange(
+        range.start.isBefore(observedUntil) ? observedUntil : range.start,
+        range.endExclusive,
+      );
+      final coverage = remainingDays <= 0
+          ? 0.0
+          : (coveredDays / remainingDays).clamp(0.0, 1.0);
+      final rawVariable =
+          (i < variable.length && variable[i].isFinite && variable[i] > 0)
+              ? variable[i]
+              : 0.0;
+      final variableAmount = rawVariable * (1 - coverage);
+      final total = recurringAmount + variableAmount;
       final horizon = vb.isFuture
           ? forecastIndex.toDouble()
           : math.max(0.15, remainingDays / math.max(1, range.days));
@@ -491,7 +520,7 @@ class SpendingForecaster {
         forecast: total,
         low: math.max(0.0, total - halfWidth),
         high: total + halfWidth,
-        recurringForecast: recurringAmount,
+        knownForecast: recurringAmount,
         variableForecast: variableAmount,
         days: range.days,
         daysObserved: vb.daysObserved,

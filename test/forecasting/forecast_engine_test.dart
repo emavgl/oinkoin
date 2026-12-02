@@ -60,7 +60,10 @@ void main() {
       // The per-position shares are calibrated across months of different
       // length, so a 30-day month lands within ~5% of days x rate.
       expect(future.forecast, closeTo(70, 4));
-      expect(future.recurringForecast, closeTo(0, 0.01));
+      // The synthetic history includes the future days of the month, so they
+      // arrive as known records rather than as an estimate.
+      expect(future.knownForecast, closeTo(70, 4));
+      expect(future.variableForecast, closeTo(0, 0.01));
 
       // The 29-end bin is deliberately share-based, not day-based: on a lumpy
       // series (a salary lands in it) its amount does not scale with the number
@@ -148,13 +151,13 @@ void main() {
     test('the rent is projected even without future records', () {
       final result = run(provideFutureRent: false);
       final julyBin = binStartingAt(result, DateTime(2026, 7, 1));
-      expect(julyBin.recurringForecast, closeTo(600, 0.01));
+      expect(julyBin.knownForecast, closeTo(600, 0.01));
     });
 
     test('providing the future record does not double it', () {
       final result = run(provideFutureRent: true);
       final julyBin = binStartingAt(result, DateTime(2026, 7, 1));
-      expect(julyBin.recurringForecast, closeTo(600, 0.01));
+      expect(julyBin.knownForecast, closeTo(600, 0.01));
     });
   });
 
@@ -237,6 +240,37 @@ void main() {
         now: DateTime(2026, 6, 20),
       );
       expect(result.method, isNot(ForecastMethod.recurringOnly));
+    });
+  });
+
+  group('records already dated in the future', () {
+    // A record the user dated ahead (a rent due on the 17th, a planned
+    // purchase) is not "observed" — it has not happened yet — but it is not
+    // an estimate either: it is known. It must be added exactly once.
+    final history = syntheticRecords(
+      start: DateTime(2026, 1, 1),
+      end: DateTime(2026, 6, 10),
+    );
+    final planned = ForecastRecord(DateTime(2026, 6, 17), -500);
+    final result = SpendingForecaster(settings: settings).forecast(
+      records: [planned],
+      history: history,
+      granularity: ForecastGranularity.week,
+      from: DateTime(2026, 6, 15),
+      to: DateTime(2026, 6, 21),
+      now: DateTime(2026, 6, 14),
+    );
+
+    test('is counted in the estimate for its bin', () {
+      final bin = binStartingAt(result, DateTime(2026, 6, 15));
+      expect(bin.observed, 0);
+      expect(bin.forecast, greaterThanOrEqualTo(500));
+    });
+
+    test('is counted once, not twice', () {
+      final bin = binStartingAt(result, DateTime(2026, 6, 15));
+      // 500 known + at most the usual daily pace of a 7 day bin (~70).
+      expect(bin.forecast, lessThan(500 + 200));
     });
   });
 

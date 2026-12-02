@@ -332,6 +332,30 @@ base salary of ~2,700, because two of the last six months contained a 13th/14th
 salary. Telling those apart needs the category or recurrence semantics, not
 statistics — no model can infer "this month is a double month" from six points.
 
+## Money already dated in the future is known, not estimated
+
+A record the user put on the 28th (a rent, a planned purchase) is not in
+`observed` — that stops at today — so leaving it out of the deterministic part
+dropped it from the chart entirely: the bin showed only the statistical pace.
+Future-dated records are now added as known amounts, recurring or not.
+
+That exposed the opposite mistake, which was already there for recurring
+records: the variable models are fitted on **all** spending, so their estimate
+for a bin already contains the rent, and adding the recurring amount on top
+counted it twice. The variable part is now scaled by the share of the window
+that no known amount covers.
+
+Effect on the reference backup (325 records carry a recurrence id): the yearly
+median error improves from 3,104 to 3,065 and the weekly from 73 to 68.
+
+## Tapping a bar that is only an estimate
+
+The tap handler reported the *recorded* amount of the bar, which for a future
+bin is 0: the card read "0" next to a bar that visibly reached 1,300. The
+recorded part and the estimated part travel as separate arguments now, and a
+selected bar with an estimate shows a "Forecast" line under the amount, so the
+two numbers add up to the bar.
+
 ## Cost and size
 
 One chart refresh, measured with `dart run tool/forecast_perf.dart` (510 records

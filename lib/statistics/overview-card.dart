@@ -46,6 +46,9 @@ class OverviewCard extends StatelessWidget {
   /// Estimate for the period, shown as a secondary line under the recorded
   /// total. Null when there is nothing to estimate or forecasts are disabled.
   final ForecastResult? forecast;
+
+  /// Estimated part of the selected bar, when the bar carries one.
+  final double? selectedForecast;
   final Map<int, String?> walletCurrencyMap;
   final RecordsTotalResult _convertedResult;
   final double _signedTotal;
@@ -57,7 +60,8 @@ class OverviewCard extends StatelessWidget {
       this.isBalance = false,
       this.actions = const [],
       this.walletCurrencyMap = const {},
-      this.forecast})
+      this.forecast,
+      this.selectedForecast})
       : aggregatedRecords = aggregateRecordsByDate(records, aggregationMethod),
         _convertedResult = computeConvertedTotal(records, walletCurrencyMap,
             isAbsValue: !isBalance),
@@ -332,6 +336,15 @@ class OverviewCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _buildMainAmountWidget(context, amountColor: amountColor),
+                if (selectedAmount != null &&
+                    selectedForecast != null &&
+                    selectedForecast! > 0) ...[
+                  const SizedBox(height: 2),
+                  Padding(
+                    padding: const EdgeInsets.only(left: 1),
+                    child: ForecastBinLine(amount: selectedForecast!),
+                  ),
+                ],
                 const SizedBox(height: 2),
                 _buildStatAmountLine(
                     context, averageLabelKey, average, originalCurrency),

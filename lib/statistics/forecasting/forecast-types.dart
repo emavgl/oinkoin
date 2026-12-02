@@ -96,8 +96,10 @@ class ForecastBin {
   /// Upper bound of [forecast] (80% interval).
   final double high;
 
-  /// Part of [forecast] that comes from recurring records projected forward.
-  final double recurringForecast;
+  /// Part of [forecast] that is *known*, not estimated: records the user
+  /// already dated in the future plus the recurring occurrences projected
+  /// forward.
+  final double knownForecast;
 
   /// Part of [forecast] that comes from the statistical model.
   final double variableForecast;
@@ -119,7 +121,7 @@ class ForecastBin {
     this.forecast = 0,
     double? low,
     double? high,
-    this.recurringForecast = 0,
+    this.knownForecast = 0,
     this.variableForecast = 0,
     required this.days,
     required this.daysObserved,

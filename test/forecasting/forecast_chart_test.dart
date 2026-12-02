@@ -14,6 +14,7 @@ import 'package:piggybank/statistics/bar-chart-card.dart';
 import 'package:piggybank/statistics/forecast-adapter.dart';
 import 'package:piggybank/statistics/forecasting/forecasting.dart'
     show ForecastResult;
+import 'package:piggybank/statistics/forecast-summary.dart';
 import 'package:piggybank/statistics/overview-card.dart';
 import 'package:piggybank/statistics/statistics-models.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -161,6 +162,38 @@ void main() {
     await pump(null);
     expect(tester.takeException(), isNull);
     expect(find.textContaining('Forecast'), findsNothing);
+  });
+
+  testWidgets('a selected forecast bar shows the estimate beside the recorded part',
+      (tester) async {
+    // Regression guard: tapping a bar that is only an estimate used to hand the
+    // card the *recorded* amount, which for a future bin is 0 — the card read
+    // 0 EUR next to a bar that visibly reached the estimate.
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final from = DateTime(today.year, today.month, 1);
+    final to = DateTime(today.year, today.month + 1, 0);
+
+    final visible = [_expense(from, 40)];
+
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: OverviewCard(
+          from,
+          to,
+          visible,
+          AggregationMethod.WEEK,
+          // A fully future bin: nothing recorded, only the estimate.
+          selectedAmount: 0,
+          selectedDate: from,
+          selectedForecast: 1087,
+          selectedRecords: const [],
+        ),
+      ),
+    ));
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining('Forecast'), findsOneWidget);
+    expect(find.byType(ForecastBinLine), findsOneWidget);
   });
 
   testWidgets('the year view really feeds the estimate into the bars',

@@ -129,6 +129,48 @@ class ForecastSummaryLine extends StatelessWidget {
   }
 }
 
+/// One line for a *single selected bin*: swatch + "Forecast: 1.087,00 EUR".
+///
+/// Used when the user taps a bar: the big number stays what was recorded, and
+/// this line says how much of what the bar shows is an estimate. Without it the
+/// card reads 0 EUR for a bar that visibly reaches 1.300 EUR.
+class ForecastBinLine extends StatelessWidget {
+  final double amount;
+  final TextStyle? style;
+
+  const ForecastBinLine({
+    super.key,
+    required this.amount,
+    this.style,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final currency = getDefaultCurrency();
+    final text = "${'Forecast'.i18n}: ${currency != null && currency.isNotEmpty ? formatCurrencyAmount(amount, currency) : getCurrencyValueString(amount)}";
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ForecastSwatch(
+          fill: theme.colorScheme.onSurface.withAlpha(28),
+          stripe: theme.colorScheme.onSurface.withAlpha(110),
+        ),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            text,
+            style: (style ?? theme.textTheme.bodySmall)
+                ?.copyWith(color: theme.textTheme.bodySmall?.color?.withAlpha(179)),
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// Combines the expense and income forecasts into a projected **net balance**,
 /// per bin.
 ///
@@ -159,7 +201,7 @@ ForecastResult netForecast(ForecastResult expenses, ForecastResult income) {
       forecast: earning.forecast - expense.forecast,
       low: low,
       high: high,
-      recurringForecast: earning.recurringForecast - expense.recurringForecast,
+      knownForecast: earning.knownForecast - expense.knownForecast,
       variableForecast: earning.variableForecast - expense.variableForecast,
       days: earning.days,
       daysObserved: earning.daysObserved,

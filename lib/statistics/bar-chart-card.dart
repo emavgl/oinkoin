@@ -18,11 +18,17 @@ import '../models/category-type.dart';
 /// Series id of the estimated segment, also used to attach its custom renderer.
 const String forecastSeriesId = 'Forecast';
 
+typedef BarChartSelectionCallback = void Function(
+    double? amount, DateTime? date, double? forecast);
+
 class BarChartCard extends StatefulWidget {
   final List<Record?> records;
   final AggregationMethod? aggregationMethod;
   final DateTime? from, to;
-  final Function(double?, DateTime?)? onSelectionChanged;
+  /// Reports the tapped bar: [amount] is what is recorded in it, [forecast] the
+  /// estimated part (null when the bar has none). The two are reported
+  /// separately so the caller never has to guess which of them the chart drew.
+  final BarChartSelectionCallback? onSelectionChanged;
   final DateTime? selectedDate;
   final Map<int, String?> walletCurrencyMap;
 
@@ -174,8 +180,7 @@ class _BarChartCardState extends State<BarChartCard> {
       _animate = false;
       if (!model.hasDatumSelection) {
         _selectedIndex = null;
-        if (widget.onSelectionChanged != null)
-          widget.onSelectionChanged!(null, null);
+        widget.onSelectionChanged?.call(null, null, null);
       } else {
         final selectedDatum = model.selectedDatum.first;
         final data = selectedDatum.datum as StringSeriesRecord;
@@ -183,13 +188,19 @@ class _BarChartCardState extends State<BarChartCard> {
         if (_selectedIndex == selectedDatum.index) {
           // Toggle off if already selected
           _selectedIndex = null;
-          if (widget.onSelectionChanged != null)
-            widget.onSelectionChanged!(null, null);
+          widget.onSelectionChanged?.call(null, null, null);
         } else {
           _selectedIndex = selectedDatum.index;
-          if (widget.onSelectionChanged != null) {
-            widget.onSelectionChanged!(data.value.abs(), data.timestamp);
-          }
+          // A bar that is only an estimate has nothing recorded: reporting
+          // `value` would show 0 EUR next to a bar that visibly reaches
+          // 1.300 EUR. The estimate travels as its own argument instead.
+          widget.onSelectionChanged?.call(
+            data.observedValue,
+            data.timestamp,
+            data.hasForecast && data.forecastValue > 0
+                ? data.forecastValue
+                : null,
+          );
         }
       }
       seriesList = _createSeriesList();

@@ -71,6 +71,7 @@ class StatisticsTabPageState extends State<StatisticsTabPage> {
   int? indexTab;
   AggregationMethod? aggregationMethod;
   double? selectedAmount;
+  double? selectedForecast;
   DateTime? selectedDate;
   String? selectedCategory;
   List<String>? topCategories;
@@ -106,6 +107,7 @@ class StatisticsTabPageState extends State<StatisticsTabPage> {
         selectedDate = widget.selectedDate;
         if (selectedDate == null) {
           selectedAmount = null;
+          selectedForecast = null;
         }
       });
     }
@@ -173,11 +175,33 @@ class StatisticsTabPageState extends State<StatisticsTabPage> {
     ];
   }
 
+  /// Records the charts draw, filtered by the tag grouping mode.
+  ///
+  /// Cached: the forecast memo compares the list by identity, and rebuilding
+  /// the filtered list on every setState (every tap) would recompute the whole
+  /// forecast each time.
+  List<Record?>? _visualizedCache;
+  List<Record?>? _visualizedSource;
+  GroupByType? _visualizedGroupBy;
+
+  List<Record?> _recordsToVisualize() {
+    if (!(widget.footer == null && groupByType == GroupByType.tag)) {
+      return widget.records;
+    }
+    if (_visualizedCache != null &&
+        identical(_visualizedSource, widget.records) &&
+        _visualizedGroupBy == groupByType) {
+      return _visualizedCache!;
+    }
+    _visualizedSource = widget.records;
+    _visualizedGroupBy = groupByType;
+    _visualizedCache =
+        widget.records.where((r) => r!.tags.isNotEmpty).toList();
+    return _visualizedCache!;
+  }
+
   List<Widget> _buildContentSlivers() {
-    final List<Record?> recordsToVisualize =
-        (widget.footer == null && groupByType == GroupByType.tag)
-            ? widget.records.where((r) => r!.tags.isNotEmpty).toList()
-            : widget.records;
+    final List<Record?> recordsToVisualize = _recordsToVisualize();
 
     final List<Widget> slivers = [];
     final forecast = _forecastFor(recordsToVisualize);
@@ -192,6 +216,7 @@ class StatisticsTabPageState extends State<StatisticsTabPage> {
           onSelectionChanged: (amount, tag, topTags) {
             setState(() {
               selectedAmount = amount;
+              selectedForecast = null;
               selectedCategory = tag;
               topCategories = topTags;
               filterGroupByType = groupByType;
@@ -207,6 +232,7 @@ class StatisticsTabPageState extends State<StatisticsTabPage> {
           onSelectionChanged: (amount, walletId, topWallets) {
             setState(() {
               selectedAmount = amount;
+              selectedForecast = null;
               selectedCategory = walletId;
               topCategories = topWallets;
               filterGroupByType = groupByType;
@@ -221,6 +247,7 @@ class StatisticsTabPageState extends State<StatisticsTabPage> {
           onSelectionChanged: (amount, category, topCats) {
             setState(() {
               selectedAmount = amount;
+              selectedForecast = null;
               selectedCategory = category;
               topCategories = topCats;
               filterGroupByType = groupByType;
@@ -237,9 +264,11 @@ class StatisticsTabPageState extends State<StatisticsTabPage> {
         selectedDate: selectedDate,
         walletCurrencyMap: widget.walletCurrencyMap,
         forecast: forecast,
-        onSelectionChanged: (double? amount, DateTime? date) {
+        onSelectionChanged: (double? amount, DateTime? date,
+            double? forecast) {
           setState(() {
             selectedAmount = amount;
+            selectedForecast = forecast;
             selectedDate = date;
 
             if (widget.onIntervalSelected != null) {
@@ -277,6 +306,7 @@ class StatisticsTabPageState extends State<StatisticsTabPage> {
       recordsToVisualize,
       aggregationMethod,
       selectedAmount: selectedAmount,
+      selectedForecast: selectedForecast,
       selectedDate: selectedDate,
       selectedRecords: (selectedDate != null || selectedCategory != null)
           ? _getSelectionRecords()
@@ -290,6 +320,7 @@ class StatisticsTabPageState extends State<StatisticsTabPage> {
             setState(() {
               showPieChart = !showPieChart;
               selectedAmount = null;
+              selectedForecast = null;
               selectedDate = null;
               selectedCategory = null;
               topCategories = null;
@@ -340,6 +371,7 @@ class StatisticsTabPageState extends State<StatisticsTabPage> {
                 topCategories = null;
                 filterGroupByType = null;
                 selectedAmount = null;
+                selectedForecast = null;
                 if (widget.onIntervalSelected != null) {
                   widget.onIntervalSelected!(null, null, null);
                 }
