@@ -325,12 +325,24 @@ hard-coded white background first and looks wrong in dark mode.
 
 ### Where the number appears
 
-The projected **total of the period** is shown in two places, computed once and
-shared:
+The projected **total of the period** is shown once, as a secondary line under
+the recorded total in the overview card, with the same hatched swatch as the
+bars: `Forecast: 1,850.00 EUR (1,600.00 - 2,100.00)`. The chart itself only
+carries the estimate in its bars; an earlier version repeated the number in a
+caption under the chart and it was redundant.
 
-* under the recorded total in the overview card, as a secondary line with the
-  same hatched swatch as the bars: `Forecast: 1,850.00 EUR (1,600.00 - 2,100.00)`;
-* under the bar chart, same wording.
+Each tab forecasts its own thing:
+
+| Tab | Forecast | Model |
+|-----|----------|-------|
+| Expenses | spending for the rest of the period | per-interval pin (below) |
+| Income | income for the rest of the period | per-interval pin |
+| Balance | **net** closing balance: income estimate minus expense estimate | two forecasts combined |
+
+The history passed to the engine must be filtered with the same predicate as the
+tab's records (`forecastRecordFilter`). A mixed window makes the engine read the
+series as expense-dominated, and the income tab would then forecast nothing at
+all — or, worse, forecast expenses.
 
 Design decisions, and why:
 

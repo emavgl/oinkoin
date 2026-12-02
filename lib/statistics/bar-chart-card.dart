@@ -9,7 +9,6 @@ import 'package:flutter/material.dart';
 import 'package:piggybank/models/record.dart';
 import 'package:piggybank/statistics/forecasting/forecasting.dart'
     show ForecastBin, ForecastResult;
-import 'package:piggybank/statistics/forecast-summary.dart';
 import 'package:piggybank/statistics/statistics-models.dart';
 import 'package:piggybank/statistics/statistics-utils.dart';
 
@@ -314,21 +313,23 @@ class _BarChartCardState extends State<BarChartCard> {
         child: new charts.BarChart(
           seriesList,
           animate: _animate,
-          barGroupingType: charts.BarGroupingType.stacked,
           defaultRenderer: new charts.BarRendererConfig(
+            // Must be set here, not on BarChart: the chart-level
+            // `barGroupingType` is only applied when no defaultRenderer is
+            // given. Without it the recorded and estimated segments render
+            // side by side, which also shifts the single bar off its tick.
+            groupingType: charts.BarGroupingType.stacked,
+            stackedBarPaddingPx: 0,
             cornerStrategy: const charts.ConstCornerStrategy(0),
-          ),
-          customSeriesRenderers: [
-            charts.BarRendererConfig<String>(
-              customRendererId: forecastSeriesId,
-              cornerStrategy: const charts.ConstCornerStrategy(0),
-              groupingType: charts.BarGroupingType.stacked,
-              stackedBarPaddingPx: 0,
-              barRendererDecorator: _ForecastHatchDecorator(
-                _forecastStroke(_baseColor()),
-              ),
+            // The decorator paints the stripes over the estimated segments
+            // only. It lives on the default renderer on purpose: a custom
+            // renderer would take the forecast series out of the stack and the
+            // segment would be drawn from the baseline instead of on top of
+            // the recorded part.
+            barRendererDecorator: _ForecastHatchDecorator(
+              _forecastStroke(_baseColor()),
             ),
-          ],
+          ),
           behaviors: [
             charts.RangeAnnotation([
               new charts.LineAnnotationSegment(
@@ -375,35 +376,15 @@ class _BarChartCardState extends State<BarChartCard> {
   }
 
   Widget _buildCard(BuildContext context) {
-    final hasForecast = _forecast != null;
     return Container(
-        height: hasForecast ? 282 : 250,
+        height: 250,
         child: Column(
           children: <Widget>[
             Expanded(
               child: _buildLineChart(context),
             ),
-            if (hasForecast) _buildForecastCaption(context),
           ],
         ));
-  }
-
-  /// Caption under the chart: the projected total, in the same visual
-  /// language as the hatched segments.
-  Widget _buildForecastCaption(BuildContext context) {
-    final forecast = _forecast;
-    if (forecast == null) return const SizedBox.shrink();
-    if (!forecast.bins.any((b) => b.hasForecast)) {
-      return const SizedBox.shrink();
-    }
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: ForecastSummaryLine(forecast: forecast),
-      ),
-    );
   }
 
   @override
@@ -459,12 +440,17 @@ class _ForecastHatchDecorator extends common.BarRendererDecorator<String> {
     required bool renderingVertically,
     bool rtl = false,
   }) {
-    // Drawing mid-animation would leave stripes outside the growing bar.
-    if (animationPercent != 1.0) return;
+    // No animation guard on purpose: the stripes are clipped to the element
+    // bounds, so drawing them while the bar grows is correct at every frame.
 
     for (final element in barElements) {
+      // Recorded and estimated bars share the renderer, so skip the ones that
+      // are not the estimate.
+      if (element.series?.id != forecastSeriesId) continue;
       final bounds = element.bounds;
       if (bounds == null) continue;
+      // ignore: avoid_print
+      print('HATCH seg bounds=$bounds pct=$animationPercent');
       if (bounds.height < 6 || bounds.width < 2) continue;
 
       for (final segment in forecastHatchSegments(bounds, _spacingPx)) {

@@ -26,6 +26,12 @@ class BalanceTabPage extends StatefulWidget {
   final Map<int, String?> walletCurrencyMap;
   final Map<int, Wallet> walletMap;
 
+  /// Records before [from], used to fit the forecast models.
+  final List<Record?> forecastHistory;
+
+  /// Whether the balance card may show a projected closing balance.
+  final bool showForecast;
+
   BalanceTabPage(this.from, this.to, this.records,
       {this.onIntervalSelected,
       this.selectedDate,
@@ -37,7 +43,9 @@ class BalanceTabPage extends StatefulWidget {
       this.forceGroupByType,
       this.onListBackCallback,
       this.walletCurrencyMap = const {},
-      this.walletMap = const {}})
+      this.walletMap = const {},
+      this.forecastHistory = const [],
+      this.showForecast = true})
       : super();
 
   @override
@@ -102,6 +110,8 @@ class BalanceTabPageState extends State<BalanceTabPage> {
         aggregationMethod,
         selectedDate: selectedDate,
         walletCurrencyMap: widget.walletCurrencyMap,
+        forecastHistory: widget.forecastHistory,
+        showForecast: widget.showForecast,
         onSelectionChanged: (date) {
           setState(() {
             selectedDate = date;

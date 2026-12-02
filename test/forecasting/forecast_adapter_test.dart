@@ -99,6 +99,60 @@ void main() {
     });
   });
 
+  group('per-tab history', () {
+    // The income tab used to receive the whole history, so a window dominated
+    // by expenses made the engine read the series as negative and forecast
+    // nothing at all for income.
+    final income = Category('Salary',
+        color: Colors.green, categoryType: CategoryType.income);
+
+    Record incomeRecord(DateTime day, double value) =>
+        Record(value, 'salary', income, DateTime.utc(day.year, day.month, day.day),
+            timeZoneName: 'UTC');
+
+    test('a mixed history needs the tab filter', () {
+      // ~11% income records: enough for the engine to see a genuinely mixed
+      // series, which is what the real history looks like.
+      final mixedHistory = [
+        for (var i = 0; i < 300; i += 3)
+          _expense(DateTime.utc(2025, 1, 1).add(Duration(days: i)), 30),
+        for (var m = 1; m <= 12; m++)
+          incomeRecord(DateTime.utc(2025, m, 5), 2500),
+      ];
+      final visible = [
+        incomeRecord(DateTime.utc(2026, 1, 5), 2500),
+        incomeRecord(DateTime.utc(2026, 2, 5), 2500),
+      ];
+
+      final withoutFilter = forecastStatisticsChart(
+        records: visible,
+        history: mixedHistory,
+        aggregationMethod: AggregationMethod.MONTH,
+        from: DateTime(2026, 1, 1),
+        to: DateTime(2026, 12, 31),
+        now: DateTime(2026, 3, 15),
+      );
+      expect(withoutFilter.hasForecast, isFalse,
+          reason: 'an expense-dominated window makes the income series look '
+              'negative, which is exactly the bug this guards against');
+
+      final withFilter = forecastStatisticsChart(
+        records: visible,
+        history: mixedHistory,
+        aggregationMethod: AggregationMethod.MONTH,
+        from: DateTime(2026, 1, 1),
+        to: DateTime(2026, 12, 31),
+        now: DateTime(2026, 3, 15),
+        include: (r) => r != null && r.category?.categoryType == CategoryType.income,
+      );
+      expect(withFilter.hasForecast, isTrue);
+      expect(withFilter.sign, 1);
+      final december = withFilter.bins.last;
+      expect(december.start.month, 12);
+      expect(december.total, closeTo(2500, 300));
+    });
+  });
+
   group('end to end', () {
     test('a flat spender gets the expected estimate for the rest of the month',
         () {

@@ -38,6 +38,11 @@ class StatisticsTabPage extends StatefulWidget {
   /// Records before [from], used to fit the forecast models.
   final List<Record?> forecastHistory;
 
+  /// Same filter that produced [records] (expenses / income). The engine needs
+  /// it to read [forecastHistory] consistently, otherwise a mixed history
+  /// decides the sign of the series and the estimate is silently wrong.
+  final bool Function(Record? record)? forecastRecordFilter;
+
   /// Whether the bar chart may draw the estimated part of the bins.
   final bool showForecast;
 
@@ -54,6 +59,7 @@ class StatisticsTabPage extends StatefulWidget {
       this.walletCurrencyMap = const {},
       this.walletMap = const {},
       this.forecastHistory = const [],
+      this.forecastRecordFilter,
       this.showForecast = true})
       : super();
 
@@ -130,6 +136,7 @@ class StatisticsTabPageState extends State<StatisticsTabPage> {
         to: widget.to,
         now: DateTime.now(),
         walletCurrencyMap: widget.walletCurrencyMap,
+        include: widget.forecastRecordFilter,
       );
     } catch (_) {
       // A forecast must never break the statistics page.

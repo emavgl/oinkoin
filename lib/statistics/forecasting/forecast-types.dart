@@ -131,8 +131,9 @@ class ForecastBin {
   /// Total the bin is expected to end at.
   double get total => observed + forecast;
 
-  /// True when this bin carries a statistical estimate.
-  bool get hasForecast => forecast > 0;
+  /// True when this bin carries an estimate. Not "> 0": a projected net
+  /// balance (income minus expenses) can be negative and must still show.
+  bool get hasForecast => forecast != 0;
 
   /// True when the bin is entirely in the past and nothing was estimated.
   bool get isComplete => !isFuture && !isPartial;

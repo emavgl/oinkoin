@@ -2,12 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:community_charts_flutter/community_charts_flutter.dart'
     as charts;
 import 'package:piggybank/models/record.dart';
+import 'package:piggybank/statistics/forecast-adapter.dart';
+import 'package:piggybank/statistics/forecast-summary.dart';
+import 'package:piggybank/statistics/forecasting/forecasting.dart'
+    show ForecastResult;
 import 'package:piggybank/statistics/overview-card.dart';
 import 'package:piggybank/statistics/statistics-models.dart';
 import 'package:piggybank/statistics/statistics-utils.dart';
 import 'package:piggybank/statistics/balance-chart-models.dart';
 import 'package:piggybank/statistics/balance-comparison-chart.dart';
 import 'package:piggybank/statistics/record-filters.dart';
+import '../helpers/records-utility-functions.dart';
 import '../i18n.dart';
 
 /// A card displaying balance overview with an interactive comparison chart.
@@ -26,6 +31,12 @@ class UnifiedBalanceCard extends StatefulWidget {
   final DateTime? selectedDate;
   final Map<int, String?> walletCurrencyMap;
 
+  /// Records before [from], used to fit the forecast models.
+  final List<Record?> forecastHistory;
+
+  /// Whether the card may show a projected closing balance.
+  final bool showForecast;
+
   const UnifiedBalanceCard(
     this.from,
     this.to,
@@ -34,6 +45,8 @@ class UnifiedBalanceCard extends StatefulWidget {
     this.onSelectionChanged,
     this.selectedDate,
     this.walletCurrencyMap = const {},
+    this.forecastHistory = const [],
+    this.showForecast = true,
   }) : super();
 
   @override
@@ -45,6 +58,7 @@ class _UnifiedBalanceCardState extends State<UnifiedBalanceCard> {
   late ChartDateRangeConfig dateConfig;
   late BalanceChartTickGenerator tickGenerator;
 
+  late ForecastResult? _netForecast;
   String? _selectedPeriodKey;
   bool _animate = true;
   bool _showNetView = true;
@@ -54,11 +68,19 @@ class _UnifiedBalanceCardState extends State<UnifiedBalanceCard> {
   void initState() {
     super.initState();
     _initializeData();
+    _netForecast = _computeNetForecast();
   }
 
   @override
   void didUpdateWidget(UnifiedBalanceCard oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.records != oldWidget.records ||
+        widget.from != oldWidget.from ||
+        widget.to != oldWidget.to ||
+        widget.aggregationMethod != oldWidget.aggregationMethod ||
+        widget.showForecast != oldWidget.showForecast) {
+      _netForecast = _computeNetForecast();
+    }
 
     if (_shouldReinitializeData(oldWidget)) {
       _animate = true;
@@ -165,6 +187,43 @@ class _UnifiedBalanceCardState extends State<UnifiedBalanceCard> {
     );
   }
 
+  /// Projected closing balance: the income estimate minus the expense
+  /// estimate, per bin.
+  ///
+  /// The two tabs answer different questions (how much will I spend / earn);
+  /// this one answers "will the period close in the black or in the red", so it
+  /// must not reuse either number.
+  ForecastResult? _computeNetForecast() {
+    if (!widget.showForecast) return null;
+    if (widget.from == null || widget.to == null) return null;
+    try {
+      final expenses = forecastStatisticsChart(
+        records: widget.records,
+        history: widget.forecastHistory,
+        aggregationMethod: widget.aggregationMethod,
+        from: widget.from,
+        to: widget.to,
+        now: DateTime.now(),
+        walletCurrencyMap: widget.walletCurrencyMap,
+        include: (r) => r != null && isExpenseRecordForStatistics(r),
+      );
+      final income = forecastStatisticsChart(
+        records: widget.records,
+        history: widget.forecastHistory,
+        aggregationMethod: widget.aggregationMethod,
+        from: widget.from,
+        to: widget.to,
+        now: DateTime.now(),
+        walletCurrencyMap: widget.walletCurrencyMap,
+        include: (r) => r != null && isIncomeRecordForStatistics(r),
+      );
+      if (!expenses.hasForecast && !income.hasForecast) return null;
+      return netForecast(expenses, income);
+    } catch (_) {
+      return null;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -176,6 +235,7 @@ class _UnifiedBalanceCardState extends State<UnifiedBalanceCard> {
           widget.aggregationMethod,
           isBalance: true,
           walletCurrencyMap: widget.walletCurrencyMap,
+          forecast: _netForecast,
           actions: [
             OverviewCardAction(
               icon: _showNetView

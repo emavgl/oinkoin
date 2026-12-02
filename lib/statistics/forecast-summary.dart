@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:piggybank/helpers/records-utility-functions.dart';
-import 'package:piggybank/statistics/forecasting/forecasting.dart' show ForecastResult;
+import 'dart:math' as math;
+
+import 'package:piggybank/statistics/forecasting/forecasting.dart'
+    show ForecastBin, ForecastResult;
 
 import '../i18n.dart';
 
@@ -124,4 +127,51 @@ class ForecastSummaryLine extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Combines the expense and income forecasts into a projected **net balance**,
+/// per bin.
+///
+/// The interval of a difference is not the difference of the intervals: the low
+/// bound pairs the income low with the expense high, and vice versa. That keeps
+/// the range honest when the two are uncertain in opposite directions.
+ForecastResult netForecast(ForecastResult expenses, ForecastResult income) {
+  final count = math.min(expenses.bins.length, income.bins.length);
+  final bins = <ForecastBin>[];
+
+  for (var i = 0; i < count; i++) {
+    final expense = expenses.bins[i];
+    final earning = income.bins[i];
+
+    var low = earning.low - expense.high;
+    var high = earning.high - expense.low;
+    if (low > high) {
+      final swap = low;
+      low = high;
+      high = swap;
+    }
+
+    bins.add(ForecastBin(
+      start: earning.start,
+      endExclusive: earning.endExclusive,
+      observedUntilExclusive: earning.observedUntilExclusive,
+      observed: earning.observed - expense.observed,
+      forecast: earning.forecast - expense.forecast,
+      low: low,
+      high: high,
+      recurringForecast: earning.recurringForecast - expense.recurringForecast,
+      variableForecast: earning.variableForecast - expense.variableForecast,
+      days: earning.days,
+      daysObserved: earning.daysObserved,
+      isFuture: earning.isFuture,
+      isPartial: earning.isPartial,
+    ));
+  }
+
+  return ForecastResult(
+    granularity: income.granularity,
+    bins: bins,
+    sign: 1,
+    method: income.hasForecast ? income.method : expenses.method,
+  );
 }

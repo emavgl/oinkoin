@@ -54,6 +54,11 @@ List<fc.ForecastRecord> toForecastRecords(
 /// recurring records the app generates). [history] should reach back far
 /// enough for the seasonal layer and the rolling backtest; when it is empty the
 /// engine falls back to what is inside [records].
+///
+/// [include] must be the same filter that produced [records] (expenses only,
+/// income only, ...). Without it a mixed [history] decides the sign of the
+/// series: on the income tab the engine would read an expense-dominated window,
+/// classify the series as negative and silently forecast nothing.
 fc.ForecastResult forecastStatisticsChart({
   required List<Record?> records,
   List<Record?> history = const [],
@@ -63,13 +68,17 @@ fc.ForecastResult forecastStatisticsChart({
   required DateTime now,
   Map<int, String?> walletCurrencyMap = const {},
   fc.ForecastSettings settings = const fc.ForecastSettings(),
+  bool Function(Record? record)? include,
 }) {
   final granularity = forecastGranularityOf(aggregationMethod);
-  final visible = toForecastRecords(records,
+  final visible = toForecastRecords(
+      include == null ? records : records.where(include),
       walletCurrencyMap: walletCurrencyMap);
   final past = history.isEmpty
       ? const <fc.ForecastRecord>[]
-      : toForecastRecords(history, walletCurrencyMap: walletCurrencyMap);
+      : toForecastRecords(
+          include == null ? history : history.where(include),
+          walletCurrencyMap: walletCurrencyMap);
 
   final today = DateTime(now.year, now.month, now.day);
   return fc.SpendingForecaster(settings: settings).forecast(

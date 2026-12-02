@@ -102,6 +102,8 @@ class _StatisticsPageState extends State<StatisticsPage>
               walletCurrencyMap: widget.walletCurrencyMap,
               walletMap: widget.walletMap,
               forecastHistory: widget.forecastHistory,
+              forecastRecordFilter: (record) =>
+                  record != null && isExpenseRecordForStatistics(record),
               showForecast: widget.showForecast,
               onIntervalSelected: (newTitle, date, amount) {
                 setState(() {
@@ -123,6 +125,8 @@ class _StatisticsPageState extends State<StatisticsPage>
               walletCurrencyMap: widget.walletCurrencyMap,
               walletMap: widget.walletMap,
               forecastHistory: widget.forecastHistory,
+              forecastRecordFilter: (record) =>
+                  record != null && isIncomeRecordForStatistics(record),
               showForecast: widget.showForecast,
               onIntervalSelected: (newTitle, date, amount) {
                 setState(() {

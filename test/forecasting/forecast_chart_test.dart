@@ -1,5 +1,8 @@
 import 'dart:math';
 
+import 'package:community_charts_flutter/community_charts_flutter.dart'
+    as charts;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:piggybank/helpers/records-utility-functions.dart';
@@ -19,8 +22,14 @@ import 'package:timezone/data/latest_all.dart' as tz;
 final _food = Category('Food',
     color: Colors.red, categoryType: CategoryType.expense);
 
-Record _expense(DateTime day, double value) =>
-    Record(-value, 'x', _food, day, timeZoneName: 'UTC');
+/// Records are created as UTC instants labelled 'UTC', so their local day is
+/// the day they were built with on any host time zone.
+Record _expense(DateTime day, double value) => Record(
+    -value,
+    'x',
+    _food,
+    DateTime.utc(day.year, day.month, day.day),
+    timeZoneName: 'UTC');
 
 void main() {
   setUpAll(() async {
@@ -98,11 +107,16 @@ void main() {
         ),
       ),
     ));
-    await tester.pump(const Duration(milliseconds: 300));
+    // Let the bar animation finish, otherwise the segments have zero height and
+    // the decorator has nothing to paint.
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
 
     expect(tester.takeException(), isNull);
-    // The caption proves the forecast actually reached the widget.
-    expect(find.textContaining('Forecast'), findsOneWidget);
+    // The estimate is drawn in the bars only: the chart must not repeat the
+    // projected total in a caption (the overview card carries that number).
+    expect(find.textContaining('Forecast'), findsNothing);
   });
 
   testWidgets('the overview card shows the projected total next to the real one',
@@ -147,6 +161,64 @@ void main() {
     await pump(null);
     expect(tester.takeException(), isNull);
     expect(find.textContaining('Forecast'), findsNothing);
+  });
+
+  testWidgets('the year view really feeds the estimate into the bars',
+      (tester) async {
+    // Regression guard: the chart matches forecast bins to bars by bin start.
+    // If that lookup breaks, the future bars silently fall back to zero.
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final history = <Record>[];
+    for (var i = 400; i >= 0; i--) {
+      history.add(_expense(DateTime(today.year, today.month, today.day - i), 40));
+    }
+    final from = DateTime(today.year, 1, 1);
+    final to = DateTime(today.year, 12, 31);
+    final visible = history
+        .where((r) => !r.dateTime.isBefore(from) && !r.dateTime.isAfter(to))
+        .toList();
+    final forecast = forecastStatisticsChart(
+      records: visible,
+      history: history,
+      aggregationMethod: AggregationMethod.MONTH,
+      from: from,
+      to: to,
+      now: DateTime.now(),
+    );
+    expect(forecast.hasForecast, isTrue);
+
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: SizedBox(
+          width: 500,
+          height: 400,
+          child: BarChartCard(
+            from,
+            to,
+            visible,
+            AggregationMethod.MONTH,
+            forecast: forecast,
+          ),
+        ),
+      ),
+    ));
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(tester.takeException(), isNull);
+
+    final chart = tester.widget<charts.BarChart>(find.byType(charts.BarChart));
+    final forecastSeries =
+        chart.seriesList.firstWhere((s) => s.id == forecastSeriesId);
+    // Length of the series, not a hardcoded 12: a chart may carry a bin just
+    // outside the range when the host time zone shifts a boundary.
+    final values = [
+      for (var i = 0; i < chart.seriesList.first.data.length; i++)
+        forecastSeries.measureFn(i) ?? 0,
+    ];
+    expect(values.where((v) => v > 0), isNotEmpty,
+        reason: 'the estimated segments are all zero: the bin lookup failed');
   });
 
   testWidgets('without a forecast there is no caption', (tester) async {
