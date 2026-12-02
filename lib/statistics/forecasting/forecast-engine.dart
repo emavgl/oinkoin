@@ -215,7 +215,18 @@ class _RecurringAmounts {
 /// own history.
 class SpendingForecaster {
   /// How many cycles of history the window covers.
-  static const int _historyCycles = 6;
+  ///
+  /// Twelve, not six: a series with a bonus or a double salary in three of the
+  /// last six months has a median six-month total far above its normal level,
+  /// and the median of twelve lands on it.
+  static const int _historyCycles = 12;
+
+  /// Cycles of history each backtest origin replays.
+  ///
+  /// The backtest only sizes the interval, so the deep history the level needs
+  /// is not needed here. Keeping it short stops the cost growing with the
+  /// square of [_historyCycles].
+  static const int _backtestHistoryCycles = 6;
 
   final ForecastSettings settings;
   final List<VariableForecastModel> models;
@@ -727,11 +738,19 @@ class SpendingForecaster {
       final originDay = dayNumber(origin.start);
       if (firstRecordDay != null && originDay <= firstRecordDay) continue;
 
+      var windowStart = cycleStartOf(granularity, origin.start);
+      for (var i = 0; i < _backtestHistoryCycles; i++) {
+        windowStart = previousCycleStart(granularity, windowStart);
+      }
+      final originUniverse = universe
+          .where((b) => !b.start.isBefore(windowStart))
+          .toList(growable: false);
+
       final context = _buildContext(
         all: all,
         granularity: granularity,
         cutoff: origin.start,
-        universeBins: universe,
+        universeBins: originUniverse,
         sign: sign,
         dayIndex: dayIndex,
       );

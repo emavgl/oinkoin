@@ -210,6 +210,20 @@ class BinObservation {
 }
 
 /// Position of a bin inside its parent cycle.
+/// How many positions a cycle has at [granularity].
+int positionCountOf(ForecastGranularity granularity) {
+  switch (granularity) {
+    case ForecastGranularity.day:
+      return 31;
+    case ForecastGranularity.week:
+      return 5;
+    case ForecastGranularity.month:
+      return 12;
+    case ForecastGranularity.year:
+      return 1;
+  }
+}
+
 int positionInCycle(ForecastGranularity granularity, DateTime binStart) {
   switch (granularity) {
     case ForecastGranularity.day:
@@ -420,8 +434,21 @@ class AverageModel extends VariableForecastModel {
   /// Minimum complete months before trusting a position share.
   static const int _minCyclesForShape = 2;
 
-  /// Bin lengths of [ForecastGranularity.week] inside a month.
-  static const List<int> _daysPerPosition = [7, 7, 7, 7, 0];
+  /// Days covered by each position of a cycle, for the granularities that have
+  /// a usable shape. The last weekly position is filled in from the cycle
+  /// length, because months differ.
+  static List<int> _daysPerPosition(
+      ForecastGranularity granularity, int daysInCycle) {
+    switch (granularity) {
+      case ForecastGranularity.day:
+        return List<int>.filled(31, 1);
+      case ForecastGranularity.week:
+        return [7, 7, 7, 7, daysInCycle > 28 ? daysInCycle - 28 : 0];
+      case ForecastGranularity.month:
+      case ForecastGranularity.year:
+        return const [];
+    }
+  }
 
   @override
   List<double> forecastBins(VariableForecastContext ctx) {
@@ -441,10 +468,16 @@ class AverageModel extends VariableForecastModel {
         ? cycles.medianTotal
         : null;
 
-    final shares =
-        ctx.granularity == ForecastGranularity.week && density >= 0.5
-            ? _positionShares(ctx)
-            : null;
+    // The shares are what makes a lumpy series readable: with income they put
+    // the salary in the 29-end bin instead of spreading it evenly. They are
+    // wanted *especially* when the series is sparse, which is why the daily
+    // view uses them too — otherwise it predicts a salary-sized slice every day.
+    // On weekly bins always; on daily bins only for a sparse series, where a
+    // flat rate predicts a salary-sized slice every day. For a dense series the
+    // day-of-month carries little signal and the flat rate measures better.
+    final wantsShares = ctx.granularity == ForecastGranularity.week ||
+        (ctx.granularity == ForecastGranularity.day && density < 0.5);
+    final shares = wantsShares ? _positionShares(ctx) : null;
 
     return List<double>.generate(ctx.visibleBins.length, (i) {
       final window = ctx.windowFor(i);
@@ -463,12 +496,9 @@ class AverageModel extends VariableForecastModel {
       final daysInMonth = cycleDays;
       final monthTotal = cycleTotal;
 
-      // Only the positions this month actually has, so February (no 29-end
+      // Only the positions this cycle actually has, so February (no 29-end
       // bin) still distributes the whole month.
-      final lengths = [
-        ..._daysPerPosition.take(4),
-        daysInMonth > 28 ? daysInMonth - 28 : 0,
-      ];
+      final lengths = _daysPerPosition(ctx.granularity, daysInMonth);
       var norm = 0.0;
       for (var p = 0; p < lengths.length; p++) {
         if (lengths[p] > 0) norm += shares[p];
@@ -476,7 +506,10 @@ class AverageModel extends VariableForecastModel {
       if (norm <= 0) return monthTotal * fraction;
 
       final position = positionInCycle(ctx.granularity, bin.start);
-      final share = shares[position.clamp(0, lengths.length - 1)];
+      if (position < 0 || position >= shares.length) {
+        return monthTotal * fraction;
+      }
+      final share = shares[position];
       return monthTotal * share / norm * fraction;
     }, growable: false);
   }
@@ -502,7 +535,7 @@ class AverageModel extends VariableForecastModel {
     }
     if (samples.isEmpty) return null;
 
-    final shares = List<double>.filled(5, 0);
+    final shares = List<double>.filled(positionCountOf(ctx.granularity), 0);
     var any = false;
     for (var p = 0; p < shares.length; p++) {
       final values = samples[p];
