@@ -19,6 +19,10 @@ void main(List<String> args) {
   final kind = args.length > 2 ? args[2] : 'expense'; // expense | income
   // What the app actually passes today: every record, regardless of type.
   final mixedHistory = args.length > 3 && args[3] == 'mixed';
+  final forcedName = args.length > 4 ? args[4] : null;
+  final forced = forcedName == null || forcedName == 'auto'
+      ? null
+      : ForecastMethod.values.where((m) => m.name == forcedName).firstOrNull;
   final ofKind = <ForecastRecord>[];
   final every = <ForecastRecord>[];
 
@@ -77,7 +81,10 @@ void main(List<String> args) {
       '(${history.isEmpty ? '-' : d(history.first.date)} .. '
       '${history.isEmpty ? '-' : d(history.last.date)})');
 
-  final result = SpendingForecaster().forecast(
+  final settings = forced == null
+      ? const ForecastSettings()
+      : const ForecastSettings().copyWith(forcedMethod: forced);
+  final result = SpendingForecaster(settings: settings).forecast(
     records: visible,
     history: history,
     granularity: granularity,

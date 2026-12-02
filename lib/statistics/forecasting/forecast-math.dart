@@ -78,8 +78,21 @@ double winsorizedEwmaMean(
   double upperQuantile = 0.95,
 }) {
   if (values.isEmpty) return 0;
-  final sorted = List<double>.of(values)..sort();
-  final cap = quantileOfSorted(sorted, upperQuantile);
+
+  // On a *sparse* series (income arrives once a month, so 95% of the days are
+  // zero) the percentile over all days is zero, and clamping to it would erase
+  // the series: the pace came out as 7.5 EUR/day instead of ~190. There the cap
+  // is computed over the active days only. On a dense series the plain
+  // percentile is kept, because that is the one that was tuned on real data.
+  final active = values.where((v) => v > 0).toList();
+  final density = active.length / values.length;
+  final cap = active.isEmpty
+      ? 0.0
+      : quantileOfSorted(
+          List<double>.of(density < 0.5 ? active : values)..sort(),
+          upperQuantile,
+        );
+
   final clamped = values.map((v) => v > cap ? cap : v).toList();
   return ewmaMean(clamped, halfLife);
 }

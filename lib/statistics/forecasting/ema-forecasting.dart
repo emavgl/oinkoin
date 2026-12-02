@@ -61,20 +61,47 @@ class EmaForecastingModel extends VariableForecastModel {
     // to a flat average there, while it is the best layer on weekly/monthly
     // bins. Only enable it where a bin averages several days.
     if (ctx.granularity == ForecastGranularity.day) return false;
+    // On weekly bins the shaped average already models the position, and the
+    // analogue layer is unstable there (a salary that sometimes lands in the
+    // 22-28 bin and sometimes in 29-end makes the median jump between them).
+    if (ctx.granularity == ForecastGranularity.week) return false;
     return ctx.historyBins.isNotEmpty;
   }
 
   @override
   List<double> forecastBins(VariableForecastContext ctx) {
+    // Weekly bins are compared as a **share of their month**, not as a per-day
+    // rate: a salary in the "29-end" bin would otherwise look like 2,600 EUR
+    // per day when the bin has one day and 867 when it has three.
+    final useShares = ctx.granularity == ForecastGranularity.week;
+    final cycles = useShares
+        ? CycleTotals.fromBins(
+            ctx.historyBins,
+            (start) => cycleStartOf(ctx.granularity, start),
+            nextMonthStart,
+          )
+        : null;
+
     // Index the history once: by position inside the cycle (group 1) and in
     // chronological order per cycle (group 2).
     final byPosition = <int, List<BinObservation>>{};
     for (final bin in ctx.historyBins) {
       if (bin.isEmpty) continue;
+      if (cycles != null &&
+          !cycles.contains(cycleStartOf(ctx.granularity, bin.start))) {
+        // A month still in progress would distort the shares.
+        continue;
+      }
       byPosition.putIfAbsent(bin.positionInCycle, () => []).add(bin);
     }
     for (final list in byPosition.values) {
       list.sort((a, b) => a.start.compareTo(b.start));
+    }
+
+    double rateOf(BinObservation bin) {
+      if (cycles == null) return bin.variablePerDay;
+      final total = cycles.total(cycleStartOf(ctx.granularity, bin.start));
+      return total <= 0 ? 0 : bin.variable / total;
     }
 
     return List<double>.generate(ctx.visibleBins.length, (index) {
@@ -94,12 +121,12 @@ class EmaForecastingModel extends VariableForecastModel {
           .where((o) =>
               dayNumber(cycleStartOf(ctx.granularity, o.start)) < cycleDay)
           .toList(growable: false);
-      final cycles = samePhase.length <= maxCycles
+      final previousCycles = samePhase.length <= maxCycles
           ? samePhase
           : samePhase.sublist(samePhase.length - maxCycles);
-      for (var k = 0; k < cycles.length; k++) {
-        final rankFromMostRecent = cycles.length - 1 - k;
-        values.add(cycles[k].variablePerDay);
+      for (var k = 0; k < previousCycles.length; k++) {
+        final rankFromMostRecent = previousCycles.length - 1 - k;
+        values.add(rateOf(previousCycles[k]));
         weights.add(math.pow(cycleDecay, rankFromMostRecent + 1).toDouble());
       }
 
@@ -107,6 +134,8 @@ class EmaForecastingModel extends VariableForecastModel {
       final sameCycle = ctx.historyBins
           .where((o) =>
               !o.isEmpty &&
+              (cycles == null ||
+                  cycles.contains(cycleStartOf(ctx.granularity, o.start))) &&
               dayNumber(cycleStartOf(ctx.granularity, o.start)) == cycleDay &&
               dayNumber(o.start) < targetDay)
           .toList(growable: false)
@@ -116,7 +145,7 @@ class EmaForecastingModel extends VariableForecastModel {
           : sameCycle.sublist(sameCycle.length - maxRecentBins);
       for (var j = 0; j < recent.length; j++) {
         final rankFromMostRecent = recent.length - 1 - j;
-        values.add(recent[j].variablePerDay);
+        values.add(rateOf(recent[j]));
         weights.add(sameCycleFactor *
             math.pow(recentDecay, rankFromMostRecent + 1).toDouble());
       }
@@ -130,7 +159,37 @@ class EmaForecastingModel extends VariableForecastModel {
       if (rate <= 0) {
         return ctx.pace.dailyRate * windowDays;
       }
-      return rate * windowDays;
+      if (cycles == null) {
+        return rate * windowDays;
+      }
+
+      // rate is a share of the month: turn it into an amount for this bin.
+      final monthStart = cycleStartOf(ctx.granularity, target.start);
+      final daysInMonth = daysBetween(monthStart, nextMonthStart(monthStart));
+      final monthTotal = ctx.pace.dailyRate * daysInMonth;
+      final lengths = [
+        7,
+        7,
+        7,
+        7,
+        daysInMonth > 28 ? daysInMonth - 28 : 0,
+      ];
+      // Renormalise over the positions this month actually has.
+      var norm = 0.0;
+      for (var p = 0; p < lengths.length; p++) {
+        if (lengths[p] > 0) {
+          final share = (byPosition[p] ?? const <BinObservation>[])
+              .where((o) => cycles.contains(
+                  cycleStartOf(ctx.granularity, o.start)))
+              .map(rateOf)
+              .toList();
+          if (share.isNotEmpty) norm += m.median(share);
+        }
+      }
+      if (norm <= 0) norm = 1;
+      final fraction =
+          target.days == 0 ? 0.0 : windowDays / target.days;
+      return monthTotal * rate / norm * fraction;
     }, growable: false);
   }
 }

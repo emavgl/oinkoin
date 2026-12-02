@@ -301,6 +301,37 @@ position from the last months (medians), multiplies it by the expected monthly
 total, and normalises with the current month's bin lengths so 28- and 31-day
 months both add up.
 
+## Sparse series need their own level
+
+Two bugs found while looking at the income forecast, both invisible on expenses:
+
+* the winsorization cap was the 95th percentile over **all** days. Income arrives
+  once a month, so 95% of the days are zero and the cap became zero: the daily
+  rate collapsed to 7.5 EUR/day instead of ~190 and every estimate built on it
+  was nonsense. On a sparse series the cap is now computed over the active days;
+  on a dense series the previous percentile is kept, because that is the one
+  tuned on real data.
+* the level of a sparse series is not "daily rate x days": a month with a double
+  salary inflates the average for months. When fewer than half the days carry a
+  value, the level is the **median total of the recent complete cycles**, spread
+  over the cycle's days.
+
+A third one, a plain programming error: a local variable named `cycles` shadowed
+the cycle-totals object inside the analogue model, so the yearly view fell into
+the share branch with a per-day rate and produced numbers in the hundreds of
+thousands. Fixed, and the benchmark is the guard that would have caught it.
+
+EmaForecasting is no longer offered on weekly bins: it is a shape model for
+monthly bins, and on weekly bins a salary that sometimes lands in the 22-28 bin
+and sometimes in 29-end makes the median jump between the two. When the user
+forces a model that does not apply to an interval, the engine falls back to the
+built-in choice for that interval instead of showing nothing.
+
+Honest limitation: December income still comes out around 4,000 EUR against a
+base salary of ~2,700, because two of the last six months contained a 13th/14th
+salary. Telling those apart needs the category or recurrence semantics, not
+statistics — no model can infer "this month is a double month" from six points.
+
 ## Cost and size
 
 One chart refresh, measured with `dart run tool/forecast_perf.dart` (510 records

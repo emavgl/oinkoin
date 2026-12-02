@@ -320,8 +320,16 @@ class SpendingForecaster {
       only: {method},
     );
 
-    final usable = variableForecasts.containsKey(method);
-    final selection = _selectionFor(report, method, usable: usable);
+    var usable = variableForecasts.containsKey(method);
+    var effectiveMethod = method;
+    if (!usable && settings.forcedMethod != null) {
+      // The user forced a model that does not apply to this interval: fall back
+      // to the built-in choice rather than showing nothing.
+      effectiveMethod = _methodFor(granularity, ignoreForced: true);
+      usable = variableForecasts.containsKey(effectiveMethod);
+    }
+    final selection =
+        _selectionFor(report, effectiveMethod, usable: usable);
 
     final selected = _compose(
       granularity: granularity,
@@ -778,8 +786,9 @@ class SpendingForecaster {
     return null;
   }
 
-  ForecastMethod _methodFor(ForecastGranularity granularity) =>
-      settings.forcedMethod ??
+  ForecastMethod _methodFor(ForecastGranularity granularity,
+          {bool ignoreForced = false}) =>
+      (ignoreForced ? null : settings.forcedMethod) ??
       settings.pinnedMethods[granularity] ??
       switch (granularity) {
         // Daily bins used to use the median, which halves the estimate: the
