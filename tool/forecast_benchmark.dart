@@ -714,7 +714,7 @@ void _printSample(
         'obs=${bin.observed.toStringAsFixed(0).padLeft(6)} '
         'fc=${bin.forecast.toStringAsFixed(0).padLeft(6)} '
         'actual=${actual.toStringAsFixed(0).padLeft(6)} '
-        '(rec ${bin.recurringForecast.toStringAsFixed(0)}, '
+        '(rec ${bin.knownForecast.toStringAsFixed(0)}, '
         'var ${bin.variableForecast.toStringAsFixed(0)}, '
         'range ${bin.low.toStringAsFixed(0)}..${bin.high.toStringAsFixed(0)})');
   }

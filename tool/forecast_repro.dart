@@ -99,7 +99,7 @@ void main(List<String> args) {
         'obs=${b.observed.toStringAsFixed(0).padLeft(7)} '
         'fc=${b.forecast.toStringAsFixed(0).padLeft(7)} '
         'tot=${b.total.toStringAsFixed(0).padLeft(7)} '
-        'rec=${b.recurringForecast.toStringAsFixed(0).padLeft(5)} '
+        'rec=${b.knownForecast.toStringAsFixed(0).padLeft(5)} '
         'var=${b.variableForecast.toStringAsFixed(0).padLeft(7)} '
         '${b.isPartial ? '(in corso)' : b.isFuture ? '(futuro)' : ''}');
   }
