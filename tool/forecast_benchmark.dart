@@ -112,6 +112,11 @@ class _Results {
   final Map<String, Map<String, _Accumulator>> totals = {};
   final Map<String, int> selectedCounts = {};
 
+  /// Per view: how often each fixed layer was the most accurate one on the
+  /// projected total of that single simulated view. Answers "is there one
+  /// layer that always wins, or does the winner change?".
+  final Map<String, Map<String, int>> bestLayerCounts = {};
+
   _Accumulator bin(String view, String key) {
     final viewMap = bins.putIfAbsent(view, () => {});
     return viewMap.putIfAbsent(key, _Accumulator.new);
@@ -144,6 +149,7 @@ void main(List<String> args) {
   final winsor = _doubleArg(args, '--winsor');
   final backtest = _intArg(args, '--backtest');
   final halfLife = _doubleArg(args, '--half-life');
+  final methodMargin = _doubleArg(args, '--method-margin');
   final biasPenalty = _doubleArg(args, '--bias-penalty');
 
   tzdata.initializeTimeZones();
@@ -163,11 +169,13 @@ void main(List<String> args) {
     backtestBins: backtest ?? 8,
     rateHalfLifeDays: halfLife ?? 45,
     biasPenalty: biasPenalty ?? 0.0,
+    methodSwitchMargin: methodMargin ?? 0.02,
   );
 
   stdout.writeln('Settings: winsor=${settings.winsorUpperQuantile}, '
       'backtestBins=${settings.backtestBins}, '
       'halfLife=${settings.rateHalfLifeDays}, '
+      'margin=${settings.methodSwitchMargin}, '
       'biasPenalty=${settings.biasPenalty}, '
       'trainWindow=${settings.trainWindowDays}d');
 
@@ -233,11 +241,20 @@ void main(List<String> args) {
       target.selectedCounts[selectedName] =
           (target.selectedCounts[selectedName] ?? 0) + 1;
 
+      final originErrors = <String, double>{};
       for (final method in _methods) {
         final result = bundle.byMethod[method];
         if (result == null) continue;
         _score(target, origin, method.name, result, records);
-        _scoreTotals(target, origin, method.name, result, records);
+        originErrors[method.name] =
+            _scoreTotals(target, origin, method.name, result, records);
+      }
+      if (originErrors.isNotEmpty) {
+        final best = originErrors.entries
+            .reduce((a, b) => a.value <= b.value ? a : b);
+        final viewCounts =
+            target.bestLayerCounts.putIfAbsent(origin.view, () => {});
+        viewCounts[best.key] = (viewCounts[best.key] ?? 0) + 1;
       }
 
       if (verbose && done <= 2 && scenario == 'app') {
@@ -500,7 +517,8 @@ void _score(
   }
 }
 
-void _scoreTotals(
+/// Returns the absolute error of the projected total for this view.
+double _scoreTotals(
   _Results target,
   _Origin origin,
   String key,
@@ -518,7 +536,7 @@ void _scoreTotals(
   final double predicted;
   if (fixed != null) {
     target.total(origin.view, key).add(actual * fixed, actual);
-    return;
+    return (actual * fixed - actual).abs();
   }
   if (result != null) {
     predicted = result.projectedTotal;
@@ -531,6 +549,7 @@ void _scoreTotals(
   }
 
   target.total(origin.view, key).add(predicted, actual);
+  return (predicted - actual).abs();
 }
 
 DateTime _dayAfter(DateTime d) => DateTime(d.year, d.month, d.day + 1);
@@ -602,6 +621,16 @@ void _printResults(String scenario, _Results results) {
             '${((a.mae / totalScale) * 100).toStringAsFixed(1).padLeft(7)}%');
       }
     }
+  }
+
+  for (final view in ['month', 'year', 'week']) {
+    final counts = results.bestLayerCounts[view];
+    if (counts == null || counts.isEmpty) continue;
+    final total = counts.values.reduce((a, b) => a + b);
+    final ranked = counts.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    stdout.writeln('  best layer per single view - ${_viewLabel(view).split('  ').first}: '
+        '${ranked.map((e) => '${e.key} ${(100 * e.value / total).toStringAsFixed(0)}%').join(', ')}');
   }
 
   if (results.selectedCounts.isNotEmpty) {
