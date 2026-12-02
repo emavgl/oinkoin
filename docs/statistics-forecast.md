@@ -371,6 +371,20 @@ estimator is pulled by them:
 | 20% trimmed mean | 78.4 | 205 | -368 |
 | winsorized mean (10%) | 79.4 | 215 | -345 |
 | mean | 93.7 | 336 | -74 |
+| mean of the per-cycle medians | 72.6 | 237 | -579 |
+| mean of the per-cycle sums, each day clamped at the cycle's p90 | 72.6 | 196 | -422 |
+
+Two of those rows come from a better-sounding idea: *median inside each
+interval, mean across intervals* — robustness where the outlier lives, magnitude
+where the level lives. Taken literally it collapses (December 797 EUR against a
+recent pace of 1,173-1,205), and the reason is worth writing down: **half the
+days of a week are empty, so the median day of a week is near zero**, and
+multiplying it by seven does not bring back the money spent on the other days.
+Repaired by *clamping* the anomalous day instead of deleting it — sum each
+cycle's days after capping them at that cycle's 90th percentile, then average —
+it works and is a wash: per-bin error 72.6 against 74.9, projected-total error
+196 against 189, December 1,118 against 1,234. Nothing to justify the extra
+machinery.
 
 The mean is nearly unbiased (-74) and much worse in error: being right on
 average about a skewed quantity means being far off in most months. And the
