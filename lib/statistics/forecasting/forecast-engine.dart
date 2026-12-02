@@ -310,9 +310,9 @@ class SpendingForecaster {
       dayIndex: dayIndex,
     );
 
-    final method = _methodFor(granularity);
     final windows = _windows(visibleRanges, cutoff);
-    final variableForecasts = _forecastAllModels(
+    var method = _methodFor(granularity);
+    var variableForecasts = _forecastAllModels(
       context,
       granularity,
       visibleRanges,
@@ -320,16 +320,26 @@ class SpendingForecaster {
       only: {method},
     );
 
-    var usable = variableForecasts.containsKey(method);
-    var effectiveMethod = method;
-    if (!usable && settings.forcedMethod != null) {
-      // The user forced a model that does not apply to this interval: fall back
-      // to the built-in choice rather than showing nothing.
-      effectiveMethod = _methodFor(granularity, ignoreForced: true);
-      usable = variableForecasts.containsKey(effectiveMethod);
+    // The user forced a model that does not apply to this interval: fall back
+    // to the built-in choice for the interval, and *recompute* for it. Only
+    // resolving the name here would leave the map holding the forced model.
+    if (!variableForecasts.containsKey(method) &&
+        settings.forcedMethod != null) {
+      method = _methodFor(granularity, ignoreForced: true);
+      variableForecasts = _forecastAllModels(
+        context,
+        granularity,
+        visibleRanges,
+        windows: windows,
+        only: {method},
+      );
     }
-    final selection =
-        _selectionFor(report, effectiveMethod, usable: usable);
+
+    final selection = _selectionFor(
+      report,
+      method,
+      usable: variableForecasts.containsKey(method),
+    );
 
     final selected = _compose(
       granularity: granularity,
@@ -704,10 +714,15 @@ class SpendingForecaster {
 
       // Only the model that will actually be used needs to be replayed: the
       // backtest exists to size the interval, not to rank the layers.
-      final model = _modelFor(granularity);
-      if (model == null) continue;
       final ctx = _variableContext(context, granularity, [origin]);
-      if (!_isApplicable(model, ctx)) continue;
+      var model = _modelFor(granularity);
+      // Mirror the fallback used when composing the bins, otherwise a forced
+      // model that does not apply here would leave the interval at zero.
+      if ((model == null || !_isApplicable(model, ctx)) &&
+          settings.forcedMethod != null) {
+        model = _modelFor(granularity, ignoreForced: true);
+      }
+      if (model == null || !_isApplicable(model, ctx)) continue;
       final values = model.forecastBins(ctx);
       final variableForecast = values.isEmpty ? 0.0 : values.first;
 
@@ -778,8 +793,9 @@ class SpendingForecaster {
   /// a daily bin is mostly zeros, where the median is the right point
   /// estimate. Racing the layers instead was measurably worse on the projected
   /// total in every view.
-  VariableForecastModel? _modelFor(ForecastGranularity granularity) {
-    final method = _methodFor(granularity);
+  VariableForecastModel? _modelFor(ForecastGranularity granularity,
+      {bool ignoreForced = false}) {
+    final method = _methodFor(granularity, ignoreForced: ignoreForced);
     for (final model in models) {
       if (model.method == method) return model;
     }

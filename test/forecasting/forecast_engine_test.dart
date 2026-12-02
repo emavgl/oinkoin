@@ -240,6 +240,38 @@ void main() {
     });
   });
 
+  group('forced model fallback', () {
+    test('a forced model that does not apply falls back and still forecasts',
+        () {
+      // EmaForecasting is not offered on daily bins. Forcing it must not leave
+      // the chart without an estimate (it used to: the forecasts were computed
+      // for the forced model only, then the fallback found nothing).
+      final records = syntheticRecords(
+        start: DateTime(2025, 1, 1),
+        end: DateTime(2026, 6, 19),
+      );
+      final result = SpendingForecaster(
+        settings: const ForecastSettings(
+            forcedMethod: ForecastMethod.emaForecasting),
+      ).forecast(
+        records: const [],
+        history: records,
+        granularity: ForecastGranularity.day,
+        from: DateTime(2026, 6, 15),
+        to: DateTime(2026, 6, 21),
+        now: DateTime(2026, 6, 18),
+      );
+
+      expect(result.hasForecast, isTrue);
+      expect(result.method, ForecastMethod.average);
+      final future = result.bins.where((b) => b.isFuture);
+      expect(future, isNotEmpty);
+      expect(future.every((b) => b.forecast > 0), isTrue);
+      // (The interval collapses only because this synthetic series is
+      // perfectly regular, so there is nothing to size it with.)
+    });
+  });
+
   group('forecast horizon', () {
     test('stops after maxForecastHorizonBins', () {
       final history = syntheticRecords(
