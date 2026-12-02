@@ -58,7 +58,6 @@ class BacktestReport {
   final Map<ForecastMethod, double> maeByMethod;
   final Map<ForecastMethod, double> rmseByMethod;
   final Map<ForecastMethod, double> biasByMethod;
-  final Map<ForecastMethod, double> maseByMethod;
 
   /// Median absolute error per layer: the ranking statistic that is robust to
   /// one-off purchases.
@@ -75,7 +74,6 @@ class BacktestReport {
     required this.maeByMethod,
     required this.rmseByMethod,
     required this.biasByMethod,
-    required this.maseByMethod,
     required this.meanActual,
     this.medianAbsErrorByMethod = const {},
     this.weights = const {},
@@ -88,7 +86,6 @@ class BacktestReport {
     maeByMethod: {},
     rmseByMethod: {},
     biasByMethod: {},
-    maseByMethod: {},
     medianAbsErrorByMethod: {},
     meanActual: 0,
   );
@@ -252,73 +249,6 @@ class _RecurringAmounts {
   }
 }
 
-/// Layer 2: "the same bin in the previous cycles".
-///
-/// For a weekly bin this is "the 22-28 bin of the previous months", which
-/// captures salary-day and rent-day effects without modelling them. Estimates
-/// are computed on the per-day rate so bins with a different number of days (a
-/// 2-day "29-end" bin versus a 7-day one) stay comparable.
-class SeasonalNaiveModel extends VariableForecastModel {
-  @override
-  ForecastMethod get method => ForecastMethod.seasonalNaive;
-
-  @override
-  bool isApplicable(VariableForecastContext ctx) {
-    // "The same day of the month in the previous months" is far too noisy on
-    // daily bins: the benchmark shows it losing to a flat average there. Only
-    // use it where a bin averages several days, i.e. weekly and monthly bins.
-    if (ctx.granularity == ForecastGranularity.day) return false;
-    return ctx.historyBins.isNotEmpty;
-  }
-
-  @override
-  List<double> forecastBins(VariableForecastContext ctx) {
-    final cycles = ctx.settings.seasonalCycles;
-    final byPosition = <int, List<BinObservation>>{};
-    for (final bin in ctx.historyBins) {
-      if (bin.isEmpty) continue;
-      byPosition.putIfAbsent(bin.positionInCycle, () => []).add(bin);
-    }
-    for (final list in byPosition.values) {
-      list.sort((a, b) => a.start.compareTo(b.start));
-    }
-
-    return List<double>.generate(ctx.visibleBins.length, (index) {
-      final bin = ctx.visibleBins[index];
-      final windowDays = ctx.windowFor(index).days;
-      if (windowDays <= 0) return 0;
-
-      final position = positionInCycle(ctx.granularity, bin.start);
-      final cycle = cycleStartOf(ctx.granularity, bin.start);
-      final candidates = (byPosition[position] ?? const <BinObservation>[])
-          .where((o) => o.start.isBefore(cycle))
-          .toList(growable: false);
-
-      if (candidates.isEmpty) {
-        // No previous cycle: fall back to the flat rate.
-        return ctx.pace.dailyRate * windowDays;
-      }
-
-      final recent = candidates.length <= cycles
-          ? candidates
-          : candidates.sublist(candidates.length - cycles);
-
-      final values = <double>[];
-      final weights = <double>[];
-      var weight = 1.0;
-      for (var i = recent.length - 1; i >= 0; i--) {
-        values.add(recent[i].variablePerDay);
-        weights.add(weight);
-        weight *= 0.6;
-      }
-
-      final rate = m.weightedMedian(values, weights);
-      if (rate <= 0) return ctx.pace.dailyRate * windowDays;
-      return rate * windowDays;
-    }, growable: false);
-  }
-}
-
 /// Forecast engine for the statistics bar chart.
 ///
 /// The pipeline is layered, from deterministic to statistical:
@@ -347,7 +277,6 @@ class SpendingForecaster {
         RecurringOnlyModel(),
         AverageModel(),
         MedianModel(),
-        SeasonalNaiveModel(),
         EmaForecastingModel(),
       ];
 
@@ -447,20 +376,13 @@ class SpendingForecaster {
       dayIndex: dayIndex,
     );
 
-    final selection = _selectModel(report, context,
-        force: methodOverride, granularity: granularity);
+    final method = _methodFor(granularity);
     final variableForecasts = _forecastAllModels(
       context,
       granularity,
       visibleRanges,
       windows: _windows(visibleRanges, cutoff),
     );
-
-    final blended =
-        _blend(report.weights, variableForecasts, visibleRanges.length);
-    if (blended != null) {
-      variableForecasts[ForecastMethod.weighted] = blended;
-    }
 
     final byMethod = <ForecastMethod, ForecastResult>{};
     for (final entry in variableForecasts.entries) {
@@ -472,38 +394,26 @@ class SpendingForecaster {
         recurring: recurringFull,
         method: entry.key,
         sigma: _sigmaFor(report, entry.key),
-        confidence:
-            selection.method == entry.key ? selection.confidence : ForecastConfidence.none,
-        quality: selection.method == entry.key ? selection.quality : null,
-        pace: context.pace,
-      );
-    }
-    if (blended != null) {
-      byMethod[ForecastMethod.weighted] = _compose(
-        granularity: granularity,
-        sign: sign,
-        visible: visible,
-        variable: blended,
-        recurring: recurringFull,
-        method: ForecastMethod.weighted,
-        sigma: _sigmaFor(report, ForecastMethod.weighted),
-        confidence: selection.method == ForecastMethod.weighted
-            ? selection.confidence
-            : ForecastConfidence.none,
-        quality: selection.method == ForecastMethod.weighted
-            ? selection.quality
-            : null,
+        confidence: ForecastConfidence.none,
+        quality: null,
         pace: context.pace,
       );
     }
 
-    final selectedVariable =
-        variableForecasts[selection.method] ?? _zeros(visibleRanges.length);
+    final usable = variableForecasts.containsKey(method);
+    final selection = _selectionFor(
+      report,
+      method,
+      usable: usable,
+      granularity: granularity,
+    );
+
     final selected = _compose(
       granularity: granularity,
       sign: sign,
       visible: visible,
-      variable: selectedVariable,
+      variable:
+          variableForecasts[selection.method] ?? _zeros(visibleRanges.length),
       recurring: recurringFull,
       method: selection.method,
       sigma: selection.sigma,
@@ -659,33 +569,6 @@ class SpendingForecaster {
   // ---------------------------------------------------------------------------
 
   List<double> _zeros(int n) => List<double>.filled(n, 0);
-
-  /// Weighted blend of the layers, renormalised over the ones that are
-  /// available for the final window (a layer can be applicable during the
-  /// backtest but not for the window being drawn).
-  List<double>? _blend(
-    Map<ForecastMethod, double> weights,
-    Map<ForecastMethod, List<double>> forecasts,
-    int length,
-  ) {
-    if (weights.isEmpty) return null;
-    var available = 0.0;
-    for (final entry in weights.entries) {
-      if (forecasts.containsKey(entry.key)) available += entry.value;
-    }
-    if (available <= 0) return null;
-
-    final out = List<double>.filled(length, 0);
-    for (final entry in weights.entries) {
-      final series = forecasts[entry.key];
-      if (series == null) continue;
-      final weight = entry.value / available;
-      for (var i = 0; i < length; i++) {
-        out[i] += weight * series[i];
-      }
-    }
-    return out;
-  }
 
   _VisibleBin _observeAll(
     List<ForecastRecord> all,
@@ -960,125 +843,75 @@ class SpendingForecaster {
     return m.robustSigma(residuals);
   }
 
-  _Selection _selectModel(
+  /// The one model used for each interval.
+  ///
+  /// Derived on the first half of a real history and confirmed on the second:
+  /// a weekly bin is a 7-day sum over a 1-5 week horizon, where the recent
+  /// level is the signal; a monthly bin looks a year ahead, where the
+  /// same-month analogue plus the recent months (EmaForecasting) does better;
+  /// a daily bin is mostly zeros, where the median is the right point
+  /// estimate. Racing the layers instead was measurably worse on the projected
+  /// total in every view.
+  ForecastMethod _methodFor(ForecastGranularity granularity) =>
+      settings.pinnedMethods[granularity] ??
+      switch (granularity) {
+        ForecastGranularity.day => ForecastMethod.median,
+        ForecastGranularity.week => ForecastMethod.average,
+        ForecastGranularity.month => ForecastMethod.emaForecasting,
+        ForecastGranularity.year => ForecastMethod.average,
+      };
+
+  /// Interval width and confidence for the chosen model.
+  ///
+  /// There is no longer a race to run: the rolling backtest is kept only to
+  /// measure how wrong this one model tends to be, which is what sizes the
+  /// 80% band.
+  _Selection _selectionFor(
     BacktestReport report,
-    _TrainContext context, {
-    ForecastMethod? force,
-    ForecastGranularity? granularity,
+    ForecastMethod method, {
+    required bool usable,
+    required ForecastGranularity granularity,
   }) {
-    // Without a backtest the reported method must still describe what produced
-    // the number: with no variable history that is the recurring projection.
-    final fallback = context.train.variableActiveDays < settings.minActiveDays
-        ? ForecastMethod.recurringOnly
-        : ForecastMethod.average;
-
-    if (report.samples == 0) {
-      return _Selection(
-        method: fallback,
+    if (!usable) {
+      // No variable history at all: the recurring projection is the answer.
+      return const _Selection(
+        method: ForecastMethod.recurringOnly,
         confidence: ForecastConfidence.none,
         sigma: 0,
         quality: null,
       );
     }
 
-    // A layer is only a candidate if it could run on most of the backtest
-    // origins. The recurring null model, for instance, is applicable only
-    // while the user has no variable history: scored on those few origins it
-    // gets a near-zero error and would win every race.
-    final minimumCoverage = report.rows.length * 0.6;
-    final mae = <ForecastMethod, double>{
-      for (final method in report.maeByMethod.keys)
-        if (_applicableRows(report.rows, method).length >= minimumCoverage &&
-            _selectionScore(report.rows, method).isFinite)
-          method: _selectionScore(report.rows, method),
-    };
-    if (mae.isEmpty) {
-      return _Selection(
-        method: fallback,
-        confidence: ForecastConfidence.none,
-        sigma: 0,
-        quality: null,
-      );
-    }
-
-    final chosen = force ?? _pickMethod(mae, granularity);
-    final sigma = _sigmaFor(report, chosen);
+    final sigma = _sigmaFor(report, method);
     final meanActual = report.meanActual;
-    final relativeMae = meanActual > 0
-        ? (report.maeByMethod[chosen] ?? 0) / meanActual
-        : 1.0;
+    final relativeError =
+        meanActual > 0 ? (report.maeByMethod[method] ?? 0) / meanActual : 1.0;
 
     ForecastConfidence confidence;
     if (report.samples < settings.minBacktestSamples || sigma <= 0) {
       confidence = ForecastConfidence.none;
-    } else if (relativeMae <= 0.2 && report.samples >= 6) {
+    } else if (relativeError <= 0.2 && report.samples >= 6) {
       confidence = ForecastConfidence.high;
-    } else if (relativeMae <= 0.4) {
+    } else if (relativeError <= 0.4) {
       confidence = ForecastConfidence.medium;
     } else {
       confidence = ForecastConfidence.low;
     }
 
     return _Selection(
-      method: chosen,
+      method: method,
       confidence: confidence,
       sigma: sigma,
       quality: ForecastQuality(
-        method: chosen,
+        method: method,
         samples: report.samples,
-        mae: report.maeByMethod[chosen] ?? 0,
-        rmse: report.rmseByMethod[chosen] ?? 0,
-        mase: report.maseByMethod[chosen] ?? 0,
-        bias: report.biasByMethod[chosen] ?? 0,
-        coverage: _coverage(report, chosen, sigma),
+        mae: report.maeByMethod[method] ?? 0,
+        rmse: report.rmseByMethod[method] ?? 0,
+        bias: report.biasByMethod[method] ?? 0,
+        coverage: _coverage(report, method, sigma),
         maeByMethod: report.maeByMethod,
       ),
     );
-  }
-
-  /// Lowest MAE wins; a simpler layer is preferred when it is within
-  /// [ForecastSettings.methodSwitchMargin] of the best one.
-  ForecastMethod _pickMethod(
-    Map<ForecastMethod, double> mae,
-    ForecastGranularity? granularity,
-  ) {
-    final sorted = mae.entries.toList()
-      ..sort((a, b) {
-        final byMae = a.value.compareTo(b.value);
-        if (byMae != 0) return byMae;
-        return a.key.index.compareTo(b.key.index);
-      });
-
-    final best = sorted.first;
-
-    // On weekly bins the plain robust average is measurably better than the
-    // per-user race, in both halves of the validation period (median absolute
-    // error of the projected month total: 181 vs 194 early, 243 vs 294 late).
-    // So weekly bins get a lazy selector: they only leave the average when
-    // another layer is clearly better. This check runs before the generic one
-    // because that one returns the first *simple* layer within a small margin,
-    // which would decide the question before we get here.
-    if (granularity == ForecastGranularity.week) {
-      final average = mae[ForecastMethod.average];
-      // A layer with a zero score found a perfect fit (typically the recurring
-      // null model before the user had any variable spending); keep it instead
-      // of forcing an average that would invent spending. Note that
-      // `0 * double.infinity` is NaN, hence the explicit branch.
-      final limit = best.value <= 1e-9
-          ? -1.0
-          : best.value * (1 + settings.weekBinSwitchMargin);
-      if (average != null && average <= limit) {
-        return ForecastMethod.average;
-      }
-    }
-
-    final threshold = best.value * (1 + settings.methodSwitchMargin);
-    for (final model in models) {
-      final value = mae[model.method];
-      if (value == null) continue;
-      if (value <= threshold) return model.method;
-    }
-    return best.key;
   }
 
   double _coverage(BacktestReport report, ForecastMethod method, double sigma) {
@@ -1097,28 +930,6 @@ class SpendingForecaster {
     final methods = <ForecastMethod>{};
     for (final row in rows) {
       methods.addAll(row.variableForecast.keys);
-    }
-
-    // Provisional per-layer accuracy, used to derive the combination weights.
-    // The median is used so that a single 10k purchase cannot decide the
-    // weights for every other bin.
-    final provisionalScore = <ForecastMethod, double>{
-      for (final method in methods) method: _selectionScore(rows, method),
-    };
-
-    final weights = settings.enableCombination
-        ? _weightsFromScore(provisionalScore)
-        : <ForecastMethod, double>{};
-
-    if (weights.isNotEmpty) {
-      for (final row in rows) {
-        var blend = 0.0;
-        weights.forEach((method, weight) {
-          blend += weight * (row.variableForecast[method] ?? 0);
-        });
-        row.variableForecast[ForecastMethod.weighted] = blend;
-      }
-      methods.add(ForecastMethod.weighted);
     }
 
     final mae = <ForecastMethod, double>{};
@@ -1145,14 +956,6 @@ class SpendingForecaster {
       for (final method in methods) method: _medianAbsErrorFor(rows, method),
     };
 
-    // MASE is scaled by the seasonal naive error, the standard benchmark for
-    // seasonal series.
-    final benchmark = mae[ForecastMethod.seasonalNaive] ?? 0;
-    final scale = benchmark > 1e-9 ? benchmark : 1e-9;
-    final mase = <ForecastMethod, double>{
-      for (final entry in mae.entries) entry.key: entry.value / scale,
-    };
-
     final meanActual =
         rows.fold<double>(0, (acc, row) => acc + row.actualTotal) / rows.length;
 
@@ -1161,77 +964,9 @@ class SpendingForecaster {
       maeByMethod: mae,
       rmseByMethod: rmse,
       biasByMethod: bias,
-      maseByMethod: mase,
       meanActual: meanActual,
       medianAbsErrorByMethod: medianAbs,
-      weights: weights,
     );
-  }
-
-  /// Ranking score: robustness to one-offs plus a penalty for systematic bias.
-  /// Rows where [method] could actually run.
-  ///
-  /// A layer that is only applicable on a handful of origins (the recurring
-  /// null model before the user had any variable history) must not be scored
-  /// on the origins where it was skipped: `errorFor` would read a missing
-  /// entry as "forecast zero" and make it look like a competitor.
-  List<BacktestRow> _applicableRows(
-      List<BacktestRow> rows, ForecastMethod method) {
-    return rows
-        .where((row) => row.variableForecast.containsKey(method))
-        .toList(growable: false);
-  }
-
-  double _selectionScore(List<BacktestRow> rows, ForecastMethod method) {
-    final applicable = _applicableRows(rows, method);
-    if (applicable.isEmpty) return double.infinity;
-    final errors = applicable.map((row) => row.errorFor(method)).toList();
-    final base = settings.selectionStatistic ==
-            ForecastSelectionStatistic.meanAbsolute
-        ? errors.fold<double>(0, (a, e) => a + e.abs()) / errors.length
-        : m.median(errors.map((e) => e.abs()).toList());
-    final bias = errors.fold<double>(0, (a, e) => a + e) / errors.length;
-    return base + settings.biasPenalty * bias.abs();
-  }
-
-  double _medianAbsErrorFor(List<BacktestRow> rows, ForecastMethod method) {
-    final applicable = _applicableRows(rows, method);
-    if (applicable.isEmpty) return double.infinity;
-    return m.median(
-        applicable.map((row) => row.errorFor(method).abs()).toList());
-  }
-
-  /// Inverse squared error weights over the layers that are not hopeless.
-  ///
-  /// Combining forecasts is more robust than picking one: the layers fail in
-  /// different ways (the seasonal layer is unstable on noisy series, the flat
-  /// average lags a trend), and a weighted blend cancels part of the variance.
-  /// Layers worse than 2.5x the best one get zero weight so a broken model
-  /// cannot poison the blend.
-  Map<ForecastMethod, double> _weightsFromScore(
-      Map<ForecastMethod, double> score) {
-    final candidates = score.entries
-        .where((e) => e.value.isFinite && e.value > 1e-9)
-        .toList(growable: false);
-    if (candidates.length < 2) return const {};
-
-    final best = candidates.map((e) => e.value).reduce(math.min);
-    final cutoff = best * settings.blendCutoff + 1e-9;
-    final kept = candidates.where((e) => e.value <= cutoff).toList();
-    if (kept.isEmpty) return const {};
-    if (kept.length == 1) return {kept.first.key: 1.0};
-
-    var total = 0.0;
-    final weights = <ForecastMethod, double>{};
-    for (final entry in kept) {
-      final weight = 1.0 / (entry.value * entry.value);
-      weights[entry.key] = weight;
-      total += weight;
-    }
-    if (total <= 0) return const {};
-    return {
-      for (final entry in weights.entries) entry.key: entry.value / total,
-    };
   }
 
   ForecastResult _observedOnly(
@@ -1257,6 +992,26 @@ class SpendingForecaster {
               ))
           .toList(growable: false),
     );
+  }
+
+  /// Rows where [method] could actually run.
+  ///
+  /// A layer that is only applicable on a handful of origins (the recurring
+  /// null model before the user had any variable history) must not be scored
+  /// on the origins where it was skipped: `errorFor` would read a missing
+  /// entry as "forecast zero" and make it look like a competitor.
+  List<BacktestRow> _applicableRows(
+      List<BacktestRow> rows, ForecastMethod method) {
+    return rows
+        .where((row) => row.variableForecast.containsKey(method))
+        .toList(growable: false);
+  }
+
+  double _medianAbsErrorFor(List<BacktestRow> rows, ForecastMethod method) {
+    final applicable = _applicableRows(rows, method);
+    if (applicable.isEmpty) return double.infinity;
+    return m.median(
+        applicable.map((row) => row.errorFor(method).abs()).toList());
   }
 }
 

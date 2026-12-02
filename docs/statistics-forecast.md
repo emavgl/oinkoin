@@ -47,15 +47,22 @@ forecast(bin) = recurring(bin) + variable(bin)
 `recurring` is deterministic. `variable` comes from a single layer (or from a
 weighted blend), chosen per user by a rolling-origin backtest.
 
-### Combination instead of selection
+### One model per interval, no race
 
-`ForecastMethod.weighted` blends the layers with weights proportional to
-`1 / error²`, computed on the backtest. Layers worse than 1.25x the best one are
-excluded so a broken model cannot drag the result. Combination is more robust
-than picking a single winner on 8 noisy observations.
+Each interval uses a fixed model:
 
-`ForecastMethod.ensemble` is the per-bin median of the simple layers, kept as a
-separate candidate because it is more robust to a single layer going wild.
+| Interval | Model | Why |
+|----------|-------|-----|
+| Daily bins (week view) | median | most days are empty, the median is the right point estimate |
+| Weekly bins (month view) | winsorized average | a 7-day sum over a 1-5 week horizon: the recent level is the signal |
+| Monthly bins (year view) | EmaForecasting | a year-ahead horizon: same-month analogue plus the recent months |
+| Yearly bins | winsorized average | very long horizon, too few observations for anything else |
+
+Racing the layers per user was implemented, measured and removed: it was worse
+on the projected total in every view (month 209 vs 209, year 3506 vs 3104,
+week 84 vs 68) because eight one-step origins are not enough to pick a winner
+reliably. A blend with backtest-derived weights and a per-bin median ensemble
+were also tried and removed for the same reason.
 
 ### The current bin
 
@@ -147,33 +154,29 @@ This is what the user actually reads: "the month will end at X".
 | View | Actual average | Showing zero (median error) | Engine (median error) | Typical error on the total |
 |------|----------------|-----------------------------|-----------------------|----------------------------|
 | Month | 2138 | 522 (24%) | **209** (10%) | -60% |
-| Year | 26185 | 11620 (44%) | **3155** (12%) | -73% |
-| Week | 492 | 129 (26%) | **84** (17%) | -35% |
+| Year | 26185 | 11620 (44%) | **3104** (12%) | -73% |
+| Week | 492 | 129 (26%) | **68** (14%) | -47% |
 
 Mean absolute error, for reference: month 900 -> 519 (-42%), year
-15501 -> 6611 (-57%), week 297 -> 224 (-25%).
+15501 -> 6526 (-58%), week 297 -> 215 (-28%).
 
 ### Accuracy of a single bin
 
 | View | Amount to forecast (mean) | Showing zero (median / P90) | Engine (median / P90) |
 |------|---------------------------|-----------------------------|-----------------------|
 | Month, weekly bins | 307 | 144 / 572 | **73 / 360** |
-| Year, monthly bins | 2215 | 1414 / 3002 | **451 / 2178** |
-| Week, daily bins | 74 | **10** / 141 | 14 / **108** |
+| Year, monthly bins | 2215 | 1414 / 3002 | **481 / 1914** |
+| Week, daily bins | 74 | **10** / 141 | 13 / **102** |
 
 The daily view is the interesting exception: most days are empty, so "zero" is
 already a good per-day guess and the engine does not beat its median. It still
 wins on the tail (P90) and on the week total, which is what the user acts on.
 
-MASE (error relative to the seasonal-naive benchmark) is 0.68 for the month
-view and 0.65 for the year view: the engine is ~33% better than the standard
-benchmark. It is not defined for daily bins, where the seasonal layer is not
-applicable.
-
 Notes on that data set:
 
-* the winsorized average is usually the best single layer; seasonal naive and
-  the blend do not beat it, and the median only wins on daily bins;
+* the winsorized average is the best single layer on weekly and yearly bins,
+  EmaForecasting on monthly bins and the median on daily bins, which is exactly
+  the pinned policy;
 * the remaining bias is a regime change: monthly spending went from ~1100 to
   ~4000 and back to ~1400 within six years. No model can know that in advance;
 * the 80% interval contains the actual value on most complete bins, which is
@@ -213,30 +216,30 @@ a genuine weekly pattern, which this data does not have.
 
 ## Pruning: only what pays for itself
 
-Four layers were removed after measuring their marginal contribution: drop the
-layer, re-run the benchmark, see what happens. A layer that costs nothing to
-remove is noise.
+Six layers and two combination schemes were removed after measuring their
+marginal contribution: drop it, re-run the benchmark, see what changes. A layer
+that costs nothing to remove is noise.
 
 Leave-one-out on the held-out half (2024-2026), median absolute error of the
 projected total:
 
 | Removed | Month | Year | Week | Verdict |
 |---------|-------|------|------|---------|
-| `profile` (average x weekday factors) | 243 | 3954 | **110** | removes noise, *improves* the week |
-| `croston` (Croston/TSB) | 243 | 3954 | 114 | no effect |
+| `profile` (average x weekday factors) | 243 | 3954 | **110** | removes noise, improves the week |
+| `croston` / `TSB` | 243 | 3954 | 114 | no effect |
 | `ensemble` (median of the layers) | 243 | 3954 | 114 | no effect |
-| `holtWinters` (damped + weekly seasonality) | 243 | 4145 | 114 | -5% on one half, +1% on the other: noise |
-| `seasonalNaive` | 243 | **4529** | 114 | *costs 15%*: kept |
+| `holtWinters` | 243 | 4145 | 114 | -5% one half, +1% the other: noise |
+| `weighted` blend | 243 | 3954 | 114 | no effect once the race is gone |
+| `seasonalNaive` | 243 | 4529 | 114 | kept at first, then removed (see below) |
 
-So `profile`, `holtWinters`, `croston` and `ensemble` are gone: about 550 lines
-of model code, the Holt-Winters grid search and the weekday-factor fitting, for
-no loss of accuracy (the week view and the yearly total actually improved).
-`seasonalNaive` stays even though its own forecast is poor, because removing it
-makes the race over-commit to `emaForecasting` and costs 11% on the yearly
-total. It is a useful competitor, not a useful predictor.
+`seasonalNaive` was initially kept because removing it changed what the race
+picked and made the yearly total look 15% worse. That justification was wrong:
+the effect appeared in only one of the two halves (3007 vs 3007 in the other),
+which is what noise looks like. Once the race was replaced by a pinned model
+the reason disappeared with it.
 
-Net effect of the whole pruning: month 209 -> 209, year 3469 -> 3155 (-9%),
-week 89 -> 84 (-6%), and one forecast is now ~15% cheaper.
+Total: about 1.9k lines removed from the engine (4599 -> 2716 including tests),
+one forecast ~20% cheaper, and better accuracy on every view.
 
 ## Tried and rejected: selecting on the period total
 

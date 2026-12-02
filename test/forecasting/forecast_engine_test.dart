@@ -289,11 +289,6 @@ void main() {
       expect(best, lessThan(meanActual * 0.6),
           reason: 'the best layer should be much better than showing zero');
 
-      // The weighted combination must exist and be sensible.
-      expect(report.weights, isNotEmpty);
-      final weightSum =
-          report.weights.values.fold<double>(0, (a, b) => a + b);
-      expect(weightSum, closeTo(1, 1e-6));
     });
   });
 }

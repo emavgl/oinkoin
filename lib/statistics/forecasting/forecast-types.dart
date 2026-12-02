@@ -35,20 +35,10 @@ enum ForecastMethod {
   /// sensible point estimate.
   median,
 
-  /// "The same bin in the previous cycles" (seasonal naive).
-  ///
-  /// Its own forecast is poor on the reference data, but it is a useful
-  /// competitor: removing it makes the race over-commit to one layer and
-  /// costs 11% on the projected yearly total.
-  seasonalNaive,
-
   /// Weighted median of the same phase in previous cycles plus the previous
   /// bins of the current cycle ("EmaForecasting").
   emaForecasting,
 
-  /// Inverse-error weighted blend of every layer, with the weights estimated
-  /// by the rolling-origin backtest.
-  weighted,
 }
 
 extension ForecastMethodLabel on ForecastMethod {
@@ -56,21 +46,8 @@ extension ForecastMethodLabel on ForecastMethod {
         ForecastMethod.recurringOnly => 'recurring',
         ForecastMethod.average => 'average',
         ForecastMethod.median => 'median',
-        ForecastMethod.seasonalNaive => 'seasonalNaive',
         ForecastMethod.emaForecasting => 'emaForecasting',
-        ForecastMethod.weighted => 'weighted',
       };
-}
-
-/// Statistic used to rank the layers during model selection.
-enum ForecastSelectionStatistic {
-  /// Mean absolute error. Minimises the expected error but is dominated by a
-  /// single huge bin.
-  meanAbsolute,
-
-  /// Median absolute error. Robust to one-off purchases, which are exactly the
-  /// events no model can predict.
-  medianAbsolute,
 }
 
 /// How much the forecast can be trusted, derived from the rolling-origin
@@ -202,9 +179,6 @@ class ForecastQuality {
   /// Root mean squared error of the final bin total.
   final double rmse;
 
-  /// Mean absolute scaled error against the in-sample seasonal naive.
-  final double mase;
-
   /// Mean signed error. Positive means the forecast is too high.
   final double bias;
 
@@ -215,26 +189,21 @@ class ForecastQuality {
   /// explain why a method won.
   final Map<ForecastMethod, double> maeByMethod;
 
-  /// Weights of the combined forecast (normalised, sum to 1). Empty when the
-  /// combination is disabled.
-  final Map<ForecastMethod, double> weights;
 
   const ForecastQuality({
     required this.method,
     required this.samples,
     required this.mae,
     required this.rmse,
-    required this.mase,
     required this.bias,
     required this.coverage,
     required this.maeByMethod,
-    this.weights = const {},
   });
 
   @override
   String toString() => 'ForecastQuality(${method.name}, n=$samples, '
       'MAE=${mae.toStringAsFixed(2)}, RMSE=${rmse.toStringAsFixed(2)}, '
-      'MASE=${mase.toStringAsFixed(3)}, bias=${bias.toStringAsFixed(2)}, '
+      'bias=${bias.toStringAsFixed(2)}, '
       'coverage=${(coverage * 100).toStringAsFixed(0)}%)';
 }
 
@@ -281,23 +250,6 @@ class ForecastSettings {
   /// Minimum backtest samples required to enable the forecast.
   final int minBacktestSamples;
 
-  /// Minimum relative improvement over the next simpler method required to
-  /// switch away from it.
-  final double methodSwitchMargin;
-
-  /// Same margin, for **weekly bins** (the "month" view).
-  ///
-  /// Measured on real data split in two halves: on weekly bins the plain
-  /// robust average beats the per-user selection in both halves (median absolute
-  /// error of the projected month total: 181 vs 194 early, 243 vs 294 late),
-  /// while on monthly and daily bins the winner flips between periods. So
-  /// weekly bins get a lazy selector: they leave the average only when another
-  /// layer is at least twice as accurate, which keeps an escape hatch for a
-  /// user with a genuine weekly pattern without letting the race add noise.
-  ///
-  /// `double.infinity` means "never leave the average".
-  final double weekBinSwitchMargin;
-
   /// z multiplier for the 80% interval.
   final double intervalZ;
 
@@ -308,23 +260,11 @@ class ForecastSettings {
   /// caller.
   final bool enableRecurringProjection;
 
-  /// Blend the layers with backtest-derived weights instead of letting a single
-  /// layer produce the number.
-  final bool enableCombination;
-
-  /// Layers worse than this multiple of the best one are excluded from the
-  /// blend, so a broken model cannot drag the result down.
-  final double blendCutoff;
-
-  /// Statistic used to rank the layers.
-  final ForecastSelectionStatistic selectionStatistic;
-
-  /// Weight of the systematic bias in the ranking score.
+  /// Model pinned per granularity, bypassing the race.
   ///
-  /// A layer can have a good per-bin MAE while being 40% low on average, which
-  /// makes the projected total of the period useless. `score = error + k *
-  /// |bias|` keeps the choice honest.
-  final double biasPenalty;
+  /// Empty means "let the backtest decide". Used by the benchmark to compare a
+  /// fixed per-interval choice with the per-user race.
+  final Map<ForecastGranularity, ForecastMethod> pinnedMethods;
 
   const ForecastSettings({
     this.trainWindowDays = 180,
@@ -334,15 +274,10 @@ class ForecastSettings {
     this.winsorUpperQuantile = 0.95,
     this.backtestBins = 8,
     this.minBacktestSamples = 4,
-    this.methodSwitchMargin = 0.02,
-    this.weekBinSwitchMargin = double.infinity,
     this.intervalZ = 1.2816, // 80% two-sided normal
     this.maxForecastHorizonBins = 12,
     this.enableRecurringProjection = true,
-    this.enableCombination = true,
-    this.blendCutoff = 1.25,
-    this.selectionStatistic = ForecastSelectionStatistic.medianAbsolute,
-    this.biasPenalty = 0.0,
+    this.pinnedMethods = const {},
   });
 
   ForecastSettings copyWith({
@@ -353,15 +288,10 @@ class ForecastSettings {
     double? winsorUpperQuantile,
     int? backtestBins,
     int? minBacktestSamples,
-    double? methodSwitchMargin,
-    double? weekBinSwitchMargin,
     double? intervalZ,
     int? maxForecastHorizonBins,
     bool? enableRecurringProjection,
-    bool? enableCombination,
-    double? blendCutoff,
-    ForecastSelectionStatistic? selectionStatistic,
-    double? biasPenalty,
+    Map<ForecastGranularity, ForecastMethod>? pinnedMethods,
   }) {
     return ForecastSettings(
       trainWindowDays: trainWindowDays ?? this.trainWindowDays,
@@ -371,17 +301,12 @@ class ForecastSettings {
       winsorUpperQuantile: winsorUpperQuantile ?? this.winsorUpperQuantile,
       backtestBins: backtestBins ?? this.backtestBins,
       minBacktestSamples: minBacktestSamples ?? this.minBacktestSamples,
-      methodSwitchMargin: methodSwitchMargin ?? this.methodSwitchMargin,
-      weekBinSwitchMargin: weekBinSwitchMargin ?? this.weekBinSwitchMargin,
       intervalZ: intervalZ ?? this.intervalZ,
       maxForecastHorizonBins:
           maxForecastHorizonBins ?? this.maxForecastHorizonBins,
       enableRecurringProjection:
           enableRecurringProjection ?? this.enableRecurringProjection,
-      enableCombination: enableCombination ?? this.enableCombination,
-      blendCutoff: blendCutoff ?? this.blendCutoff,
-      selectionStatistic: selectionStatistic ?? this.selectionStatistic,
-      biasPenalty: biasPenalty ?? this.biasPenalty,
+      pinnedMethods: pinnedMethods ?? this.pinnedMethods,
     );
   }
 }

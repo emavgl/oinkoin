@@ -31,9 +31,7 @@ const _methods = <ForecastMethod>[
   ForecastMethod.recurringOnly,
   ForecastMethod.average,
   ForecastMethod.median,
-  ForecastMethod.seasonalNaive,
   ForecastMethod.emaForecasting,
-  ForecastMethod.weighted,
 ];
 
 String _viewLabel(String view) => switch (view) {
@@ -145,8 +143,12 @@ void main(List<String> args) {
   final winsor = _doubleArg(args, '--winsor');
   final backtest = _intArg(args, '--backtest');
   final halfLife = _doubleArg(args, '--half-life');
-  final methodMargin = _doubleArg(args, '--method-margin');
-  final weekMargin = _doubleArg(args, '--week-margin');
+  final pinSpec = args
+      .where((a) => a.startsWith('--pin='))
+      .map((a) => a.substring('--pin='.length))
+      .expand((v) => v.split(','))
+      .where((v) => v.trim().isNotEmpty)
+      .toList();
   final fromYear = _intArg(args, '--from-year');
   final modelList = args
       .where((a) => a.startsWith('--models='))
@@ -156,7 +158,6 @@ void main(List<String> args) {
       .where((v) => v.isNotEmpty)
       .toSet();
   final toYear = _intArg(args, '--to-year');
-  final biasPenalty = _doubleArg(args, '--bias-penalty');
 
   tzdata.initializeTimeZones();
 
@@ -174,20 +175,32 @@ void main(List<String> args) {
     winsorUpperQuantile: winsor ?? 0.95,
     backtestBins: backtest ?? 8,
     rateHalfLifeDays: halfLife ?? 45,
-    biasPenalty: biasPenalty ?? 0.0,
-    methodSwitchMargin: methodMargin ?? 0.02,
   );
   // Only override the shipped default when the flag is given, so the benchmark
   // cannot silently drift from the app.
-  if (weekMargin != null) {
-    settings = settings.copyWith(weekBinSwitchMargin: weekMargin);
+  if (pinSpec.isNotEmpty) {
+    const granularities = {
+      'day': ForecastGranularity.day,
+      'week': ForecastGranularity.week,
+      'month': ForecastGranularity.month,
+      'year': ForecastGranularity.year,
+    };
+    final pinned = <ForecastGranularity, ForecastMethod>{};
+    for (final spec in pinSpec) {
+      final parts = spec.split(':');
+      if (parts.length != 2) continue;
+      final granularity = granularities[parts[0].trim()];
+      final method = ForecastMethod.values
+          .where((m) => m.name == parts[1].trim())
+          .firstOrNull;
+      if (granularity != null && method != null) pinned[granularity] = method;
+    }
+    settings = settings.copyWith(pinnedMethods: pinned);
   }
 
   stdout.writeln('Settings: winsor=${settings.winsorUpperQuantile}, '
       'backtestBins=${settings.backtestBins}, '
       'halfLife=${settings.rateHalfLifeDays}, '
-      'margin=${settings.methodSwitchMargin}, '
-      'biasPenalty=${settings.biasPenalty}, '
       'trainWindow=${settings.trainWindowDays}d');
 
   final origins = <_Origin>[
@@ -314,7 +327,6 @@ List<VariableForecastModel> _modelsByName(Set<String> names) {
     'recurring': RecurringOnlyModel.new,
     'average': AverageModel.new,
     'median': MedianModel.new,
-    'seasonalNaive': SeasonalNaiveModel.new,
     'emaForecasting': EmaForecastingModel.new,
   };
   final out = <VariableForecastModel>[];
@@ -615,30 +627,26 @@ void _printResults(String scenario, _Results results) {
 
     final oracle = binRows['oracle'];
     final scale = oracle != null && oracle.n > 0 ? oracle.meanActual : 1.0;
-    final benchmark = binRows['seasonalNaive'];
-    final benchmarkMae = benchmark?.mae ?? 0;
 
     stdout.writeln('\n${_viewLabel(view)}   '
         '(mean amount to forecast: ${scale.toStringAsFixed(0)})');
     stdout.writeln(
         '${'candidate'.padRight(18)} ${'n'.padLeft(6)} ${'MedAE'.padLeft(9)} '
         '${'P90AE'.padLeft(9)} ${'MAE'.padLeft(9)} ${'bias'.padLeft(9)} '
-        '${'relMAE'.padLeft(8)} ${'MASE'.padLeft(7)}');
+        '${'relMAE'.padLeft(8)}');
 
     for (final key in binRows.keys) {
       if (key == 'oracle') continue;
       final a = binRows[key]!;
       if (a.n == 0) continue;
       final rel = scale > 0 ? a.mae / scale : 0;
-      final mase = benchmarkMae > 1e-9 ? a.mae / benchmarkMae : double.nan;
       stdout.writeln(
           '${key.padRight(18)} ${a.n.toString().padLeft(6)} '
           '${a.medianAbsError.toStringAsFixed(1).padLeft(9)} '
           '${a.p90AbsError.toStringAsFixed(1).padLeft(9)} '
           '${a.mae.toStringAsFixed(1).padLeft(9)} '
           '${a.bias.toStringAsFixed(1).padLeft(9)} '
-          '${(rel * 100).toStringAsFixed(1).padLeft(7)}% '
-          '${mase.isNaN ? '  n/a' : mase.toStringAsFixed(2).padLeft(7)}');
+          '${(rel * 100).toStringAsFixed(1).padLeft(7)}%');
     }
 
     final totals = results.totals[view];
