@@ -359,7 +359,29 @@ Yearly view (monthly bins):
 | Theil-Sen slope | 522.3 | 2,711 |
 | blend with the flat pace (0.6/0.4) | 424.0 | 3,462 |
 
-Four lessons, each of which cost a wrong decision somewhere:
+It is worth knowing *why* the mean family loses, because the intuition is
+reasonable: an expense is not a value that repeats, so why estimate it with a
+median? Because the distribution is heavy-tailed. On the reference history two
+months sit above 20,000 EUR against a typical 1,280, and every mean-family
+estimator is pulled by them:
+
+| per-position estimator | per-bin MedAE | total MedAE | total bias |
+|---|---|---|---|
+| median (**ships**) | **74.9** | **189** | -406 |
+| 20% trimmed mean | 78.4 | 205 | -368 |
+| winsorized mean (10%) | 79.4 | 215 | -345 |
+| mean | 93.7 | 336 | -74 |
+
+The mean is nearly unbiased (-74) and much worse in error: being right on
+average about a skewed quantity means being far off in most months. And the
+bias of the median is not an underestimate of spending — the sum of the
+per-position medians reproduces the **median month** almost exactly (1,311
+against 1,283 on the reference history). It is simply below the *mean* month
+(1,532), which is inflated by the two outlier months. A calibration that scales
+the median shape up to the trimmed mean of the cycle totals was measured too:
+it halves the bias (-406 -> -264) and costs 26% of the error (189 -> 238).
+
+Four more lessons, each of which cost a wrong decision somewhere:
 
 1. **Huber sits on top of the median.** Discarding the magnitude costs nothing
    here: the two estimators agree to within 0.4%. The median is not leaving
