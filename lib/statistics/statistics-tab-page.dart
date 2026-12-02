@@ -29,6 +29,13 @@ class StatisticsTabPage extends StatefulWidget {
   final bool hideWalletsSelection;
   final Function? onListBackCallback;
 
+  /// Called after an edit page opened from the records list closes, so the
+  /// owner of [records] can reload it from the database.
+  final Future<void> Function()? onRecordsRefresh;
+
+  /// Rebuilds this tab's records from the same source (used by drill-downs).
+  final RecordsLoader? recordsLoader;
+
   final Map<int, String?> walletCurrencyMap;
   final Map<int, Wallet> walletMap;
 
@@ -42,6 +49,8 @@ class StatisticsTabPage extends StatefulWidget {
       this.hideCategorySelection = false,
       this.hideWalletsSelection = false,
       this.onListBackCallback,
+      this.onRecordsRefresh,
+      this.recordsLoader,
       this.walletCurrencyMap = const {},
       this.walletMap = const {}})
       : super();
@@ -261,6 +270,7 @@ class StatisticsTabPageState extends State<StatisticsTabPage> {
           hideWalletsSelection: widget.hideWalletsSelection,
           walletCurrencyMap: widget.walletCurrencyMap,
           walletMap: widget.walletMap,
+          recordsLoader: widget.recordsLoader,
           onGroupByTypeChanged: (newType) {
             setState(() {
               groupByType = newType;
@@ -312,7 +322,8 @@ class StatisticsTabPageState extends State<StatisticsTabPage> {
         slivers.add(RecordsDayList(
           recordsForList,
           isSliver: true,
-          onListBackCallback: widget.onListBackCallback,
+          onListBackCallback:
+              widget.onRecordsRefresh ?? widget.onListBackCallback,
           walletCurrencyMap: widget.walletCurrencyMap,
         ));
         slivers.add(const SliverToBoxAdapter(child: SizedBox(height: 75)));

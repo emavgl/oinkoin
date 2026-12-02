@@ -1,4 +1,13 @@
 import 'package:intl/intl.dart';
+import 'package:piggybank/models/record.dart';
+
+/// Loads the fresh set of records a statistics view should display.
+///
+/// Statistics pages work on a snapshot of the records passed by the caller.
+/// When a record is edited or deleted from one of their record lists, the
+/// snapshot must be rebuilt from the same source (e.g. the homepage filters)
+/// so the list, charts and summary stay in sync with the database.
+typedef RecordsLoader = Future<List<Record?>> Function();
 
 class DateTimeSeriesRecord {
   DateTime? time;

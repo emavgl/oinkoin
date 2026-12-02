@@ -28,6 +28,10 @@ abstract class SummaryRow extends StatelessWidget {
   final bool showProgressBar;
   final String? currency;
 
+  /// Rebuilds [records] from their original source. When set, the drill-down
+  /// pages opened from this row can refresh after an edit/delete.
+  final RecordsLoader? recordsLoader;
+
   final double originalValue;
   final String? originalCurrency;
 
@@ -53,6 +57,7 @@ abstract class SummaryRow extends StatelessWidget {
     this.showPercentage = true,
     this.showProgressBar = true,
     this.currency,
+    this.recordsLoader,
     this.originalValue = 0.0,
     this.originalCurrency,
     this.signedValue,
@@ -169,6 +174,32 @@ abstract class SummaryRow extends StatelessWidget {
   /// Builds the leading widget (icon). Must be implemented by subclasses.
   Widget buildLeading(BuildContext context);
 
+  /// Builds a loader for the drill-down records matching [matches], keeping
+  /// the same date range as this row. Returns null when the parent did not
+  /// provide a source loader.
+  RecordsLoader? detailRecordsLoader(bool Function(Record) matches) {
+    final loader = recordsLoader;
+    if (loader == null) return null;
+    return () async {
+      final fresh = await loader();
+      DateTime? detailFrom = from;
+      DateTime? detailTo = to;
+      if (selectedDate != null) {
+        detailFrom = selectedDate;
+        detailTo = getEndOfInterval(selectedDate!, aggregationMethod);
+      }
+      return fresh.where((record) {
+        if (record == null || !matches(record)) return false;
+        final recordDate = record.dateTime;
+        if (detailFrom != null && recordDate.isBefore(detailFrom)) {
+          return false;
+        }
+        if (detailTo != null && recordDate.isAfter(detailTo)) return false;
+        return true;
+      }).toList();
+    };
+  }
+
   /// Called when the row is tapped. Must be implemented by subclasses.
   void onTap(BuildContext context);
 }
@@ -189,6 +220,7 @@ class CategorySummaryRow extends SummaryRow {
     DateTime? selectedDate,
     AggregationMethod? aggregationMethod,
     String? currency,
+    RecordsLoader? recordsLoader,
     double originalValue = 0.0,
     String? originalCurrency,
   }) : super(
@@ -198,6 +230,7 @@ class CategorySummaryRow extends SummaryRow {
           maxSum: maxSum,
           totalSum: totalSum,
           records: records,
+          recordsLoader: recordsLoader,
           from: from,
           to: to,
           selectedDate: selectedDate,
@@ -250,6 +283,8 @@ class CategorySummaryRow extends SummaryRow {
         builder: (context) => CategoryTagRecordsPage(
           title: "$intervalTitle: ${category.name}",
           records: detailRecords,
+          recordsLoader: detailRecordsLoader(
+              (record) => record.category?.name == category.name),
           from: detailFrom,
           to: detailTo,
           aggregationMethod: aggregationMethod,
@@ -279,6 +314,7 @@ class TagSummaryRow extends SummaryRow {
     AggregationMethod? aggregationMethod,
     this.isBalance = false,
     String? currency,
+    RecordsLoader? recordsLoader,
     double originalValue = 0.0,
     String? originalCurrency,
     double? signedValue,
@@ -290,6 +326,7 @@ class TagSummaryRow extends SummaryRow {
           maxSum: maxSum,
           totalSum: totalSum,
           records: records,
+          recordsLoader: recordsLoader,
           from: from,
           to: to,
           selectedDate: selectedDate,
@@ -344,6 +381,8 @@ class TagSummaryRow extends SummaryRow {
           builder: (context) => CategoryTagBalancePage(
             title: "$intervalTitle: #$label",
             records: detailRecords,
+            recordsLoader: detailRecordsLoader(
+                (record) => record.tags.contains(label)),
             from: detailFrom!,
             to: detailTo!,
             aggregationMethod: aggregationMethod,
@@ -358,6 +397,8 @@ class TagSummaryRow extends SummaryRow {
           builder: (context) => CategoryTagRecordsPage(
             title: "$intervalTitle: #$label",
             records: detailRecords,
+            recordsLoader: detailRecordsLoader(
+                (record) => record.tags.contains(label)),
             from: detailFrom,
             to: detailTo,
             aggregationMethod: aggregationMethod,
@@ -427,6 +468,7 @@ class WalletSummaryRow extends SummaryRow {
     AggregationMethod? aggregationMethod,
     this.isBalance = false,
     String? currency,
+    RecordsLoader? recordsLoader,
     double originalValue = 0.0,
     String? originalCurrency,
     double? signedValue,
@@ -438,6 +480,7 @@ class WalletSummaryRow extends SummaryRow {
           maxSum: maxSum,
           totalSum: totalSum,
           records: records,
+          recordsLoader: recordsLoader,
           from: from,
           to: to,
           selectedDate: selectedDate,
@@ -489,6 +532,8 @@ class WalletSummaryRow extends SummaryRow {
           builder: (context) => CategoryTagBalancePage(
             title: "$intervalTitle: ${wallet.name}",
             records: detailRecords,
+            recordsLoader: detailRecordsLoader(
+                (record) => recordCurrencyWalletId(record) == wallet.id),
             from: detailFrom!,
             to: detailTo!,
             aggregationMethod: aggregationMethod,
@@ -504,6 +549,8 @@ class WalletSummaryRow extends SummaryRow {
           builder: (context) => CategoryTagRecordsPage(
             title: "$intervalTitle: ${wallet.name}",
             records: detailRecords,
+            recordsLoader: detailRecordsLoader(
+                (record) => recordCurrencyWalletId(record) == wallet.id),
             from: detailFrom,
             to: detailTo,
             aggregationMethod: aggregationMethod,

@@ -693,32 +693,49 @@ class TabRecordsController {
     }
   }
 
-  void navigateToStatisticsPage(BuildContext context) {
+  Future<void> navigateToStatisticsPage(BuildContext context) async {
     final currencyMap = walletCurrencyMap;
     final wallets = walletMap;
+
+    // Statistics work on a snapshot. When a record is edited or deleted from
+    // one of their record lists, rebuild that snapshot from the same source
+    // (recurrent update + homepage filters) so every view stays in sync.
+    Future<List<Record?>> loadFreshRecords() async {
+      await updateRecurrentRecordsAndFetchRecords();
+      return filteredRecords;
+    }
+
     // Statistics follow the homepage wallet filter, which has already been
     // applied to filteredRecords.
     if (customIntervalTo == null) {
       var hti = getHomepageTimeIntervalEnumSetting();
-      getTimeIntervalFromHomepageTimeInterval(_database, hti)
-          .then((userDefinedInterval) => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => StatisticsPage(userDefinedInterval[0],
-                      userDefinedInterval[1], filteredRecords,
-                      walletCurrencyMap: currencyMap, walletMap: wallets),
-                ),
-              ));
+      final userDefinedInterval =
+          await getTimeIntervalFromHomepageTimeInterval(_database, hti);
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => StatisticsPage(userDefinedInterval[0],
+              userDefinedInterval[1], filteredRecords,
+              recordsLoader: loadFreshRecords,
+              walletCurrencyMap: currencyMap, walletMap: wallets),
+        ),
+      );
     } else {
-      Navigator.push(
+      await Navigator.push(
         context,
         MaterialPageRoute(
           builder: (context) => StatisticsPage(
               customIntervalFrom, customIntervalTo, filteredRecords,
+              recordsLoader: loadFreshRecords,
               walletCurrencyMap: currencyMap, walletMap: wallets),
         ),
       );
     }
+
+    // The statistics page may have deleted or edited records: refresh the
+    // homepage list too, otherwise it keeps showing the old snapshot.
+    await updateRecurrentRecordsAndFetchRecords();
+    onStateChanged();
   }
 
   // Menu and modal actions

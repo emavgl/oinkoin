@@ -21,6 +21,10 @@ class CategoryTagRecordsPage extends StatefulWidget {
   final DateTime? selectedDate;
   final Map<int, String?> walletCurrencyMap;
 
+  /// Rebuilds [records] from their original source so this page can refresh
+  /// after a record is edited or deleted from its list.
+  final RecordsLoader? recordsLoader;
+
   CategoryTagRecordsPage({
     required this.title,
     required this.records,
@@ -32,6 +36,7 @@ class CategoryTagRecordsPage extends StatefulWidget {
     this.headerColor,
     this.selectedDate,
     this.walletCurrencyMap = const {},
+    this.recordsLoader,
   });
 
   @override
@@ -73,6 +78,29 @@ class _CategoryTagRecordsPageState extends State<CategoryTagRecordsPage> {
     });
   }
 
+  /// Reloads the records from [CategoryTagRecordsPage.recordsLoader], keeping
+  /// the list, charts and summary in sync after an edit/delete.
+  Future<List<Record?>> _loadFreshRecords() async {
+    final loader = widget.recordsLoader;
+    if (loader == null) return _currentRecords;
+    final fresh = await loader();
+    if (!mounted) return fresh;
+    setState(() {
+      _currentRecords = List.from(fresh)
+        ..sort((a, b) => b!.dateTime.compareTo(a!.dateTime));
+    });
+    return fresh;
+  }
+
+  Future<void> _refreshRecords() async {
+    await _loadFreshRecords();
+  }
+
+  RecordsLoader? _tabLoader() {
+    if (widget.recordsLoader == null) return null;
+    return _loadFreshRecords;
+  }
+
   @override
   Widget build(BuildContext context) {
     String title = _selectedIntervalTitle ?? widget.title;
@@ -103,18 +131,13 @@ class _CategoryTagRecordsPageState extends State<CategoryTagRecordsPage> {
         hideWalletsSelection: widget.walletName != null,
         walletCurrencyMap: _effectiveCurrencyMap,
         walletMap: _effectiveWalletMap,
-        onListBackCallback: () {
-          setState(() {
-            // No need to manually sort _currentRecords anymore if we rely on StatisticsTabPage
-          });
-        },
-        onIntervalSelected: (newTitle, date, amount) {
-          setState(() {
-            _selectedIntervalTitle =
-                newTitle != null ? "${widget.title} - $newTitle" : null;
-            _selectedIntervalDate = date;
-          });
-        },
+        onRecordsRefresh: _refreshRecords,
+        recordsLoader: _tabLoader(),
+        onIntervalSelected: (newTitle, date, amount) => setState(() {
+          _selectedIntervalTitle =
+              newTitle != null ? "${widget.title} - $newTitle" : null;
+          _selectedIntervalDate = date;
+        }),
       ),
     );
   }

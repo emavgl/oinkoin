@@ -4,7 +4,6 @@ import 'package:piggybank/models/record.dart';
 import 'package:piggybank/models/wallet.dart';
 import 'package:piggybank/statistics/balance-tab-page.dart';
 import 'package:piggybank/statistics/statistics-models.dart';
-import 'package:piggybank/statistics/statistics-utils.dart';
 import 'package:piggybank/helpers/records-utility-functions.dart';
 import 'package:piggybank/services/profile-service.dart';
 import 'package:piggybank/services/service-config.dart';
@@ -20,6 +19,10 @@ class CategoryTagBalancePage extends StatefulWidget {
   final DateTime? selectedDate;
   final Map<int, String?> walletCurrencyMap;
 
+  /// Rebuilds [records] from their original source so this page can refresh
+  /// after a record is edited or deleted from its list.
+  final RecordsLoader? recordsLoader;
+
   CategoryTagBalancePage({
     required this.title,
     required this.records,
@@ -30,6 +33,7 @@ class CategoryTagBalancePage extends StatefulWidget {
     this.walletName,
     this.selectedDate,
     this.walletCurrencyMap = const {},
+    this.recordsLoader,
   });
 
   @override
@@ -48,15 +52,6 @@ class _CategoryTagBalancePageState extends State<CategoryTagBalancePage> {
     super.initState();
     _currentRecords = List.from(widget.records);
     _selectedIntervalDate = widget.selectedDate;
-
-    if (_selectedIntervalDate != null) {
-      AggregationMethod currentViewAggregation =
-          getAggregationMethodGivenTheTimeRange(widget.from, widget.to);
-      _currentRecords = widget.records.where((r) {
-        return truncateDateTime(r!.dateTime, currentViewAggregation) ==
-            _selectedIntervalDate;
-      }).toList();
-    }
 
     _currentRecords.sort((a, b) => b!.dateTime.compareTo(a!.dateTime));
 
@@ -81,6 +76,29 @@ class _CategoryTagBalancePageState extends State<CategoryTagBalancePage> {
     });
   }
 
+  /// Reloads the records from [CategoryTagBalancePage.recordsLoader], keeping
+  /// the list, charts and summary in sync after an edit/delete.
+  Future<List<Record?>> _loadFreshRecords() async {
+    final loader = widget.recordsLoader;
+    if (loader == null) return _currentRecords;
+    final fresh = await loader();
+    if (!mounted) return fresh;
+    setState(() {
+      _currentRecords = List.from(fresh)
+        ..sort((a, b) => b!.dateTime.compareTo(a!.dateTime));
+    });
+    return fresh;
+  }
+
+  Future<void> _refreshRecords() async {
+    await _loadFreshRecords();
+  }
+
+  RecordsLoader? _tabLoader() {
+    if (widget.recordsLoader == null) return null;
+    return _loadFreshRecords;
+  }
+
   @override
   Widget build(BuildContext context) {
     String title = _selectedIntervalTitle ?? widget.title;
@@ -95,7 +113,7 @@ class _CategoryTagBalancePageState extends State<CategoryTagBalancePage> {
       body: BalanceTabPage(
         widget.from,
         widget.to,
-        widget.records,
+        _currentRecords,
         selectedDate: _selectedIntervalDate,
         showRecordsToggle: true,
         forceGroupByType: GroupByType.records,
@@ -104,9 +122,8 @@ class _CategoryTagBalancePageState extends State<CategoryTagBalancePage> {
         hideWalletsSelection: widget.walletName != null,
         walletCurrencyMap: _effectiveCurrencyMap,
         walletMap: _effectiveWalletMap,
-        onListBackCallback: () {
-          setState(() {});
-        },
+        onRecordsRefresh: _refreshRecords,
+        recordsLoader: _tabLoader(),
         onIntervalSelected: (newTitle, date) {
           setState(() {
             _selectedIntervalTitle =

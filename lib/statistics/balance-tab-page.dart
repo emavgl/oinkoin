@@ -23,6 +23,13 @@ class BalanceTabPage extends StatefulWidget {
   final GroupByType? forceGroupByType;
   final Function? onListBackCallback;
 
+  /// Called after an edit page opened from the records list closes, so the
+  /// owner of [records] can reload it from the database.
+  final Future<void> Function()? onRecordsRefresh;
+
+  /// Rebuilds this tab's records from the same source (used by drill-downs).
+  final RecordsLoader? recordsLoader;
+
   final Map<int, String?> walletCurrencyMap;
   final Map<int, Wallet> walletMap;
 
@@ -36,6 +43,8 @@ class BalanceTabPage extends StatefulWidget {
       this.showRecordsToggle = false,
       this.forceGroupByType,
       this.onListBackCallback,
+      this.onRecordsRefresh,
+      this.recordsLoader,
       this.walletCurrencyMap = const {},
       this.walletMap = const {}})
       : super();
@@ -152,6 +161,7 @@ class BalanceTabPageState extends State<BalanceTabPage> {
           hideWalletsSelection: widget.hideWalletsSelection,
           walletCurrencyMap: widget.walletCurrencyMap,
           walletMap: widget.walletMap,
+          recordsLoader: widget.recordsLoader,
           onGroupByTypeChanged: (newType) {
             setState(() {
               groupByType = newType;
@@ -201,7 +211,8 @@ class BalanceTabPageState extends State<BalanceTabPage> {
         slivers.add(RecordsDayList(
           recordsForList,
           isSliver: true,
-          onListBackCallback: widget.onListBackCallback,
+          onListBackCallback:
+              widget.onRecordsRefresh ?? widget.onListBackCallback,
           walletCurrencyMap: widget.walletCurrencyMap,
         ));
         slivers.add(const SliverToBoxAdapter(child: SizedBox(height: 75)));

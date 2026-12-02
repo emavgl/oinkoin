@@ -721,11 +721,24 @@ class _BudgetDetailPageState extends State<BudgetDetailPage> {
           from,
           to,
           history,
+          recordsLoader: () async {
+            final records = (await _database.getAllRecords(
+                    profileId: ProfileService.instance.activeProfileId))
+                .whereType<Record>()
+                .toList();
+            if (mounted) {
+              setState(() => _records = records);
+            }
+            return matchingBudgetRecords(
+                _budget, records, BudgetCycle(from, to));
+          },
           walletCurrencyMap: _walletCurrencyMap,
           walletMap: _walletMap,
         ),
       ),
     );
+    // The statistics page may have deleted or edited records shown here.
+    await _loadData();
   }
 
   Widget _buildPeriodLabel(BudgetCycle cycle) {

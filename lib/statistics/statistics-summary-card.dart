@@ -41,6 +41,10 @@ class StatisticsSummaryCard extends StatefulWidget {
   final Map<int, String?> walletCurrencyMap;
   final Map<int, Wallet> walletMap;
 
+  /// Rebuilds the records shown by this card from their original source, so
+  /// drill-down pages can refresh after an edit/delete.
+  final RecordsLoader? recordsLoader;
+
   const StatisticsSummaryCard({
     Key? key,
     required this.records,
@@ -60,6 +64,7 @@ class StatisticsSummaryCard extends StatefulWidget {
     this.showRecordsToggle = false,
     this.walletCurrencyMap = const {},
     this.walletMap = const {},
+    this.recordsLoader,
   }) : super(key: key);
 
   @override
@@ -180,6 +185,21 @@ class _StatisticsSummaryCardState extends State<StatisticsSummaryCard> {
     return getDefaultCurrency();
   }
 
+  /// Builds a loader for the drill-down pages showing the records between
+  /// [fromDate] and [toDate], using the same fresh source as this card.
+  RecordsLoader? _detailLoader(DateTime fromDate, DateTime toDate) {
+    final loader = widget.recordsLoader;
+    if (loader == null) return null;
+    return () async {
+      final fresh = await loader();
+      return fresh.where((r) {
+        final recordDate = r?.dateTime;
+        if (recordDate == null) return false;
+        return !recordDate.isBefore(fromDate) && !recordDate.isAfter(toDate);
+      }).toList();
+    };
+  }
+
   /// Navigate to view all records for the selected period (no category filter).
   void _navigateToAllCategories() {
     if (widget.selectedDate == null) return;
@@ -206,6 +226,7 @@ class _StatisticsSummaryCardState extends State<StatisticsSummaryCard> {
           detailFrom,
           detailTo,
           detailRecords,
+          recordsLoader: _detailLoader(fromDate, toDate),
           walletCurrencyMap: widget.walletCurrencyMap,
           walletMap: widget.walletMap,
         ),
@@ -370,6 +391,7 @@ class _StatisticsSummaryCardState extends State<StatisticsSummaryCard> {
               maxSum: maxSum,
               totalSum: totalSum,
               records: widget.records,
+              recordsLoader: widget.recordsLoader,
               from: widget.from,
               to: widget.to,
               selectedDate: widget.selectedDate,
@@ -503,6 +525,7 @@ class _StatisticsSummaryCardState extends State<StatisticsSummaryCard> {
             maxSum: maxSum,
             totalSum: totalSum,
             records: widget.records,
+            recordsLoader: widget.recordsLoader,
             from: widget.from,
             to: widget.to,
             selectedDate: widget.selectedDate,
@@ -547,6 +570,7 @@ class _StatisticsSummaryCardState extends State<StatisticsSummaryCard> {
           detailFrom,
           detailTo,
           detailRecords,
+          recordsLoader: _detailLoader(fromDate, toDate),
           walletCurrencyMap: widget.walletCurrencyMap,
           walletMap: widget.walletMap,
         ),
@@ -694,6 +718,7 @@ class _StatisticsSummaryCardState extends State<StatisticsSummaryCard> {
               maxSum: maxSum,
               totalSum: totalSum,
               records: widget.records,
+              recordsLoader: widget.recordsLoader,
               from: widget.from,
               to: widget.to,
               selectedDate: widget.selectedDate,
@@ -739,6 +764,7 @@ class _StatisticsSummaryCardState extends State<StatisticsSummaryCard> {
           detailFrom,
           detailTo,
           detailRecords,
+          recordsLoader: _detailLoader(fromDate, toDate),
           walletCurrencyMap: widget.walletCurrencyMap,
           walletMap: widget.walletMap,
         ),
