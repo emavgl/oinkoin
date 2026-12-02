@@ -41,24 +41,6 @@ enum ForecastMethod {
 
 }
 
-extension ForecastMethodLabel on ForecastMethod {
-  String get name => switch (this) {
-        ForecastMethod.recurringOnly => 'recurring',
-        ForecastMethod.average => 'average',
-        ForecastMethod.median => 'median',
-        ForecastMethod.emaForecasting => 'emaForecasting',
-      };
-}
-
-/// How much the forecast can be trusted, derived from the rolling-origin
-/// backtest rather than declared.
-enum ForecastConfidence {
-  /// Not enough data, or the model is not better than guessing.
-  none,
-  low,
-  medium,
-  high,
-}
 
 /// A single movement, reduced to what the forecaster needs.
 class ForecastRecord {
@@ -129,8 +111,6 @@ class ForecastBin {
   /// True when the bin straddles "today".
   final bool isPartial;
 
-  final ForecastConfidence confidence;
-
   const ForecastBin({
     required this.start,
     required this.endExclusive,
@@ -145,7 +125,6 @@ class ForecastBin {
     required this.daysObserved,
     required this.isFuture,
     required this.isPartial,
-    this.confidence = ForecastConfidence.none,
   })  : low = low ?? forecast,
         high = high ?? forecast;
 
@@ -165,55 +144,10 @@ class ForecastBin {
       'future=$isFuture, partial=$isPartial)';
 }
 
-/// Result of backtesting the candidate models on the recent history.
-///
-/// These numbers are what allows the UI to say "±20%" instead of pretending to
-/// be precise, and what makes the method choice data-driven.
-class ForecastQuality {
-  final ForecastMethod method;
-  final int samples;
-
-  /// Mean absolute error of the final bin total, in the user's currency.
-  final double mae;
-
-  /// Root mean squared error of the final bin total.
-  final double rmse;
-
-  /// Mean signed error. Positive means the forecast is too high.
-  final double bias;
-
-  /// Fraction of past bins whose actual total fell inside the 80% interval.
-  final double coverage;
-
-  /// Absolute error of every candidate method, so the UI/debug tools can
-  /// explain why a method won.
-  final Map<ForecastMethod, double> maeByMethod;
-
-
-  const ForecastQuality({
-    required this.method,
-    required this.samples,
-    required this.mae,
-    required this.rmse,
-    required this.bias,
-    required this.coverage,
-    required this.maeByMethod,
-  });
-
-  @override
-  String toString() => 'ForecastQuality(${method.name}, n=$samples, '
-      'MAE=${mae.toStringAsFixed(2)}, RMSE=${rmse.toStringAsFixed(2)}, '
-      'bias=${bias.toStringAsFixed(2)}, '
-      'coverage=${(coverage * 100).toStringAsFixed(0)}%)';
-}
-
 /// Why the engine did not produce (or produced a limited) forecast.
 enum ForecastDisabledReason {
   /// There are no future or partially observed bins in the displayed range.
   noFutureBins,
-
-  /// Not enough history to fit anything.
-  insufficientHistory,
 
   /// The series mixes income and expenses, so a single additive model is not
   /// meaningful.
@@ -235,9 +169,6 @@ class ForecastSettings {
   /// Half-life (days) of the exponentially weighted average used for the rate.
   final double rateHalfLifeDays;
 
-  /// How many previous cycles the seasonal-naive model looks at.
-  final int seasonalCycles;
-
   /// Quantile at which the daily amounts are capped before averaging.
   ///
   /// Personal spending is heavy-tailed: a single laptop or a deposit would
@@ -246,9 +177,6 @@ class ForecastSettings {
 
   /// Number of complete past bins used for the rolling-origin backtest.
   final int backtestBins;
-
-  /// Minimum backtest samples required to enable the forecast.
-  final int minBacktestSamples;
 
   /// z multiplier for the 80% interval.
   final double intervalZ;
@@ -270,10 +198,8 @@ class ForecastSettings {
     this.trainWindowDays = 180,
     this.minActiveDays = 15,
     this.rateHalfLifeDays = 45,
-    this.seasonalCycles = 3,
     this.winsorUpperQuantile = 0.95,
     this.backtestBins = 8,
-    this.minBacktestSamples = 4,
     this.intervalZ = 1.2816, // 80% two-sided normal
     this.maxForecastHorizonBins = 12,
     this.enableRecurringProjection = true,
@@ -284,10 +210,8 @@ class ForecastSettings {
     int? trainWindowDays,
     int? minActiveDays,
     double? rateHalfLifeDays,
-    int? seasonalCycles,
     double? winsorUpperQuantile,
     int? backtestBins,
-    int? minBacktestSamples,
     double? intervalZ,
     int? maxForecastHorizonBins,
     bool? enableRecurringProjection,
@@ -297,10 +221,8 @@ class ForecastSettings {
       trainWindowDays: trainWindowDays ?? this.trainWindowDays,
       minActiveDays: minActiveDays ?? this.minActiveDays,
       rateHalfLifeDays: rateHalfLifeDays ?? this.rateHalfLifeDays,
-      seasonalCycles: seasonalCycles ?? this.seasonalCycles,
       winsorUpperQuantile: winsorUpperQuantile ?? this.winsorUpperQuantile,
       backtestBins: backtestBins ?? this.backtestBins,
-      minBacktestSamples: minBacktestSamples ?? this.minBacktestSamples,
       intervalZ: intervalZ ?? this.intervalZ,
       maxForecastHorizonBins:
           maxForecastHorizonBins ?? this.maxForecastHorizonBins,
@@ -322,11 +244,6 @@ class ForecastResult {
   /// Selected model, or null when no forecast is shown.
   final ForecastMethod? method;
 
-  final ForecastConfidence confidence;
-
-  /// Backtest metrics, when enough samples were available.
-  final ForecastQuality? quality;
-
   /// Set when no forecast was produced.
   final ForecastDisabledReason? disabledReason;
 
@@ -339,8 +256,6 @@ class ForecastResult {
     required this.bins,
     required this.sign,
     this.method,
-    this.confidence = ForecastConfidence.none,
-    this.quality,
     this.disabledReason,
     this.variableDailyRate,
   });
@@ -368,13 +283,6 @@ class ForecastResult {
 
   /// Total the range is expected to reach (observed + estimates).
   double get projectedTotal => bins.fold<double>(0, (acc, b) => acc + b.total);
-
-  /// Lower bound of the projected total (sum of the bin lower bounds).
-  double get projectedTotalLow =>
-      bins.fold<double>(0, (acc, b) => acc + b.observed + b.low);
-
-  double get projectedTotalHigh =>
-      bins.fold<double>(0, (acc, b) => acc + b.observed + b.high);
 
   /// Turns a magnitude back into an app amount.
   double signed(double magnitude) => sign * magnitude;

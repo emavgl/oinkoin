@@ -1,12 +1,11 @@
 import 'forecast-date-utils.dart';
 import 'forecast-types.dart';
 
-/// Dense, day-indexed view of the records used by the forecast models.
+/// Dense, day-indexed series of *variable* spending.
 ///
-/// Recurring movements are kept in a separate series from variable movements,
-/// because recurring ones are deterministic: the engine projects them forward
-/// instead of *learning* them, and the statistical layer must not count them
-/// twice.
+/// Recurring movements are excluded on purpose: they are deterministic and are
+/// projected forward instead of being learned, so the statistical models must
+/// not see them or they would be counted twice.
 class DailySeries {
   /// Day number of index 0.
   final int startDayNumber;
@@ -14,40 +13,9 @@ class DailySeries {
   /// Variable (non-recurring) amount per day, as a magnitude.
   final List<double> variable;
 
-  /// Recurring amount per day, as a magnitude.
-  final List<double> recurring;
-
-  /// Whether at least one record (of either kind) exists on that day.
-  final List<bool> hasRecord;
-
-  DailySeries({
-    required this.startDayNumber,
-    required this.variable,
-    required this.recurring,
-    required this.hasRecord,
-  });
+  DailySeries({required this.startDayNumber, required this.variable});
 
   int get length => variable.length;
-
-  DateTime dayAt(int index) =>
-      dateFromDayNumber(startDayNumber + index);
-
-  /// Index of [day], or null when outside the series.
-  int? indexOf(DateTime day) {
-    final diff = dayNumber(day) - startDayNumber;
-    if (diff < 0 || diff >= length) return null;
-    return diff;
-  }
-
-  double get variableTotal => variable.fold<double>(0, (a, b) => a + b);
-
-  int get activeDays {
-    var n = 0;
-    for (final h in hasRecord) {
-      if (h) n++;
-    }
-    return n;
-  }
 
   /// Days that actually carry variable spending.
   int get variableActiveDays {
@@ -56,26 +24,6 @@ class DailySeries {
       if (v != 0) n++;
     }
     return n;
-  }
-
-  /// Sub-series on `[fromIndex, toIndexExclusive)`.
-  DailySeries slice(int fromIndex, int toIndexExclusive) {
-    final from = fromIndex.clamp(0, length);
-    final to = toIndexExclusive.clamp(from, length);
-    return DailySeries(
-      startDayNumber: startDayNumber + from,
-      variable: variable.sublist(from, to),
-      recurring: recurring.sublist(from, to),
-      hasRecord: hasRecord.sublist(from, to),
-    );
-  }
-
-  /// Sub-series covering the calendar days `[from, toExclusive)`.
-  DailySeries sliceDays(DateTime from, DateTime toExclusive) {
-    final int start = (dayNumber(from) - startDayNumber).clamp(0, length);
-    final int end =
-        (dayNumber(toExclusive) - startDayNumber).clamp(0, length);
-    return slice(start, end);
   }
 }
 
@@ -140,38 +88,21 @@ DailySeries buildDailySeries(
 ) {
   final length = daysBetween(start, endExclusive);
   if (length <= 0) {
-    return DailySeries(
-      startDayNumber: dayNumber(start),
-      variable: const [],
-      recurring: const [],
-      hasRecord: const [],
-    );
+    return DailySeries(startDayNumber: dayNumber(start), variable: const []);
   }
 
   final variable = List<double>.filled(length, 0);
-  final recurring = List<double>.filled(length, 0);
-  final hasRecord = List<bool>.filled(length, false);
   final startDay = dayNumber(start);
 
   for (final r in records) {
+    if (r.isRecurring) continue;
     final idx = dayNumber(r.date) - startDay;
     if (idx < 0 || idx >= length) continue;
     final magnitude = r.value * sign;
-    if (magnitude < 0) continue; // stray record of the other sign
-    if (r.isRecurring) {
-      recurring[idx] += magnitude;
-    } else {
-      variable[idx] += magnitude;
-    }
-    hasRecord[idx] = true;
+    if (magnitude > 0) variable[idx] += magnitude;
   }
 
-  return DailySeries(
-    startDayNumber: startDay,
-    variable: variable,
-    recurring: recurring,
-    hasRecord: hasRecord,
-  );
+  return DailySeries(startDayNumber: startDay, variable: variable);
 }
 
 /// Sums the magnitudes of [records] whose day falls in `[start, endExclusive)`.

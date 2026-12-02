@@ -691,8 +691,7 @@ void _printResults(String scenario, _Results results) {
 
 void _printSample(
     _Origin origin, ForecastResult result, List<ForecastRecord> records) {
-  stdout.writeln('\nSample: $origin  method=${result.method?.name} '
-      'confidence=${result.confidence.name}');
+  stdout.writeln('\nSample: $origin  method=${result.method?.name}');
   for (final bin in result.bins) {
     final actual = _actualFor(records, bin.start, bin.endExclusive);
     final marker = (bin.isFuture || bin.isPartial) ? '*' : ' ';

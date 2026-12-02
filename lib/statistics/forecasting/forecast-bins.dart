@@ -14,9 +14,6 @@ class ForecastRange {
 
   int get days => daysBetween(start, endExclusive);
 
-  bool containsDay(DateTime day) =>
-      dayNumber(day) >= dayNumber(start) && dayNumber(day) < dayNumber(endExclusive);
-
   @override
   String toString() => 'ForecastRange(${_fmt(start)} .. ${_fmt(endExclusive)})';
 
@@ -171,18 +168,6 @@ DateTime previousCycleStart(ForecastGranularity granularity, DateTime cycleStart
   }
 }
 
-/// Number of cycles in one season (month for day/week bins, year for
-/// month/year bins). Used to normalise `mase`.
-int cyclesPerSeason(ForecastGranularity granularity) {
-  switch (granularity) {
-    case ForecastGranularity.day:
-    case ForecastGranularity.week:
-      return 12;
-    case ForecastGranularity.month:
-    case ForecastGranularity.year:
-      return 1;
-  }
-}
 
 /// Start of the bin that precedes [binStart] at the same granularity, stepping
 /// back by whole bins. May cross months/years: the seasonal-naive layer only
@@ -235,18 +220,3 @@ DateTime binEndOf(ForecastGranularity granularity, DateTime day) {
   }
 }
 
-/// Label of the bin, handy for debug output and benchmarks.
-String binLabel(ForecastGranularity granularity, ForecastRange range) {
-  String two(int v) => v.toString().padLeft(2, '0');
-  switch (granularity) {
-    case ForecastGranularity.day:
-      return '${range.start.year}-${two(range.start.month)}-${two(range.start.day)}';
-    case ForecastGranularity.week:
-      return '${range.start.year}-${two(range.start.month)} '
-          '${range.start.day}-${addDays(range.endExclusive, -1).day}';
-    case ForecastGranularity.month:
-      return '${range.start.year}-${two(range.start.month)}';
-    case ForecastGranularity.year:
-      return '${range.start.year}';
-  }
-}

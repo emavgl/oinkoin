@@ -201,8 +201,6 @@ class BinObservation {
   /// 3-day "29-end" week bin is comparable with a 4-day one.
   double get variablePerDay => days == 0 ? 0 : variable / days;
 
-  double get totalPerDay => days == 0 ? 0 : total / days;
-
   /// A bin with no data at all: it belongs to a period before the user started
   /// tracking, so it must not be used as a seasonal reference.
   bool get isEmpty => variable == 0 && recurring == 0;
@@ -234,12 +232,9 @@ class PaceEstimate {
   /// Baseline variable spending per day (magnitude).
   final double dailyRate;
 
-  /// Days in the training window that carry variable spending.
-  final int activeDays;
+  const PaceEstimate({required this.dailyRate});
 
-  const PaceEstimate({required this.dailyRate, required this.activeDays});
-
-  const PaceEstimate.neutral({this.dailyRate = 0}) : activeDays = 0;
+  const PaceEstimate.neutral({this.dailyRate = 0});
 }
 
 /// Fits the daily rate on the *variable* series of the training window.
@@ -270,7 +265,6 @@ PaceEstimate estimatePace(
   final values = train.variable.sublist(firstActive);
   if (values.isEmpty) return const PaceEstimate.neutral();
 
-  final activeDays = values.where((v) => v > 0).length;
   final rate = useMedian
       ? m.median(values)
       : m.winsorizedEwmaMean(
@@ -279,10 +273,7 @@ PaceEstimate estimatePace(
           upperQuantile: settings.winsorUpperQuantile,
         );
 
-  return PaceEstimate(
-    dailyRate: rate.isFinite && rate > 0 ? rate : 0,
-    activeDays: activeDays,
-  );
+  return PaceEstimate(dailyRate: rate.isFinite && rate > 0 ? rate : 0);
 }
 
 /// The sub-range of a bin that still has to be estimated.

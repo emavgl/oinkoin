@@ -8,114 +8,46 @@ import 'forecast-math.dart' as m;
 import 'forecast-types.dart';
 import 'variable-forecaster.dart';
 
-/// One rolling-origin backtest observation.
+/// Residuals of the rolling-origin backtest: how wrong the chosen model was on
+/// the most recent complete bins.
 ///
-/// Every past bin is forecast using **only** information available before it
-/// started, then compared with what actually happened. This is the only honest
-/// way to pick a model: fitting on the whole history and scoring on the same
-/// history always looks good.
-class BacktestRow {
-  final DateTime start;
-  final DateTime endExclusive;
-  final int days;
-
-  /// Actual amounts (magnitudes) recorded in the bin.
-  final double actualTotal;
-  final double actualRecurring;
-  final double actualVariable;
-
-  /// Variable estimate per candidate model.
-  final Map<ForecastMethod, double> variableForecast;
-
-  /// Recurring amount projected forward for the bin (deterministic part).
-  final double recurringForecast;
-
-  BacktestRow({
-    required this.start,
-    required this.endExclusive,
-    required this.days,
-    required this.actualTotal,
-    required this.actualRecurring,
-    required this.actualVariable,
-    required this.variableForecast,
-    required this.recurringForecast,
-  });
-
-  double totalForecastFor(ForecastMethod method) =>
-      (variableForecast[method] ?? 0) + recurringForecast;
-
-  double errorFor(ForecastMethod method) =>
-      totalForecastFor(method) - actualTotal;
-
-  @override
-  String toString() => 'BacktestRow($start, actual=$actualTotal, '
-      'forecasts=$variableForecast, recurring=$recurringForecast)';
-}
-
-/// Aggregated accuracy of every candidate model.
+/// That is all the engine needs from the backtest now that the model is fixed
+/// per interval: the residuals size the 80% interval. Ranking the layers was
+/// removed, so their individual scores are not computed either.
 class BacktestReport {
-  final List<BacktestRow> rows;
-  final Map<ForecastMethod, double> maeByMethod;
-  final Map<ForecastMethod, double> rmseByMethod;
-  final Map<ForecastMethod, double> biasByMethod;
+  /// `forecast - actual` per replayed bin.
+  final List<double> residuals;
 
-  /// Median absolute error per layer: the ranking statistic that is robust to
-  /// one-off purchases.
-  final Map<ForecastMethod, double> medianAbsErrorByMethod;
+  const BacktestReport(this.residuals);
 
-  /// Mean actual bin total, used for the relative-error thresholds.
-  final double meanActual;
+  static const BacktestReport empty = BacktestReport([]);
 
-  /// Combination weights (normalised). Empty when combination is disabled.
-  final Map<ForecastMethod, double> weights;
-
-  const BacktestReport({
-    required this.rows,
-    required this.maeByMethod,
-    required this.rmseByMethod,
-    required this.biasByMethod,
-    required this.meanActual,
-    this.medianAbsErrorByMethod = const {},
-    this.weights = const {},
-  });
-
-  int get samples => rows.length;
-
-  static const BacktestReport empty = BacktestReport(
-    rows: [],
-    maeByMethod: {},
-    rmseByMethod: {},
-    biasByMethod: {},
-    medianAbsErrorByMethod: {},
-    meanActual: 0,
-  );
+  int get samples => residuals.length;
 
   @override
-  String toString() => 'BacktestReport(n=$samples, MAE=$maeByMethod)';
+  String toString() => 'BacktestReport(n=$samples)';
 }
 
-/// Everything one chart needs: the engine's own choice plus every layer, so
-/// debug views and the benchmark can compare them without recomputing the
-/// backtest.
+/// Everything one chart needs, plus the per-layer results for the benchmark.
 class ForecastBundle {
   /// The result the chart should draw.
   final ForecastResult selected;
 
-  /// One result per candidate layer (same bins, same recurring part).
-  final Map<ForecastMethod, ForecastResult> byMethod;
+  /// One result per layer, computed on first access.
+  ///
+  /// The app only needs [selected]; rebuilding every layer on each chart
+  /// refresh would be wasted work. The benchmark reads this to compare them.
+  Map<ForecastMethod, ForecastResult> get byMethod => _byMethodBuilder();
+  final Map<ForecastMethod, ForecastResult> Function() _byMethodBuilder;
 
   /// Observed values only, used when the parent disables forecasts.
   final ForecastResult observedOnly;
 
-  /// Rolling-origin accuracy of the layers.
-  final BacktestReport report;
-
-  const ForecastBundle({
+  ForecastBundle({
     required this.selected,
-    required this.byMethod,
     required this.observedOnly,
-    required this.report,
-  });
+    required Map<ForecastMethod, ForecastResult> Function() byMethodBuilder,
+  }) : _byMethodBuilder = byMethodBuilder;
 }
 
 class _VisibleBin {
@@ -265,6 +197,9 @@ class _RecurringAmounts {
 /// single layer, chosen per user by a rolling-origin backtest on that user's
 /// own history.
 class SpendingForecaster {
+  /// How many cycles of history the window covers.
+  static const int _historyCycles = 6;
+
   final ForecastSettings settings;
   final List<VariableForecastModel> models;
 
@@ -341,9 +276,8 @@ class SpendingForecaster {
         !visible.any((b) => b.needsForecast)) {
       return ForecastBundle(
         selected: observedOnly,
-        byMethod: const {},
+        byMethodBuilder: () => const {},
         observedOnly: observedOnly,
-        report: BacktestReport.empty,
       );
     }
 
@@ -377,36 +311,17 @@ class SpendingForecaster {
     );
 
     final method = _methodFor(granularity);
+    final windows = _windows(visibleRanges, cutoff);
     final variableForecasts = _forecastAllModels(
       context,
       granularity,
       visibleRanges,
-      windows: _windows(visibleRanges, cutoff),
+      windows: windows,
+      only: {method},
     );
-
-    final byMethod = <ForecastMethod, ForecastResult>{};
-    for (final entry in variableForecasts.entries) {
-      byMethod[entry.key] = _compose(
-        granularity: granularity,
-        sign: sign,
-        visible: visible,
-        variable: entry.value,
-        recurring: recurringFull,
-        method: entry.key,
-        sigma: _sigmaFor(report, entry.key),
-        confidence: ForecastConfidence.none,
-        quality: null,
-        pace: context.pace,
-      );
-    }
 
     final usable = variableForecasts.containsKey(method);
-    final selection = _selectionFor(
-      report,
-      method,
-      usable: usable,
-      granularity: granularity,
-    );
+    final selection = _selectionFor(report, method, usable: usable);
 
     final selected = _compose(
       granularity: granularity,
@@ -417,16 +332,33 @@ class SpendingForecaster {
       recurring: recurringFull,
       method: selection.method,
       sigma: selection.sigma,
-      confidence: selection.confidence,
-      quality: selection.quality,
       pace: context.pace,
     );
 
     return ForecastBundle(
       selected: selected,
-      byMethod: byMethod,
       observedOnly: observedOnly,
-      report: report,
+      byMethodBuilder: () {
+        final all = _forecastAllModels(
+          context,
+          granularity,
+          visibleRanges,
+          windows: windows,
+        );
+        return {
+          for (final entry in all.entries)
+            entry.key: _compose(
+              granularity: granularity,
+              sign: sign,
+              visible: visible,
+              variable: entry.value,
+              recurring: recurringFull,
+              method: entry.key,
+              sigma: _sigmaFor(report),
+              pace: context.pace,
+            ),
+        };
+      },
     );
   }
 
@@ -476,8 +408,6 @@ class SpendingForecaster {
     required _RecurringAmounts recurring,
     required ForecastMethod method,
     required double sigma,
-    required ForecastConfidence confidence,
-    required ForecastQuality? quality,
     required PaceEstimate pace,
   }) {
     final bins = <ForecastBin>[];
@@ -549,7 +479,6 @@ class SpendingForecaster {
         daysObserved: vb.daysObserved,
         isFuture: vb.isFuture,
         isPartial: vb.isPartial,
-        confidence: confidence,
       ));
     }
 
@@ -558,8 +487,6 @@ class SpendingForecaster {
       bins: bins,
       sign: sign,
       method: method,
-      confidence: confidence,
-      quality: quality,
       variableDailyRate: pace.dailyRate,
     );
   }
@@ -701,11 +628,13 @@ class SpendingForecaster {
     ForecastGranularity granularity,
     List<ForecastRange> visibleBins, {
     List<ForecastWindow>? windows,
+    Set<ForecastMethod>? only,
   }) {
     final ctx = _variableContext(context, granularity, visibleBins,
         windows: windows);
     final out = <ForecastMethod, List<double>>{};
     for (final model in models) {
+      if (only != null && !only.contains(model.method)) continue;
       if (!_isApplicable(model, ctx)) continue;
       final values = model.forecastBins(ctx);
       out[model.method] = List<double>.generate(
@@ -745,7 +674,7 @@ class SpendingForecaster {
     final firstRecordDay =
         all.isEmpty ? null : all.map((r) => dayNumber(r.date)).reduce(math.min);
 
-    final rows = <BacktestRow>[];
+    final residuals = <double>[];
 
     for (final origin in selectedOrigins) {
       final originDay = dayNumber(origin.start);
@@ -761,19 +690,18 @@ class SpendingForecaster {
       );
 
       if (context.train.variableActiveDays < settings.minActiveDays) {
-        // Not enough variable history to evaluate the statistical layers for
-        // this origin; recurring-only would win by accident.
+        // Not enough variable history to replay this origin.
         continue;
       }
 
+      // Only the model that will actually be used needs to be replayed: the
+      // backtest exists to size the interval, not to rank the layers.
+      final model = _modelFor(granularity);
+      if (model == null) continue;
       final ctx = _variableContext(context, granularity, [origin]);
-      final forecastByModel = <ForecastMethod, double>{};
-      for (final model in models) {
-        if (!_isApplicable(model, ctx)) continue;
-        final values = model.forecastBins(ctx);
-        forecastByModel[model.method] = values.isEmpty ? 0 : values.first;
-      }
-      forecastByModel.putIfAbsent(ForecastMethod.recurringOnly, () => 0);
+      if (!_isApplicable(model, ctx)) continue;
+      final values = model.forecastBins(ctx);
+      final variableForecast = values.isEmpty ? 0.0 : values.first;
 
       final recurring = _RecurringAmounts.build(
         all.where((r) => dayNumber(r.date) < originDay).toList(growable: false),
@@ -783,21 +711,12 @@ class SpendingForecaster {
         settings,
       ).sumInRange(origin.start, origin.endExclusive);
 
-      final split = dayIndex.splitRange(origin.start, origin.endExclusive);
+      final actual = dayIndex.splitRange(origin.start, origin.endExclusive).total;
 
-      rows.add(BacktestRow(
-        start: origin.start,
-        endExclusive: origin.endExclusive,
-        days: origin.days,
-        actualTotal: split.total,
-        actualRecurring: split.recurring,
-        actualVariable: split.variable,
-        variableForecast: forecastByModel,
-        recurringForecast: recurring,
-      ));
+      residuals.add(recurring + variableForecast - actual);
     }
 
-    return _aggregate(rows);
+    return BacktestReport(residuals);
   }
 
   /// Window of bins used both as training history and as backtest origins:
@@ -813,8 +732,10 @@ class SpendingForecaster {
     final firstRange = visible.first.range;
     final horizonEnd = visible.last.range.endExclusive;
 
+    // Six cycles back: enough for the rolling backtest and for the three
+    // same-phase analogues EmaForecasting looks at.
     var start = cycleStartOf(granularity, firstRange.start);
-    for (var i = 0; i < settings.seasonalCycles; i++) {
+    for (var i = 0; i < _historyCycles; i++) {
       start = previousCycleStart(granularity, start);
     }
 
@@ -835,12 +756,9 @@ class SpendingForecaster {
     return enumerateBins(granularity, start, horizonEnd);
   }
 
-  double _sigmaFor(BacktestReport report, ForecastMethod method) {
-    if (report.rows.length < 3) return 0;
-    final residuals = report.rows
-        .map((row) => row.errorFor(method))
-        .toList(growable: false);
-    return m.robustSigma(residuals);
+  double _sigmaFor(BacktestReport report) {
+    if (report.samples < 3) return 0;
+    return m.robustSigma(report.residuals);
   }
 
   /// The one model used for each interval.
@@ -852,6 +770,14 @@ class SpendingForecaster {
   /// a daily bin is mostly zeros, where the median is the right point
   /// estimate. Racing the layers instead was measurably worse on the projected
   /// total in every view.
+  VariableForecastModel? _modelFor(ForecastGranularity granularity) {
+    final method = _methodFor(granularity);
+    for (final model in models) {
+      if (model.method == method) return model;
+    }
+    return null;
+  }
+
   ForecastMethod _methodFor(ForecastGranularity granularity) =>
       settings.pinnedMethods[granularity] ??
       switch (granularity) {
@@ -870,103 +796,15 @@ class SpendingForecaster {
     BacktestReport report,
     ForecastMethod method, {
     required bool usable,
-    required ForecastGranularity granularity,
   }) {
     if (!usable) {
       // No variable history at all: the recurring projection is the answer.
       return const _Selection(
         method: ForecastMethod.recurringOnly,
-        confidence: ForecastConfidence.none,
         sigma: 0,
-        quality: null,
       );
     }
-
-    final sigma = _sigmaFor(report, method);
-    final meanActual = report.meanActual;
-    final relativeError =
-        meanActual > 0 ? (report.maeByMethod[method] ?? 0) / meanActual : 1.0;
-
-    ForecastConfidence confidence;
-    if (report.samples < settings.minBacktestSamples || sigma <= 0) {
-      confidence = ForecastConfidence.none;
-    } else if (relativeError <= 0.2 && report.samples >= 6) {
-      confidence = ForecastConfidence.high;
-    } else if (relativeError <= 0.4) {
-      confidence = ForecastConfidence.medium;
-    } else {
-      confidence = ForecastConfidence.low;
-    }
-
-    return _Selection(
-      method: method,
-      confidence: confidence,
-      sigma: sigma,
-      quality: ForecastQuality(
-        method: method,
-        samples: report.samples,
-        mae: report.maeByMethod[method] ?? 0,
-        rmse: report.rmseByMethod[method] ?? 0,
-        bias: report.biasByMethod[method] ?? 0,
-        coverage: _coverage(report, method, sigma),
-        maeByMethod: report.maeByMethod,
-      ),
-    );
-  }
-
-  double _coverage(BacktestReport report, ForecastMethod method, double sigma) {
-    if (report.rows.isEmpty || sigma <= 0) return 0;
-    final halfWidth = sigma * settings.intervalZ;
-    var hits = 0;
-    for (final row in report.rows) {
-      if (row.errorFor(method).abs() <= halfWidth) hits++;
-    }
-    return hits / report.rows.length;
-  }
-
-  BacktestReport _aggregate(List<BacktestRow> rows) {
-    if (rows.isEmpty) return BacktestReport.empty;
-
-    final methods = <ForecastMethod>{};
-    for (final row in rows) {
-      methods.addAll(row.variableForecast.keys);
-    }
-
-    final mae = <ForecastMethod, double>{};
-    final rmse = <ForecastMethod, double>{};
-    final bias = <ForecastMethod, double>{};
-
-    for (final method in methods) {
-      var absSum = 0.0;
-      var sqSum = 0.0;
-      var biasSum = 0.0;
-      for (final row in rows) {
-        final error = row.errorFor(method);
-        absSum += error.abs();
-        sqSum += error * error;
-        biasSum += error;
-      }
-      final n = rows.length;
-      mae[method] = absSum / n;
-      rmse[method] = math.sqrt(sqSum / n);
-      bias[method] = biasSum / n;
-    }
-
-    final medianAbs = <ForecastMethod, double>{
-      for (final method in methods) method: _medianAbsErrorFor(rows, method),
-    };
-
-    final meanActual =
-        rows.fold<double>(0, (acc, row) => acc + row.actualTotal) / rows.length;
-
-    return BacktestReport(
-      rows: rows,
-      maeByMethod: mae,
-      rmseByMethod: rmse,
-      biasByMethod: bias,
-      meanActual: meanActual,
-      medianAbsErrorByMethod: medianAbs,
-    );
+    return _Selection(method: method, sigma: _sigmaFor(report));
   }
 
   ForecastResult _observedOnly(
@@ -993,38 +831,13 @@ class SpendingForecaster {
           .toList(growable: false),
     );
   }
-
-  /// Rows where [method] could actually run.
-  ///
-  /// A layer that is only applicable on a handful of origins (the recurring
-  /// null model before the user had any variable history) must not be scored
-  /// on the origins where it was skipped: `errorFor` would read a missing
-  /// entry as "forecast zero" and make it look like a competitor.
-  List<BacktestRow> _applicableRows(
-      List<BacktestRow> rows, ForecastMethod method) {
-    return rows
-        .where((row) => row.variableForecast.containsKey(method))
-        .toList(growable: false);
-  }
-
-  double _medianAbsErrorFor(List<BacktestRow> rows, ForecastMethod method) {
-    final applicable = _applicableRows(rows, method);
-    if (applicable.isEmpty) return double.infinity;
-    return m.median(
-        applicable.map((row) => row.errorFor(method).abs()).toList());
-  }
 }
 
 class _Selection {
   final ForecastMethod method;
-  final ForecastConfidence confidence;
-  final double sigma;
-  final ForecastQuality? quality;
 
-  const _Selection({
-    required this.method,
-    required this.confidence,
-    required this.sigma,
-    required this.quality,
-  });
+  /// Width driver for the 80% interval.
+  final double sigma;
+
+  const _Selection({required this.method, required this.sigma});
 }

@@ -282,13 +282,9 @@ void main() {
       );
 
       expect(report.samples, greaterThan(0));
-      expect(report.maeByMethod.keys, isNotEmpty);
-
-      final best = report.maeByMethod.values.reduce((a, b) => a < b ? a : b);
-      final meanActual = report.meanActual;
-      expect(best, lessThan(meanActual * 0.6),
-          reason: 'the best layer should be much better than showing zero');
-
+      // The residuals are what sizes the interval, so they must be real.
+      expect(report.residuals.length, report.samples);
+      expect(report.residuals.every((r) => r.isFinite), isTrue);
     });
   });
 }

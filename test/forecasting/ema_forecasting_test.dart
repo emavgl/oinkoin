@@ -25,12 +25,7 @@ VariableForecastContext context({
   final range = ForecastRange(target, DateTime(target.year, target.month + 1));
   return VariableForecastContext(
     granularity: ForecastGranularity.month,
-    train: DailySeries(
-      startDayNumber: 0,
-      variable: const [],
-      recurring: const [],
-      hasRecord: const [],
-    ),
+    train: DailySeries(startDayNumber: 0, variable: const []),
     visibleBins: [range],
     windows: [ForecastWindow(range.start, range.endExclusive)],
     historyBins: history,

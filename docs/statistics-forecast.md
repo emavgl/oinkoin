@@ -280,6 +280,30 @@ survives (default 0, it makes no consistent difference on this data either).
 The lesson worth keeping: **the ranking criterion must be validated on data it
 was not tuned on**, exactly like the forecast itself.
 
+## Cost and size
+
+One chart refresh, measured with `dart run tool/forecast_perf.dart` (510 records
+of history, desktop JIT): **~3 ms**. A phone is slower, but this runs once per
+chart, not per frame.
+
+Two changes got it there, and both removed code rather than adding it:
+
+* the rolling backtest now replays **only the model that will be used**, not
+  every candidate (-20%);
+* the per-layer results are computed lazily and the app never asks for them
+  (-10%).
+
+The engine is 2.3k lines including the forecast types and the date helpers,
+down from 4.6k. What was deleted in total: Holt-Winters and its grid search,
+Croston/TSB, the weekday profile and its shrinkage fitting, the ensemble, the
+weighted blend, the model-selection race with its knobs, the MASE metric, the
+per-layer accuracy report, the confidence enum, and about ten numeric helpers
+that no longer had callers.
+
+The public surface is now: `forecast()` (what the chart calls),
+`forecastAll()` (the benchmark), `backtest()` (residuals for the interval) and
+the settings that actually change a number.
+
 ## Limitations
 
 * The forecast needs history: with fewer than ~15 active days the engine shows
