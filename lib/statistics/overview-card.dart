@@ -107,9 +107,17 @@ class OverviewCard extends StatelessWidget {
     }).toList();
   }
 
-  /// Hue of the forecast swatch: the series colour for spending and income, and
-  /// the neutral one for a net balance, which has no single hue.
-  Color? _swatchTint(Color color) => isBalance ? null : color;
+  /// Hue of the forecast swatch, taken from the series' own direction: red for
+  /// spending, green for income, and the neutral one for a net balance, which is
+  /// a difference and has no single hue.
+  ///
+  /// Deliberately not from [getAmountColor]: that returns null unless the user
+  /// enabled coloured amounts, and the swatch would turn neutral for everyone
+  /// else.
+  Color? get _swatchTint {
+    if (isBalance) return null;
+    return (forecast?.sign ?? 1) < 0 ? Colors.redAccent : Colors.green;
+  }
 
   String _formatAmount(double value) {
     final currency = getDefaultCurrency();
@@ -161,9 +169,6 @@ class OverviewCard extends StatelessWidget {
       final projection = _projectionForSelectionOrPeriod ?? 0;
       // The sign comes from the series, not from the (empty) records: expenses
       // are negative, income positive, and a net balance carries its own.
-      final signed = (forecast?.sign ?? 1) * projection;
-      final color = getAmountColor(signed, Theme.of(context).brightness) ??
-          Theme.of(context).colorScheme.onSurface;
       // The swatch says "estimate" on its own; the word would leave little room
       // for the number at this size.
       return Row(
@@ -171,14 +176,14 @@ class OverviewCard extends StatelessWidget {
         children: [
           ForecastSwatch.tinted(
             size: 14,
-            tint: _swatchTint(color),
+            tint: _swatchTint,
             neutral: Theme.of(context).colorScheme.onSurface,
           ),
           const SizedBox(width: 8),
           Flexible(
             child: Text(
               _formatAmount(projection),
-              style: mainStyle?.copyWith(color: color),
+              style: mainStyle,
               overflow: TextOverflow.ellipsis,
             ),
           ),
@@ -416,7 +421,7 @@ class OverviewCard extends StatelessWidget {
                     padding: const EdgeInsets.only(left: 1),
                     child: ForecastLine(
                       projectedTotal: _projectionForSelectionOrPeriod!,
-                      tint: _swatchTint(color),
+                      tint: _swatchTint,
                     ),
                   ),
                 ],
