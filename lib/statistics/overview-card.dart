@@ -299,7 +299,13 @@ class OverviewCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (records.isEmpty) return SizedBox.shrink();
+    // An empty record list is not enough to hide the card: a bar that is only an
+    // estimate has no records at all, and it is exactly the bar whose projection
+    // the reader just asked for.
+    final hasRecords = records.isNotEmpty;
+    final hasSelectionOrProjection =
+        selectedAmount != null || forecast != null || selectedRecords.isNotEmpty;
+    if (!hasRecords && !hasSelectionOrProjection) return SizedBox.shrink();
 
     // Cache computed values — getters iterate over all records each call
     final average = averageValue;
@@ -361,12 +367,16 @@ class OverviewCard extends StatelessWidget {
                         ForecastLine(projectedTotal: _projectionForSelectionOrPeriod!),
                   ),
                 ],
-                const SizedBox(height: 2),
-                _buildStatAmountLine(
-                    context, averageLabelKey, average, originalCurrency),
-                const SizedBox(height: 2),
-                _buildStatAmountLine(
-                    context, medianLabelKey, median, originalCurrency),
+                // The period's own statistics only mean something when there
+                // are records; for a projected bar they would read "0 a day".
+                if (hasRecords) ...[
+                  const SizedBox(height: 2),
+                  _buildStatAmountLine(
+                      context, averageLabelKey, average, originalCurrency),
+                  const SizedBox(height: 2),
+                  _buildStatAmountLine(
+                      context, medianLabelKey, median, originalCurrency),
+                ],
               ],
             ),
           ),
