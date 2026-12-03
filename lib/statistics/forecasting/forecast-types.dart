@@ -255,17 +255,12 @@ class ForecastResult {
   /// Set when no forecast was produced.
   final ForecastDisabledReason? disabledReason;
 
-  /// Robust daily rate of variable spending (magnitude) used by the pace
-  /// estimate, when available.
-  final double? variableDailyRate;
-
   const ForecastResult({
     required this.granularity,
     required this.bins,
     required this.sign,
     this.method,
     this.disabledReason,
-    this.variableDailyRate,
   });
 
   /// A result that carries observed values only.

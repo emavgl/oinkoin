@@ -200,19 +200,16 @@ class _RecurringAmounts {
 
 /// Forecast engine for the statistics bar chart.
 ///
-/// The pipeline is layered, from deterministic to statistical:
+/// Two parts, and the order matters:
 ///
-/// 0. **Recurring projection** — rent, salary, subscriptions are *known*, not
-///    estimated.
-/// 1. **Pace** — robust per-day rate of variable spending.
-/// 2. **Seasonal naive** — the same bin position in the previous cycles.
-/// 3. **Weekday profile** — multiplicative day-of-week factors.
-/// 4. **Holt-Winters** — damped trend + weekly seasonality.
-/// 5. **Croston/TSB** — for sparse series.
+/// 1. **Known movements**: records the user already dated in the future, plus the
+///    recurring patterns projected forward. Added as they are.
+/// 2. **Variable spending**: one model, from `defaultModels()`. Its estimate is
+///    scaled down over the days the known amounts already cover, so a known rent
+///    replaces that day's average instead of being added to it.
 ///
-/// The deterministic part is always added; the variable part comes from a
-/// single layer, chosen per user by a rolling-origin backtest on that user's
-/// own history.
+/// The interval comes from a rolling-origin backtest of the same model on the
+/// user's own history: it sizes the uncertainty, it does not choose the model.
 class SpendingForecaster {
   /// How many cycles of history the window covers.
   ///
@@ -543,7 +540,6 @@ class SpendingForecaster {
       bins: bins,
       sign: sign,
       method: method,
-      variableDailyRate: pace.dailyRate,
     );
   }
 

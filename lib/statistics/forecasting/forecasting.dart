@@ -1,9 +1,10 @@
 /// Pure-Dart spending forecaster used by the statistics charts.
 ///
-/// Layered, from deterministic to statistical: recurring projection (layer 0),
-/// pace (1), seasonal naive (2), weekday profile (3), damped Holt-Winters (4),
-/// Croston/TSB (5). The engine picks the best layer per user with a
-/// rolling-origin backtest on that user's own history.
+/// Two parts, both deterministic to start with: the recurring movements the app
+/// already knows (rent, salary, subscriptions) are projected exactly, and the
+/// remaining variable spending is estimated by one model, `EmaForecastingModel`,
+/// which behaves differently per interval — see `docs/statistics-forecast.md`
+/// for the measurements behind every choice.
 library;
 
 export 'daily-series.dart';

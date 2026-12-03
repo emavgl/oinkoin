@@ -184,39 +184,3 @@ DateTime previousBinStart(ForecastGranularity granularity, DateTime binStart) {
       return DateTime(binStart.year - 1);
   }
 }
-
-/// Start of the bin that contains [day], at the given granularity.
-DateTime binStartOf(ForecastGranularity granularity, DateTime day) {
-  switch (granularity) {
-    case ForecastGranularity.day:
-      return dayStart(day);
-    case ForecastGranularity.week:
-      return weekBinStart(day);
-    case ForecastGranularity.month:
-      return monthStart(day);
-    case ForecastGranularity.year:
-      return yearStart(day);
-  }
-}
-
-/// End (exclusive) of the bin that contains [day].
-///
-/// Mirrors `getEndOfInterval()` in `statistics-utils.dart` for the same
-/// granularities: for week bins the end is capped at the end of the month.
-DateTime binEndOf(ForecastGranularity granularity, DateTime day) {
-  switch (granularity) {
-    case ForecastGranularity.day:
-      return addDays(dayStart(day), 1);
-    case ForecastGranularity.week:
-      final start = weekBinStart(day);
-      if (start.day == 29) {
-        return nextMonthStart(start);
-      }
-      return addDays(start, 7);
-    case ForecastGranularity.month:
-      return nextMonthStart(day);
-    case ForecastGranularity.year:
-      return nextYearStart(day);
-  }
-}
-

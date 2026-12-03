@@ -6,7 +6,7 @@ import 'forecast-date-utils.dart';
 import 'forecast-math.dart' as m;
 import 'forecast-types.dart';
 
-/// Deterministic projection of recurring movements (layer 0).
+/// Deterministic projection of recurring movements.
 ///
 /// The app already generates the next occurrences of a recurrence pattern and
 /// passes them as `isFutureRecord`s, so in the normal path this class has
@@ -227,7 +227,7 @@ int positionInCycle(ForecastGranularity granularity, DateTime binStart) {
   }
 }
 
-/// Robust daily rate of variable spending (layer 1).
+/// Robust daily rate of variable spending.
 class PaceEstimate {
   /// Baseline variable spending per day (magnitude).
   final double dailyRate;
@@ -244,8 +244,7 @@ class PaceEstimate {
 ///
 /// Day-of-week factors used to live here and were removed: on the reference
 /// data set "average x weekday profile" was indistinguishable from the plain
-/// average (213.8 vs 209.5 mean absolute error per weekly bin), so they were
-/// noise carrying a maintenance cost.
+/// average (213.8 vs 209.5 mean absolute error per weekly bin).
 PaceEstimate estimatePace(
   DailySeries train,
   ForecastSettings settings, {
@@ -393,7 +392,7 @@ List<double> positionalMedianForecast(
   }, growable: false);
 }
 
-/// Layer 0 as a "model": assume there is no variable spending at all.
+/// The model for a user who records no variable spending at all.
 ///
 /// It wins the backtest whenever a user only tracks scheduled movements (rent,
 /// subscriptions), and it is the honest answer for someone who just installed

@@ -78,18 +78,8 @@ DateTime weekBinStart(DateTime value) {
   return DateTime(value.year, value.month, day);
 }
 
-/// 1 = Monday ... 7 = Sunday.
-int isoWeekday(DateTime value) => value.weekday;
-
 /// 1 = Monday ... 7 = Sunday, from a [dayNumber].
 ///
-/// Day 0 (1970-01-01) was a Thursday, hence the `+ 3` offset. This avoids
-/// allocating a `DateTime` for every day of every model fit, which dominates
-/// the runtime of the Holt-Winters grid search.
+/// Day 0 (1970-01-01) was a Thursday, hence the `+ 3` offset. Avoids allocating
+/// a `DateTime` for every day of a series.
 int weekdayOfDayNumber(int dayNumber) => ((dayNumber + 3) % 7) + 1;
-
-/// Number of days in the month containing [value].
-int daysInMonth(DateTime value) => DateTime(value.year, value.month + 1, 0).day;
-
-/// Lexicographic comparison helper used by the series builder.
-int compareDay(DateTime a, DateTime b) => dayNumber(a) - dayNumber(b);
