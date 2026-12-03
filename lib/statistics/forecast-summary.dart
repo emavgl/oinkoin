@@ -23,6 +23,25 @@ class ForecastSwatch extends StatelessWidget {
     required this.stripe,
   });
 
+  /// Swatch in the series' own hue when [tint] is given, neutral grey otherwise.
+  ///
+  /// Red for spending, green for income; a net balance has no single hue, so it
+  /// keeps the neutral one used since the estimate was introduced.
+  factory ForecastSwatch.tinted({
+    Key? key,
+    double size = 11,
+    Color? tint,
+    required Color neutral,
+  }) {
+    final base = tint ?? neutral;
+    return ForecastSwatch(
+      key: key,
+      size: size,
+      fill: base.withAlpha(tint == null ? 28 : 45),
+      stripe: base.withAlpha(tint == null ? 110 : 170),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return SizedBox(
@@ -87,12 +106,17 @@ class ForecastLine extends StatelessWidget {
   /// What the thing is heading to: recorded plus the estimate.
   final double projectedTotal;
 
+  /// Series hue for the swatch: red for spending, green for income. Null for a
+  /// net balance, which has no single hue and stays neutral.
+  final Color? tint;
+
   final TextStyle? style;
   final bool showSwatch;
 
   const ForecastLine({
     super.key,
     required this.projectedTotal,
+    this.tint,
     this.style,
     this.showSwatch = true,
   });
@@ -110,9 +134,9 @@ class ForecastLine extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (showSwatch) ...[
-          ForecastSwatch(
-            fill: theme.colorScheme.onSurface.withAlpha(28),
-            stripe: theme.colorScheme.onSurface.withAlpha(110),
+          ForecastSwatch.tinted(
+            tint: tint,
+            neutral: theme.colorScheme.onSurface,
           ),
           const SizedBox(width: 6),
         ],

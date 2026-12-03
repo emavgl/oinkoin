@@ -107,6 +107,10 @@ class OverviewCard extends StatelessWidget {
     }).toList();
   }
 
+  /// Hue of the forecast swatch: the series colour for spending and income, and
+  /// the neutral one for a net balance, which has no single hue.
+  Color? _swatchTint(Color color) => isBalance ? null : color;
+
   String _formatAmount(double value) {
     final currency = getDefaultCurrency();
     return currency != null && currency.isNotEmpty
@@ -160,16 +164,24 @@ class OverviewCard extends StatelessWidget {
       final signed = (forecast?.sign ?? 1) * projection;
       final color = getAmountColor(signed, Theme.of(context).brightness) ??
           Theme.of(context).colorScheme.onSurface;
+      // Same wording and same swatch as the small line, only bigger: the reader
+      // sees "swatch + Forecast: amount" in both places.
       return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          ForecastSwatch(
+          ForecastSwatch.tinted(
             size: 14,
-            fill: Theme.of(context).colorScheme.onSurface.withAlpha(28),
-            stripe: Theme.of(context).colorScheme.onSurface.withAlpha(110),
+            tint: _swatchTint(color),
+            neutral: Theme.of(context).colorScheme.onSurface,
           ),
           const SizedBox(width: 8),
-          Text(_formatAmount(projection), style: mainStyle?.copyWith(color: color)),
+          Flexible(
+            child: Text(
+              "${'Forecast'.i18n}: ${_formatAmount(projection)}",
+              style: mainStyle?.copyWith(color: color),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
         ],
       );
     }
@@ -402,8 +414,10 @@ class OverviewCard extends StatelessWidget {
                   const SizedBox(height: 2),
                   Padding(
                     padding: const EdgeInsets.only(left: 1),
-                    child:
-                        ForecastLine(projectedTotal: _projectionForSelectionOrPeriod!),
+                    child: ForecastLine(
+                      projectedTotal: _projectionForSelectionOrPeriod!,
+                      tint: _swatchTint(color),
+                    ),
                   ),
                 ],
                 // The period's own statistics only mean something when there

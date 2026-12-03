@@ -200,11 +200,13 @@ void main() {
       ),
     ));
     expect(tester.takeException(), isNull);
-    // With nothing recorded, the estimate *is* the number, marked as an estimate
-    // by the hatched swatch: printing 0 next to it said nothing.
+    // With nothing recorded the estimate *is* the number, written like the small
+    // line (swatch, then "Forecast: amount"), so the separate line would repeat
+    // it and is not drawn.
     expect(find.byType(ForecastSwatch), findsOneWidget);
+    expect(find.textContaining('Forecast'), findsOneWidget);
     expect(find.textContaining('1,087'), findsOneWidget);
-    expect(find.textContaining('Forecast'), findsNothing);
+    expect(find.byType(ForecastLine), findsNothing);
   });
 
   testWidgets('the year view really feeds the estimate into the bars',
