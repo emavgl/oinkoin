@@ -640,7 +640,31 @@ answer is wanted.
 Locked by two tests: the remainder must grow by more than 20%, and the month must
 not extrapolate the hot week (under 1,000 EUR).
 
-## One model per interval, and the median lives inside it
+## One model, every interval
+
+The application ships **a single model**, `EmaForecastingModel`, which degenerates
+by interval:
+
+| interval | what it does | why |
+|---|---|---|
+| day (week view) | pace, or the median of the same day of previous months when the series is sparse | a salary-sized slice every day is nonsense; on a dense series the day of the month carries little signal |
+| week (month view) | median of the same position over twelve months, no decay | the shape lives in the position, and a decay across months costs 58 EUR of error per bin |
+| month (year view) | weighted analogue across years plus the earlier months of the current year | the best layer where a month has to be believable on its own |
+| year | pace | one bin per year: there is no position to compare |
+
+`AverageModel` and `MedianModel` are gone. The first is preserved in
+`tool/benchmark-models.dart` as `PaceModel`, because the benchmark needs the
+"no shape at all" baseline to keep justifying everything above; the second was a
+median of the *days*, a different and worse quantity. The settings entry that let
+the user pick between them is removed with them: with one model the choice was a
+formality, and a leftover "median" preference from an older version resolves to
+the model that exists (covered by a test).
+
+The measured result is unchanged by the consolidation — the code moved, the
+numbers did not: 73.0 / 206 (month, expenses), 98.0 / 677 (month, income),
+384.1 / 2,558 (year, expenses), 920.6 / 11,628 (year, income).
+
+## The shapes that were absorbed, and the ones that were not
 
 The objective is not the same on both views: on the month view only the
 **projected total** matters (nobody reads the individual weekly bars), while on

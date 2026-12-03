@@ -238,7 +238,6 @@ class SpendingForecaster {
 
   static List<VariableForecastModel> defaultModels() => [
         RecurringOnlyModel(),
-        AverageModel(),
         EmaForecastingModel(),
       ];
 
@@ -865,13 +864,14 @@ class SpendingForecaster {
         // median day is ~30% of the mean day, and a projected total built from
         // medians is systematically low. Measured on the reference history,
         // the average is also better on the week total (MAE 197 vs 215).
-        ForecastGranularity.day => ForecastMethod.average,
-        // Weekly bins: the analogue in its degenerate form, which is the
-        // per-position median. Measured equal on the projected total (183
-        // against 189) and it is one model instead of two.
-        ForecastGranularity.week => ForecastMethod.emaForecasting,
-        ForecastGranularity.month => ForecastMethod.emaForecasting,
-        ForecastGranularity.year => ForecastMethod.average,
+        // One model for every interval: the analogue, which degenerates into a
+        // per-position median on weekly bins, into the pace on daily and yearly
+        // ones, and into the weighted analogue on monthly ones.
+        ForecastGranularity.day ||
+        ForecastGranularity.week ||
+        ForecastGranularity.month ||
+        ForecastGranularity.year =>
+          ForecastMethod.emaForecasting,
       };
 
   /// Interval width and confidence for the chosen model.

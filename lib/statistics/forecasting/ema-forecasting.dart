@@ -74,14 +74,7 @@ class EmaForecastingModel extends VariableForecastModel {
   ForecastMethod get method => ForecastMethod.emaForecasting;
 
   @override
-  bool isApplicable(VariableForecastContext ctx) {
-    // On daily bins "the same day of the month in previous months" plus "the
-    // previous days of this month" is too noisy: the benchmark shows it losing
-    // to a flat average there, while it is the best layer on weekly/monthly
-    // bins. Only enable it where a bin averages several days.
-    if (ctx.granularity == ForecastGranularity.day) return false;
-    return ctx.historyBins.isNotEmpty;
-  }
+  bool isApplicable(VariableForecastContext ctx) => true;
 
   /// Weekly bins use the same idea in its degenerate form.
   ///
@@ -160,8 +153,36 @@ class EmaForecastingModel extends VariableForecastModel {
     return 1 + weeklyLevelWeight * (ratio - 1);
   }
 
+  /// The pace: the winsorized average daily rate over the days that still have
+  /// to happen. What daily and yearly bins fall back to.
+  List<double> _pace(VariableForecastContext ctx) {
+    final rate = ctx.pace.dailyRate;
+    return List<double>.generate(
+      ctx.visibleBins.length,
+      (i) => rate * ctx.windowFor(i).days,
+      growable: false,
+    );
+  }
+
   @override
   List<double> forecastBins(VariableForecastContext ctx) {
+    // A bin that spans a whole year is one number per year: there is no
+    // position to compare and no analogue short of "last year", so the pace is
+    // the honest estimate.
+    if (ctx.granularity == ForecastGranularity.year) return _pace(ctx);
+
+    // A sparse daily series (income arrives once or twice a month) cannot be
+    // described by a rate: it would invent a salary-sized slice every day. There
+    // the estimate is the median of the same day of previous months, most of
+    // which are empty — which is the answer. On a dense series the day of the
+    // month carries little signal and the pace measures better.
+    if (ctx.granularity == ForecastGranularity.day) {
+      final density = ctx.train.length == 0
+          ? 1.0
+          : ctx.train.variableActiveDays / ctx.train.length;
+      return density < 0.5 ? positionalMedianForecast(ctx) : _pace(ctx);
+    }
+
     // Index the history once: by position inside the cycle (group 1) and in
     // chronological order per cycle (group 2).
     final byPosition = <int, List<BinObservation>>{};

@@ -393,39 +393,6 @@ List<double> positionalMedianForecast(
   }, growable: false);
 }
 
-/// Layer 1: the winsorized average daily rate, spread over the days that still
-/// have to happen.
-///
-/// The shape of a period is not modelled here. On weekly bins the analogue layer
-/// carries it as a per-position median; on daily and yearly bins a flat rate is
-/// what the benchmark prefers. What this layer adds is the *level*, estimated
-/// from the recent days with the top tail clamped, so one big purchase does not
-/// set the pace.
-class AverageModel extends VariableForecastModel {
-  @override
-  ForecastMethod get method => ForecastMethod.average;
-
-  @override
-  List<double> forecastBins(VariableForecastContext ctx) {
-    // A sparse daily series (income arrives once or twice a month) cannot be
-    // described by a rate: it would invent a salary-sized slice every day. There
-    // the estimate comes from the same day of previous months, most of which are
-    // empty — which is the answer.
-    final density = ctx.train.length == 0
-        ? 1.0
-        : ctx.train.variableActiveDays / ctx.train.length;
-    if (ctx.granularity == ForecastGranularity.day && density < 0.5) {
-      return positionalMedianForecast(ctx);
-    }
-    final rate = ctx.pace.dailyRate;
-    return List<double>.generate(
-      ctx.visibleBins.length,
-      (i) => rate * ctx.windowFor(i).days,
-      growable: false,
-    );
-  }
-}
-
 /// Layer 0 as a "model": assume there is no variable spending at all.
 ///
 /// It wins the backtest whenever a user only tracks scheduled movements (rent,

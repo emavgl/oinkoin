@@ -318,18 +318,19 @@ void main() {
   });
 
   group('forced model fallback', () {
-    test('a forced model that does not apply falls back and still forecasts',
+    test('a forced model that is not installed falls back and still forecasts',
         () {
-      // EmaForecasting is not offered on daily bins. Forcing it must not leave
-      // the chart without an estimate (it used to: the forecasts were computed
-      // for the forced model only, then the fallback found nothing).
+      // `average` is no longer shipped (the analogue absorbed it). A setting
+      // left over from an older version asks for it: the engine must resolve to
+      // the model it has instead of leaving the chart empty — it used to compute
+      // the forecasts for the requested model only, then find nothing.
       final records = syntheticRecords(
         start: DateTime(2025, 1, 1),
         end: DateTime(2026, 6, 19),
       );
       final result = SpendingForecaster(
         settings: const ForecastSettings(
-            forcedMethod: ForecastMethod.emaForecasting),
+            forcedMethod: ForecastMethod.average),
       ).forecast(
         records: const [],
         history: records,
@@ -340,7 +341,7 @@ void main() {
       );
 
       expect(result.hasForecast, isTrue);
-      expect(result.method, ForecastMethod.average);
+      expect(result.method, ForecastMethod.emaForecasting);
       final future = result.bins.where((b) => b.isFuture);
       expect(future, isNotEmpty);
       expect(future.every((b) => b.forecast > 0), isTrue);

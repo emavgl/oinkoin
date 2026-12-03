@@ -13,6 +13,7 @@
 //
 // Usage: dart run tool/forecast_personas.dart
 import 'package:piggybank/statistics/forecasting/forecasting.dart';
+import 'benchmark-models.dart';
 
 class Persona {
   final String name;
@@ -41,7 +42,7 @@ void main(List<String> args) {
   final ema = _parseEma(emaSpec);
   final models = <VariableForecastModel>[
     RecurringOnlyModel(),
-    AverageModel(),
+    PaceModel(),
     ema,
   ];
 

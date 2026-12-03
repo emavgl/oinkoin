@@ -62,7 +62,6 @@ class PreferencesKeys {
 
   // Which model estimates the missing part of the period. 'auto' lets the
   // engine pick one per interval; any other value forces that model.
-  static const forecastMethod = 'forecastMethod';
 
   // Homepage
   static const homepageTimeInterval = 'homepageTimeInterval';

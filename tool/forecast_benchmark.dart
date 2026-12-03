@@ -24,6 +24,7 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:piggybank/statistics/forecasting/forecasting.dart';
+import 'benchmark-models.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
@@ -346,7 +347,7 @@ int? _intArg(List<String> args, String name) {
 List<VariableForecastModel> _modelsByName(Set<String> names, {String? emaSpec}) {
   final available = <String, VariableForecastModel Function()>{
     'recurring': RecurringOnlyModel.new,
-    'average': AverageModel.new,
+    'average': PaceModel.new,
     'emaForecasting': EmaForecastingModel.new,
   };
   final ema = _parseEma(emaSpec);
