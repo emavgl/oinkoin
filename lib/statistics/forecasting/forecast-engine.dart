@@ -144,34 +144,17 @@ class SpendingForecaster {
     );
 
     final windows = _fitting.windows(visibleRanges, cutoff);
-    var method = _fitting.methodFor(granularity);
-    var variableForecasts = _fitting.forecastAllModels(
+    final forecasts = _forecastByInterval(
       context,
       granularity,
       visibleRanges,
-      windows: windows,
-      only: {method},
+      windows,
     );
-
-    // The user forced a model that does not apply to this interval: fall back
-    // to the built-in choice for the interval, and *recompute* for it. Only
-    // resolving the name here would leave the map holding the forced model.
-    if (!variableForecasts.containsKey(method) &&
-        settings.forcedMethod != null) {
-      method = _fitting.methodFor(granularity, ignoreForced: true);
-      variableForecasts = _fitting.forecastAllModels(
-        context,
-        granularity,
-        visibleRanges,
-        windows: windows,
-        only: {method},
-      );
-    }
 
     final selection = _selectionFor(
       report,
-      method,
-      usable: variableForecasts.containsKey(method),
+      forecasts.method,
+      usable: forecasts.values.containsKey(forecasts.method),
     );
 
     final selected = _compose(
@@ -179,8 +162,8 @@ class SpendingForecaster {
       granularity: granularity,
       sign: sign,
       visible: visible,
-      variable:
-          variableForecasts[selection.method] ?? _zeros(visibleRanges.length),
+      variable: forecasts.values[selection.method] ??
+          _zeros(visibleRanges.length),
       recurring: recurringFull,
       method: selection.method,
       sigma: selection.sigma,
@@ -191,14 +174,14 @@ class SpendingForecaster {
       selected: selected,
       observedOnly: observedOnly,
       byMethodBuilder: () {
-        final all = _fitting.forecastAllModels(
+        final perModel = _fitting.forecastAllModels(
           context,
           granularity,
           visibleRanges,
           windows: windows,
         );
         return {
-          for (final entry in all.entries)
+          for (final entry in perModel.entries)
             entry.key: _compose(
               settings: settings,
               granularity: granularity,
@@ -213,6 +196,38 @@ class SpendingForecaster {
         };
       },
     );
+  }
+
+  /// The variable estimate for the interval, with the fallback that keeps the
+  /// chart alive when a forced model is not installed.
+  ///
+  /// Recomputing for the fallback method matters: resolving only the *name*
+  /// would leave the map holding the model that was never fitted.
+  _IntervalForecast _forecastByInterval(
+    _TrainContext context,
+    ForecastGranularity granularity,
+    List<ForecastRange> visibleRanges,
+    List<ForecastWindow> windows,
+  ) {
+    var method = _fitting.methodFor(granularity);
+    var values = _fitting.forecastAllModels(
+      context,
+      granularity,
+      visibleRanges,
+      windows: windows,
+      only: {method},
+    );
+    if (!values.containsKey(method) && settings.forcedMethod != null) {
+      method = _fitting.methodFor(granularity, ignoreForced: true);
+      values = _fitting.forecastAllModels(
+        context,
+        granularity,
+        visibleRanges,
+        windows: windows,
+        only: {method},
+      );
+    }
+    return _IntervalForecast(method, values);
   }
 
   /// Rolling-origin backtest of every candidate model.
@@ -297,4 +312,12 @@ class _Selection {
   final double sigma;
 
   const _Selection({required this.method, required this.sigma});
+}
+
+/// The model an interval resolved to, and its per-model estimates.
+class _IntervalForecast {
+  final ForecastMethod method;
+  final Map<ForecastMethod, List<double>> values;
+
+  const _IntervalForecast(this.method, this.values);
 }

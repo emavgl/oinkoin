@@ -52,6 +52,15 @@ class EmaForecastingModel extends VariableForecastModel {
   /// three cycles would be three months).
   final int weeklyCycles;
 
+  /// Bounds on how far a month may be scaled by its own pace.
+  ///
+  /// A single purchase can make a week ten times the usual; letting that become
+  /// a month ten times the usual would turn one anomaly into a projection. The
+  /// clamp is what keeps the reaction honest, and the measured cost of the whole
+  /// mechanism is 9% on the month total (see docs/statistics-forecast.md).
+  static const double _minLevelRatio = 0.4;
+  static const double _maxLevelRatio = 2.5;
+
   /// How much of the current month's pace is applied to what is left of it.
   ///
   /// Spending correlates within a month: a user who has already spent three
@@ -147,7 +156,7 @@ class EmaForecastingModel extends VariableForecastModel {
     }
     if (ratios.isEmpty) return 1.0;
 
-    final ratio = m.median(ratios).clamp(0.4, 2.5);
+    final ratio = m.median(ratios).clamp(_minLevelRatio, _maxLevelRatio);
     return 1 + weeklyLevelWeight * (ratio - 1);
   }
 

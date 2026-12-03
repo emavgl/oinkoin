@@ -95,7 +95,7 @@ ForecastResult _compose({
     final total = recurringAmount + variableAmount;
     final horizon = vb.isFuture
         ? forecastIndex.toDouble()
-        : math.max(0.15, remainingDays / math.max(1, range.days));
+        : math.max(_minHorizon, remainingDays / math.max(1, range.days));
 
     final halfWidth = sigma * math.sqrt(horizon) * settings.intervalZ;
 
@@ -123,6 +123,13 @@ ForecastResult _compose({
     method: method,
   );
 }
+
+/// Smallest horizon a partially observed bin is given, as a fraction of the bin.
+///
+/// The interval widens with the square root of the horizon, and a bin with one
+/// day left would otherwise get an interval of zero width — a certainty the
+/// model does not have.
+const double _minHorizon = 0.15;
 
 List<double> _zeros(int n) => List<double>.filled(n, 0);
 
