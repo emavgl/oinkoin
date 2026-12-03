@@ -107,6 +107,19 @@ class OverviewCard extends StatelessWidget {
     }).toList();
   }
 
+  /// Where the big number is heading: the selected bar's projection when a bar
+  /// is selected, the period's otherwise. Null when there is nothing to project.
+  double? get _projectionForSelectionOrPeriod {
+    if (selectedAmount != null) {
+      final estimate = selectedForecast;
+      if (estimate == null || estimate <= 0) return null;
+      return selectedAmount! + estimate;
+    }
+    final whole = forecast;
+    if (whole == null || !whole.hasForecast) return null;
+    return whole.projectedTotal;
+  }
+
   Widget _buildMainAmountWidget(BuildContext context, {Color? amountColor}) {
     final defaultCurrency = getDefaultCurrency();
     final mainStyle = Theme.of(context).textTheme.headlineMedium?.copyWith(
@@ -336,16 +349,16 @@ class OverviewCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _buildMainAmountWidget(context, amountColor: amountColor),
-                if (selectedAmount != null &&
-                    selectedForecast != null &&
-                    selectedForecast! > 0) ...[
+                // Where the big number is heading, before the period's own
+                // statistics: the same line and the same place whether a bar is
+                // selected or not, describing respectively that bar and the
+                // whole period.
+                if (_projectionForSelectionOrPeriod != null) ...[
                   const SizedBox(height: 2),
                   Padding(
                     padding: const EdgeInsets.only(left: 1),
-                    child: ForecastBinLine(
-                      projectedTotal:
-                          (selectedAmount ?? 0) + selectedForecast!,
-                    ),
+                    child:
+                        ForecastLine(projectedTotal: _projectionForSelectionOrPeriod!),
                   ),
                 ],
                 const SizedBox(height: 2),
@@ -354,18 +367,6 @@ class OverviewCard extends StatelessWidget {
                 const SizedBox(height: 2),
                 _buildStatAmountLine(
                     context, medianLabelKey, median, originalCurrency),
-                // Only for the whole period: when a bar or a pie slice is
-                // selected the big number describes that selection, and a
-                // period-level projection next to it would be misleading.
-                if (forecast != null &&
-                    forecast!.hasForecast &&
-                    selectedAmount == null) ...[
-                  const SizedBox(height: 6),
-                  Padding(
-                    padding: const EdgeInsets.only(left: 1),
-                    child: ForecastSummaryLine(forecast: forecast!),
-                  ),
-                ],
               ],
             ),
           ),

@@ -70,81 +70,31 @@ class _SwatchPainter extends CustomPainter {
       oldDelegate.fill != fill || oldDelegate.stripe != stripe;
 }
 
-/// One line: swatch + "Forecast: 1.850,00 EUR (1.600,00 - 2.100,00)".
+/// One line: swatch + "Forecast: 1.850,00 EUR".
 ///
-/// Deliberately a *secondary* line: the recorded total stays the only big
-/// number, and this one is styled like the other small statistics. It answers
-/// "where is this period heading?" without pretending to be money already
-/// spent (Claus Wilke, Fundamentals of Data Visualization, ch. on uncertainty;
-/// NN/g on progressive disclosure).
-class ForecastSummaryLine extends StatelessWidget {
-  final ForecastResult forecast;
-  final TextStyle? style;
-  final bool showSwatch;
-
-  const ForecastSummaryLine({
-    super.key,
-    required this.forecast,
-    this.style,
-    this.showSwatch = true,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final currency = getDefaultCurrency();
-
-    String fmt(double value) => currency != null && currency.isNotEmpty
-        ? formatCurrencyAmount(value, currency)
-        : getCurrencyValueString(value);
-
-    final text = "${'Forecast'.i18n}: ${fmt(forecast.projectedTotal)} "
-        "(${fmt(forecast.projectedTotalLow)} - "
-        "${fmt(forecast.projectedTotalHigh)})";
-
-    final baseStyle = style ?? theme.textTheme.bodySmall;
-    final color = theme.textTheme.bodySmall?.color?.withAlpha(179);
-
-    final swatch = ForecastSwatch(
-      fill: theme.colorScheme.onSurface.withAlpha(28),
-      stripe: theme.colorScheme.onSurface.withAlpha(110),
-    );
-
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (showSwatch) ...[
-          swatch,
-          const SizedBox(width: 6),
-        ],
-        Flexible(
-          child: Text(
-            text,
-            style: baseStyle?.copyWith(color: color),
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// One line for a *single selected bin*: swatch + "Forecast: 1.087,00 EUR".
+/// Used for a whole period and for a single selected bar, with the same wording
+/// and the same place (right under the big number): both say where that thing is
+/// heading, recorded amounts included. The interval around the estimate stays
+/// available in the data but is not printed — two numbers in different formats
+/// for the same idea was the confusion.
 ///
-/// Used when the user taps a bar: the big number stays what was recorded, and
-/// this line says how much of what the bar shows is an estimate. Without it the
-/// card reads 0 EUR for a bar that visibly reaches 1.300 EUR.
-class ForecastBinLine extends StatelessWidget {
-  /// What the bin is heading to: recorded plus the estimate, the same meaning
-  /// [ForecastSummaryLine] gives to the number for a whole period.
+/// Deliberately a *secondary* line: the recorded total stays the only big number,
+/// and this one is styled like the other small statistics. It answers "where is
+/// this heading?" without pretending to be money already spent (Claus Wilke,
+/// Fundamentals of Data Visualization, ch. on uncertainty; NN/g on progressive
+/// disclosure).
+class ForecastLine extends StatelessWidget {
+  /// What the thing is heading to: recorded plus the estimate.
   final double projectedTotal;
 
   final TextStyle? style;
+  final bool showSwatch;
 
-  const ForecastBinLine({
+  const ForecastLine({
     super.key,
     required this.projectedTotal,
     this.style,
+    this.showSwatch = true,
   });
 
   @override
@@ -159,16 +109,18 @@ class ForecastBinLine extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        ForecastSwatch(
-          fill: theme.colorScheme.onSurface.withAlpha(28),
-          stripe: theme.colorScheme.onSurface.withAlpha(110),
-        ),
-        const SizedBox(width: 6),
+        if (showSwatch) ...[
+          ForecastSwatch(
+            fill: theme.colorScheme.onSurface.withAlpha(28),
+            stripe: theme.colorScheme.onSurface.withAlpha(110),
+          ),
+          const SizedBox(width: 6),
+        ],
         Flexible(
           child: Text(
             text,
-            style: (style ?? theme.textTheme.bodySmall)
-                ?.copyWith(color: theme.textTheme.bodySmall?.color?.withAlpha(179)),
+            style: (style ?? theme.textTheme.bodySmall)?.copyWith(
+                color: theme.textTheme.bodySmall?.color?.withAlpha(179)),
             overflow: TextOverflow.ellipsis,
           ),
         ),
