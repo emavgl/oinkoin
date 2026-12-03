@@ -4,7 +4,8 @@ import 'forecast-bins.dart';
 import 'forecast-date-utils.dart';
 import 'forecast-math.dart' as m;
 import 'forecast-types.dart';
-import 'variable-forecaster.dart';
+import 'bin-observation.dart';
+import 'variable-model.dart';
 
 /// Weighted-median analogue forecaster ("EmaForecasting").
 ///

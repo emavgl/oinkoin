@@ -755,6 +755,31 @@ or a 13th salary is not predictable from 12 points of history; the month view
 carries a per-bin median error of 92.8 EUR but a total error of 1,689, which is
 the bonus landing on one bin.
 
+## Where the code lives
+
+`lib/statistics/forecasting/` — pure Dart, no Flutter, so the models can be
+benchmarked from the command line:
+
+| file | responsibility |
+|---|---|
+| `forecast-engine.dart` | `SpendingForecaster`, the orchestration |
+| `forecast-fitting.dart` | fitting to the user's history: training context, model resolution, backtest |
+| `forecast-compose.dart` | turning observations and estimates into bins |
+| `forecast-known-amounts.dart` | the amounts that are already certain, by day |
+| `forecast-bundle.dart` | what one chart receives from the engine |
+| `forecast-types.dart` | the data: records, ranges, bins, settings, result |
+| `forecast-bins.dart` | bin boundaries per granularity |
+| `forecast-date-utils.dart` | day arithmetic on day numbers |
+| `forecast-math.dart` | median, quantiles, weighted median, winsorising |
+| `daily-series.dart` / `record-sets.dart` | records to a day series; direction, de-duplication, sums |
+| `ema-forecasting.dart` | the model: analogue, positional median, or pace |
+| `variable-model.dart` / `bin-observation.dart` | the contract a model implements; what a past bin looks like |
+| `recurring-projection.dart` / `pace.dart` | projecting recurring movements; the robust daily rate |
+
+The three largest files used to be one 921-line engine; the parts are split by
+the question they answer ("what does the past say" versus "what should the chart
+show"), and everything internal stays private to the library through `part`.
+
 ## Cost and size
 
 One chart refresh, measured with `dart run tool/forecast_perf.dart` (510 records

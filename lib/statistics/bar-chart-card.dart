@@ -4,7 +4,6 @@ import 'package:community_charts_common/community_charts_common.dart'
     as common;
 import 'package:community_charts_flutter/community_charts_flutter.dart'
     as charts;
-import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/material.dart';
 import 'package:piggybank/models/record.dart';
 import 'package:piggybank/statistics/forecasting/forecasting.dart'
