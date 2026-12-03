@@ -395,6 +395,57 @@ against 1,283 on the reference history). It is simply below the *mean* month
 the median shape up to the trimmed mean of the cycle totals was measured too:
 it halves the bias (-406 -> -264) and costs 26% of the error (189 -> 238).
 
+### Seasonal naive times a year-over-year factor
+
+"Roughly what I spent last year in this period, times a factor obtained by
+comparing the last months of this year with the same months of last year (like
+inflation)" was implemented in full, with the fallback ladder the idea needs
+(year-earlier period x factor → previous cycle x factor → pace), measured and
+deleted:
+
+| configuration | per-bin error | projected-total error |
+|---|---|---|
+| shipped median / EmaForecasting | 74.9 / 408.6 | 189 / 2,558 |
+| factor from the last 3 months | 103.6 / 854.1 | 259 / 6,426 |
+| factor from the last 12 months, clamped [0.6, 1.6] | 103.6 / 619.1 | 249 / 6,196 |
+| factor from the last 12 months, clamped [0.5, 2.0] | 103.6 / 778.8 | 254 / 6,980 |
+
+The failure is in the premise, not the code: **there is no single factor in this
+history**. The month-over-month ratios run from 0.06 to 1.77, so their median
+(0.56) describes the year and not December. Deciding on the last three months
+gives 0.11, because the two anomalous months of autumn 2025 sit in the window.
+
+And the multiplication has a second problem: it scales a base that is *already*
+at the new level. December 2025 cost 1,356 EUR, in line with the 2026 median
+month of 1,327, so multiplying it by 0.56 predicts 759 EUR against a recent pace
+of 1,173-1,205. In the years where the level doubles the same rule over-predicts
+— measured bias +3,588 EUR on the yearly view.
+
+**Rebuilt with all the years, it gets much closer.** The obvious repair is to
+take the seasonal index as a median over *every* complete year (so one anomalous
+year cannot set it) and the level from the recent months, instead of multiplying
+one year by one factor:
+
+| configuration | per-bin error | projected-total error |
+|---|---|---|
+| shipped (month / year view) | 74.9 / 408.6 | 189 / 2,558 |
+| index from all years, level = last 3 months | 100.8 / 472.8 | 263 / 3,812 |
+| index from all years, level = last 6 months | 96.3 / 409.0 | 232 / 3,714 |
+| index from all years, level = last 12 months | 76.6 / 428.7 | 207 / 4,012 |
+
+That is a large step from 6,196 to 4,012 on the yearly view, so the diagnosis was
+right: the single-year factor was inheriting the anomalies of that year. It still
+does not win, and the reason is worth stating — **the shipped model already is
+this model, without the split.** A per-position median over twelve months equals
+the median level times the median index, computed in one step, so it cannot
+accumulate the two approximation errors separately. On December the two agree
+within 30 EUR (1,234 against 1,205, with October 1,205 and November 1,173 actual).
+
+What survives of the idea is the seasonal structure, and that is already what
+EmaForecasting does: it compares the target with the same period of previous
+years, and it uses several years with weights instead of one year times a single
+number, which is what makes it survive a level that moves unevenly.
+
 Four more lessons, each of which cost a wrong decision somewhere:
 
 1. **Huber sits on top of the median.** Discarding the magnitude costs nothing
