@@ -38,7 +38,11 @@ void main() {
       history.add(_expense(day, 20));
       day = day.add(const Duration(days: 1));
     }
-    final visible = const <Record>[];
+    // The displayed month has a couple of records; the selected week does not.
+    final visible = <Record>[
+      _expense(from, 30),
+      _expense(from.add(const Duration(days: 1)), 30),
+    ];
 
     // The last week of the month, entirely in the future: no records at all.
     final futureWeek = DateTime(now.year, now.month, 22);
@@ -67,5 +71,9 @@ void main() {
         reason: 'the selected week has an estimate that never reached the card');
     // Nothing recorded there: the estimate is the number, not zero.
     expect(find.byType(ForecastSwatch), findsOneWidget);
+    // And the period's statistics do not vanish: they describe the period, as on
+    // the other tabs.
+    expect(find.textContaining('Average of'), findsOneWidget);
+    expect(find.textContaining('Median of'), findsOneWidget);
   });
 }

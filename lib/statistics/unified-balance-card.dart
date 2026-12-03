@@ -268,7 +268,10 @@ class _UnifiedBalanceCardState extends State<UnifiedBalanceCard> {
         OverviewCard(
           widget.from,
           widget.to,
-          _getFilteredRecords(),
+          // The whole period, like the other tabs: the card derives the
+          // selection's amount from `selectedRecords`, and the period's average
+          // and median stay meaningful while a bar is selected.
+          widget.records,
           widget.aggregationMethod,
           isBalance: true,
           walletCurrencyMap: widget.walletCurrencyMap,
@@ -277,8 +280,9 @@ class _UnifiedBalanceCardState extends State<UnifiedBalanceCard> {
           // one, and a bar that holds only an estimate read as 0 EUR.
           selectedAmount: selected?.netSavings,
           selectedDate: selected?.dateTime,
-          selectedForecast:
-              selected == null || selected.netForecast == 0 ? null : selected.netForecast,
+          selectedForecast: selected == null || selected.netForecast == 0
+              ? null
+              : selected.netForecast,
           selectedRecords: selected == null ? const [] : _getFilteredRecords(),
           actions: [
             OverviewCardAction(
