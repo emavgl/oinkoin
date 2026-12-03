@@ -59,7 +59,6 @@
   "Assign %s to all wallets that have no currency set?": "Assign %s to all wallets that have no currency set?",
   "Assign Currency": "Assign Currency",
   "Authenticate to access the app": "Authenticate to access the app",
-  "Auto": "Auto",
   "Auto decimal input": "Auto decimal input",
   "Automatic backup retention": "Automatic backup retention",
   "Automatically keep a fresh copy in the storage folder": "Automatically keep a fresh copy in the storage folder",
@@ -213,6 +212,7 @@
   "Enter decryption password": "Enter decryption password",
   "Enter how much 1 unit of each currency equals in %s": "Enter how much 1 unit of each currency equals in %s",
   "Enter your password here": "Enter your password here",
+  "Estimate the part of the period that has not happened yet": "Estimate the part of the period that has not happened yet",
   "Every %d %s": "Every %d %s",
   "Every day": "Every day",
   "Every four months": "Every four months",
@@ -504,6 +504,7 @@
   "Show or hide tags in the record list": "Show or hide tags in the record list",
   "Show or hide wallet name in the record list": "Show or hide wallet name in the record list",
   "Show records' notes on the homepage": "Show records' notes on the homepage",
+  "Show statistics forecast": "Show statistics forecast",
   "Show the eye button and enable tap-to-hide amounts": "Show the eye button and enable tap-to-hide amounts",
   "Show the image on the homepage appbar": "Show the image on the homepage appbar",
   "Show wallet bar on the homepage": "Show wallet bar on the homepage",
@@ -619,9 +620,5 @@
   "selected": "selected",
   "space": "space",
   "transfer_tab": "Transfer",
-  "underscore": "underscore",
-  "Show statistics forecast": "Show statistics forecast",
-  "Estimate the part of the period that has not happened yet": "Estimate the part of the period that has not happened yet",
-  "Forecasting model": "Forecasting model",
-  "Which model estimates the missing part of the period": "Which model estimates the missing part of the period"
+  "underscore": "underscore"
 }

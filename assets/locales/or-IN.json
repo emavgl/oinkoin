@@ -59,7 +59,6 @@
   "Assign %s to all wallets that have no currency set?": "ମୁଦ୍ରା ସେଟ୍ ନଥିବା ସମସ୍ତ ୱାଲେଟକୁ %s ନିଯୋଗ କରିବେ?",
   "Assign Currency": "ମୁଦ୍ରା ନିଯୋଗ କରନ୍ତୁ",
   "Authenticate to access the app": "ଆପ୍ ଆକ୍ସେସ୍ ପାଇଁ ପ୍ରମାଣୀକରଣ କରନ୍ତୁ",
-  "Auto": "ସ୍ୱୟଂଚାଳିତ",
   "Auto decimal input": "ସ୍ୱୟଂଚାଳିତ ଦଶମିକ ଇନ୍ପୁଟ",
   "Automatic backup retention": "ସ୍ୱୟଂଚାଳିତ ବ୍ୟାକଅପ ଧାରଣ",
   "Automatically keep a fresh copy in the storage folder": "ଷ୍ଟୋରେଜ୍ ଫୋଲ୍ଡରରେ ସ୍ୱୟଂଚାଳିତ ଭାବେ ତାଜା ନକଲ ରଖନ୍ତୁ",
@@ -213,6 +212,7 @@
   "Enter decryption password": "ଡିକ୍ରିପ୍‌ସନ ପାସୱାର୍ଡ ଦିଅନ୍ତୁ",
   "Enter how much 1 unit of each currency equals in %s": "ପ୍ରତ୍ୟେକ ମୁଦ୍ରାର 1 ୟୁନିଟ %s ରେ କେତେ ସମାନ ତାହା ପ୍ରବେଶ କରନ୍ତୁ",
   "Enter your password here": "ଏଠାରେ ଆପଣଙ୍କ ପାସୱାର୍ଡ ଦିଅନ୍ତୁ",
+  "Estimate the part of the period that has not happened yet": "ଅବଧିର ଯେଉଁ ଅଂଶ ଏପର୍ଯ୍ୟନ୍ତ ଘଟି ନାହିଁ ତାହା ଅନୁମାନ କରେ",
   "Every %d %s": "ପ୍ରତି %d %s",
   "Every day": "ପ୍ରତିଦିନ",
   "Every four months": "ପ୍ରତି ଚାରି ମାସ",
@@ -504,6 +504,7 @@
   "Show or hide tags in the record list": "ରେକର୍ଡ ତାଲିକାରେ ଟ୍ୟାଗ ଦେଖାନ୍ତୁ ବା ଲୁଚାନ୍ତୁ",
   "Show or hide wallet name in the record list": "ରେକର୍ଡ ତାଲିକାରେ ୱାଲେଟ ନାମ ଦେଖାଇ ବା ଲୁକାଇ",
   "Show records' notes on the homepage": "ମୁଖ୍ୟ ପୃଷ୍ଠରେ ରେକର୍ଡ ଟିପ୍ପଣୀ ଦେଖାନ୍ତୁ",
+  "Show statistics forecast": "ପରିସଂଖ୍ୟାନରେ ପୂର୍ବାନୁମାନ ଦେଖାନ୍ତୁ",
   "Show the eye button and enable tap-to-hide amounts": "ଆଖି ବଟନ୍ ଦେଖାଏ ଏବଂ ଟାପ୍ କରି ପରିମାଣ ଲୁଚାଇବାକୁ ଦିଏ",
   "Show the image on the homepage appbar": "ମୁଖ୍ଯ ପୃଷ୍ଠା ଆପ୍ବାରରେ ପ୍ରତିଛିବି ଦେଖାନ୍ତୁ",
   "Show wallet bar on the homepage": "ମୁଖ୍ୟ ପୃଷ୍ଠାରେ ୱାଲେଟ ବାର୍ ଦେଖାନ୍ତୁ",
@@ -619,9 +620,5 @@
   "selected": "ନିର୍ବାଚିତ",
   "space": "ଫାଙ୍କ",
   "transfer_tab": "ଟ୍ରାନ୍ସଫର୍",
-  "underscore": "ଅଣ୍ଡରସ୍କୋର",
-  "Show statistics forecast": "ପରିସଂଖ୍ୟାନରେ ପୂର୍ବାନୁମାନ ଦେଖାନ୍ତୁ",
-  "Estimate the part of the period that has not happened yet": "ଅବଧିର ଯେଉଁ ଅଂଶ ଏପର୍ଯ୍ୟନ୍ତ ଘଟି ନାହିଁ ତାହା ଅନୁମାନ କରେ",
-  "Forecasting model": "ପୂର୍ବାନୁମାନ ମଡେଲ",
-  "Which model estimates the missing part of the period": "ଅବଧିର ବାକି ଅଂଶକୁ କେଉଁ ମଡେଲ ଅନୁମାନ କରେ"
+  "underscore": "ଅଣ୍ଡରସ୍କୋର"
 }

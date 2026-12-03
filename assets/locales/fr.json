@@ -59,7 +59,6 @@
   "Assign %s to all wallets that have no currency set?": "Attribuer %s à tous les portefeuilles sans devise définie ?",
   "Assign Currency": "Attribuer une devise",
   "Authenticate to access the app": "Authentifier pour accéder à l'application",
-  "Auto": "Automatique",
   "Auto decimal input": "Saisie automatique des décimales",
   "Automatic backup retention": "Rétention automatique de la sauvegarde",
   "Automatically keep a fresh copy in the storage folder": "Conserve automatiquement une copie à jour dans le dossier de stockage",
@@ -213,6 +212,7 @@
   "Enter decryption password": "Saisissez un mot de passe de déchiffrement",
   "Enter how much 1 unit of each currency equals in %s": "Entrez combien 1 unité de chaque devise vaut en %s",
   "Enter your password here": "Saisissez votre mot de passe ici",
+  "Estimate the part of the period that has not happened yet": "Estime la partie de la période qui n'a pas encore eu lieu",
   "Every %d %s": "Tous les %d %s",
   "Every day": "Chaque jour",
   "Every four months": "Tous les quatre mois",
@@ -504,6 +504,7 @@
   "Show or hide tags in the record list": "Afficher ou cacher les étiquettes dans la liste des enregistrements",
   "Show or hide wallet name in the record list": "Afficher ou masquer le nom du portefeuille dans la liste des enregistrements",
   "Show records' notes on the homepage": "Afficher les notes des enregistrements sur la page d'accueil",
+  "Show statistics forecast": "Afficher la prévision dans les statistiques",
   "Show the eye button and enable tap-to-hide amounts": "Affiche le bouton œil et permet de masquer les montants en les touchant",
   "Show the image on the homepage appbar": "Afficher l'image dans la barre d'applications de la page d'accueil",
   "Show wallet bar on the homepage": "Afficher la barre de portefeuilles sur la page d'accueil",
@@ -619,9 +620,5 @@
   "selected": "sélectionné",
   "space": "espace",
   "transfer_tab": "Transfert",
-  "underscore": "tiret bas",
-  "Show statistics forecast": "Afficher la prévision dans les statistiques",
-  "Estimate the part of the period that has not happened yet": "Estime la partie de la période qui n'a pas encore eu lieu",
-  "Forecasting model": "Modèle de prévision",
-  "Which model estimates the missing part of the period": "Quel modèle estime la partie manquante de la période"
+  "underscore": "tiret bas"
 }

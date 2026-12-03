@@ -59,7 +59,6 @@
   "Assign %s to all wallets that have no currency set?": "%s öğesini para birimi ayarlanmamış tüm cüzdanlara atansın mı?",
   "Assign Currency": "Para Birimi Ata",
   "Authenticate to access the app": "Uygulamaya erişmek için kimlik doğrulayın",
-  "Auto": "Otomatik",
   "Auto decimal input": "Otomatik ondalık girişi",
   "Automatic backup retention": "Otomatik yedek saklama süresi",
   "Automatically keep a fresh copy in the storage folder": "Depolama klasöründe güncel bir kopyayı otomatik tut",
@@ -213,6 +212,7 @@
   "Enter decryption password": "Şifre çözme parolasını girin",
   "Enter how much 1 unit of each currency equals in %s": "1 birim her para biriminin %s'de ne kadar değer olduğunu girin",
   "Enter your password here": "Parolanızı buraya girin",
+  "Estimate the part of the period that has not happened yet": "Dönemin henüz gerçekleşmemiş kısmını tahmin eder",
   "Every %d %s": "Her %d %s",
   "Every day": "Her gün",
   "Every four months": "Her dört ayda",
@@ -504,6 +504,7 @@
   "Show or hide tags in the record list": "Kayıt listesindeki etiketleri göster/gizle",
   "Show or hide wallet name in the record list": "Kayıt listesinde cüzdan adını göster veya gizle",
   "Show records' notes on the homepage": "Anasayfada kayıt notlarını göster",
+  "Show statistics forecast": "İstatistiklerde tahmini göster",
   "Show the eye button and enable tap-to-hide amounts": "Göz düğmesini gösterir ve dokunarak tutarları gizlemeye olanak tanır",
   "Show the image on the homepage appbar": "Görseli ana sayfa uygulama çubuğunda göster",
   "Show wallet bar on the homepage": "Ana sayfada cüzdan çubuğunu göster",
@@ -619,9 +620,5 @@
   "selected": "seçili",
   "space": "boşluk",
   "transfer_tab": "Transfer",
-  "underscore": "alt çizgi",
-  "Show statistics forecast": "İstatistiklerde tahmini göster",
-  "Estimate the part of the period that has not happened yet": "Dönemin henüz gerçekleşmemiş kısmını tahmin eder",
-  "Forecasting model": "Tahmin modeli",
-  "Which model estimates the missing part of the period": "Dönemin kalan kısmını hangi model tahmin eder"
+  "underscore": "alt çizgi"
 }

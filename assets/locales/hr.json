@@ -59,7 +59,6 @@
   "Assign %s to all wallets that have no currency set?": "Dodijeliti %s svim novčanicima koji nemaju postavljenu valutu?",
   "Assign Currency": "Dodjeli valutu",
   "Authenticate to access the app": "Autentificirajte se za pristup aplikaciji",
-  "Auto": "Automatski",
   "Auto decimal input": "Automatski decimalni unos",
   "Automatic backup retention": "Automatsko čuvanje sigurnosnih kopija",
   "Automatically keep a fresh copy in the storage folder": "Automatski čuvaj svježu kopiju u mapi za pohranu",
@@ -213,6 +212,7 @@
   "Enter decryption password": "Unesite lozinku za dešifriranje",
   "Enter how much 1 unit of each currency equals in %s": "Unesite koliko 1 jedinica svake valute vrijedi u %s",
   "Enter your password here": "Ovdje unesite lozinku",
+  "Estimate the part of the period that has not happened yet": "Procjenjuje dio razdoblja koji se još nije dogodio",
   "Every %d %s": "Svakih %d %s",
   "Every day": "Svaki dan",
   "Every four months": "Svaka četiri mjeseca",
@@ -504,6 +504,7 @@
   "Show or hide tags in the record list": "Prikaži ili sakrij oznake u popisu zapisa",
   "Show or hide wallet name in the record list": "Prikaži ili sakrij naziv novčanika u popisu zapisa",
   "Show records' notes on the homepage": "Prikaži bilješke zapisa na početnoj stranici",
+  "Show statistics forecast": "Prikaži prognozu u statistici",
   "Show the eye button and enable tap-to-hide amounts": "Prikazuje gumb oka i omogućuje skrivanje iznosa dodirom",
   "Show the image on the homepage appbar": "Prikaži sliku u traci aplikacije početne stranice",
   "Show wallet bar on the homepage": "Prikaži traku novčanika na glavnoj stranici",
@@ -619,9 +620,5 @@
   "selected": "odabrano",
   "space": "razmak",
   "transfer_tab": "Prijenos",
-  "underscore": "podvlaka",
-  "Show statistics forecast": "Prikaži prognozu u statistici",
-  "Estimate the part of the period that has not happened yet": "Procjenjuje dio razdoblja koji se još nije dogodio",
-  "Forecasting model": "Model prognoze",
-  "Which model estimates the missing part of the period": "Koji model procjenjuje dio razdoblja koji nedostaje"
+  "underscore": "podvlaka"
 }

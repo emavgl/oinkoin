@@ -59,7 +59,6 @@
   "Assign %s to all wallets that have no currency set?": "Assegnare %s a tüti i portafoi sensa valuta impostà?",
   "Assign Currency": "Assegna Valuta",
   "Authenticate to access the app": "Autentìchete par entrar ne l'app",
-  "Auto": "Automàtego",
   "Auto decimal input": "Inserimento automatico dei desimałi",
   "Automatic backup retention": "Mantien automatico dei backup",
   "Automatically keep a fresh copy in the storage folder": "Tien automaticamente una copia fresca inte ła carteła de archiviasion",
@@ -213,6 +212,7 @@
   "Enter decryption password": "Inserisi ła password par dezifrare",
   "Enter how much 1 unit of each currency equals in %s": "Inserisci quanto 1 unità di ogni valuta equivale in %s",
   "Enter your password here": "Inserisi 'ła to password qua",
+  "Estimate the part of the period that has not happened yet": "El stima ła parte del periodo che no ła xe ncora sucedesta",
   "Every %d %s": "Ogni %d %s",
   "Every day": "Tuti i dì",
   "Every four months": "Onji cuatro mezi",
@@ -504,6 +504,7 @@
   "Show or hide tags in the record list": "Mostra o sconde i tag ne ła lista dei movimenti",
   "Show or hide wallet name in the record list": "Mostra o nascondi il nome del portafoggio nell'elenco dei record",
   "Show records' notes on the homepage": "Mostra łe note dei movimenti ne ła pàzena prinsipałe",
+  "Show statistics forecast": "Mostra ła prevision inte statìsteghe",
   "Show the eye button and enable tap-to-hide amounts": "Mostra el boton ocio e parmete de sconder i inporti tocandołi",
   "Show the image on the homepage appbar": "Mostra l'imàxene ne ła barra de ła pàzena prinsipałe",
   "Show wallet bar on the homepage": "Mostra ła barra dei portafogli a ła pàzena prinsipałe",
@@ -619,9 +620,5 @@
   "selected": "sełezionà",
   "space": "spasio",
   "transfer_tab": "Trasfer.",
-  "underscore": "sotołinea",
-  "Show statistics forecast": "Mostra ła prevision inte statìsteghe",
-  "Estimate the part of the period that has not happened yet": "El stima ła parte del periodo che no ła xe ncora sucedesta",
-  "Forecasting model": "Modèło de prevision",
-  "Which model estimates the missing part of the period": "Qual modèło el stima ła parte che manca del periodo"
+  "underscore": "sotołinea"
 }

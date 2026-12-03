@@ -59,7 +59,6 @@
   "Assign %s to all wallets that have no currency set?": "Назначить %s всем кошелькам без установленной валюты?",
   "Assign Currency": "Назначить валюту",
   "Authenticate to access the app": "Пройдите аутентификацию для доступа к приложению",
-  "Auto": "Авто",
   "Auto decimal input": "Автоматический десятичный ввод",
   "Automatic backup retention": "Автоматическое сохранение резервной копии",
   "Automatically keep a fresh copy in the storage folder": "Автоматически хранить свежую копию в папке хранения",
@@ -213,6 +212,7 @@
   "Enter decryption password": "Введите пароль для расшифровки",
   "Enter how much 1 unit of each currency equals in %s": "Введите, сколько 1 единица каждой валюты стоит в %s",
   "Enter your password here": "Введите ваш пароль здесь",
+  "Estimate the part of the period that has not happened yet": "Оценивает часть периода, которая ещё не прошла",
   "Every %d %s": "Каждые %d %s",
   "Every day": "Ежедневно",
   "Every four months": "Каждые четыре месяца",
@@ -504,6 +504,7 @@
   "Show or hide tags in the record list": "Показать или скрыть теги в списке записей",
   "Show or hide wallet name in the record list": "Показать или скрыть имя кошелька в списке записей",
   "Show records' notes on the homepage": "Показывать заметки записей на главной странице",
+  "Show statistics forecast": "Показывать прогноз в статистике",
   "Show the eye button and enable tap-to-hide amounts": "Показывает кнопку глаза и позволяет скрывать суммы нажатием",
   "Show the image on the homepage appbar": "Показывать изображение в панели приложения на главной странице",
   "Show wallet bar on the homepage": "Показывать панель кошелька на главной странице",
@@ -619,9 +620,5 @@
   "selected": "выбранный",
   "space": "пробел",
   "transfer_tab": "Перевод",
-  "underscore": "подчеркивание",
-  "Show statistics forecast": "Показывать прогноз в статистике",
-  "Estimate the part of the period that has not happened yet": "Оценивает часть периода, которая ещё не прошла",
-  "Forecasting model": "Модель прогноза",
-  "Which model estimates the missing part of the period": "Какая модель оценивает оставшуюся часть периода"
+  "underscore": "подчеркивание"
 }

@@ -59,7 +59,6 @@
   "Assign %s to all wallets that have no currency set?": "هل تريد تعيين %s لجميع المحافظ التي لا تحتوي على عملة محددة؟",
   "Assign Currency": "تعيين عملة",
   "Authenticate to access the app": "المصادقة للوصول إلى التطبيق",
-  "Auto": "تلقائي",
   "Auto decimal input": "إدخال الأرقام العشرية تلقائياً",
   "Automatic backup retention": "مدة الاحتفاظ بالنسخ الاحتياطية التلقائية",
   "Automatically keep a fresh copy in the storage folder": "الاحتفاظ تلقائيًا بنسخة حديثة في مجلد التخزين",
@@ -213,6 +212,7 @@
   "Enter decryption password": "أدخل كلمة مرور فك التشفير",
   "Enter how much 1 unit of each currency equals in %s": "أدخل مقدار 1 وحدة من كل عملة تساوي في %s",
   "Enter your password here": "أدخل كلمة مرورك هنا",
+  "Estimate the part of the period that has not happened yet": "يقدّر الجزء من الفترة الذي لم يمضِ بعد",
   "Every %d %s": "كل %d %s",
   "Every day": "كل يوم",
   "Every four months": "كل أربعة أشهر",
@@ -504,6 +504,7 @@
   "Show or hide tags in the record list": "إظهار أو إخفاء الوسوم في قائمة السجلات",
   "Show or hide wallet name in the record list": "إظهار أو إخفاء اسم المحفظة في قائمة السجلات",
   "Show records' notes on the homepage": "عرض ملاحظات السجلات في الصفحة الرئيسية",
+  "Show statistics forecast": "إظهار التوقعات في الإحصائيات",
   "Show the eye button and enable tap-to-hide amounts": "يُظهر زر العين ويتيح إخفاء المبالغ بالنقر",
   "Show the image on the homepage appbar": "عرض الصورة في شريط التطبيق بالصفحة الرئيسية",
   "Show wallet bar on the homepage": "إظهار شريط المحفظة في الصفحة الرئيسية",
@@ -619,9 +620,5 @@
   "selected": "محدد",
   "space": "فضاء",
   "transfer_tab": "تحويل",
-  "underscore": "واصلة سفلية",
-  "Show statistics forecast": "إظهار التوقعات في الإحصائيات",
-  "Estimate the part of the period that has not happened yet": "يقدّر الجزء من الفترة الذي لم يمضِ بعد",
-  "Forecasting model": "نموذج التوقعات",
-  "Which model estimates the missing part of the period": "أي نموذج يقدّر الجزء المتبقي من الفترة"
+  "underscore": "واصلة سفلية"
 }

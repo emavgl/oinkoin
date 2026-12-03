@@ -59,7 +59,6 @@
   "Assign %s to all wallets that have no currency set?": "कुनै पनि मुद्रा सेट नगरिएका सबै वालेटहरूमा %s तोक्ने हो?",
   "Assign Currency": "मुद्रा तोक्नुहोस्",
   "Authenticate to access the app": "एप खोल्नका लागि प्रमाणित गर्नुहोस्",
-  "Auto": "स्वचालित",
   "Auto decimal input": "स्वचालित दशमलव प्रविष्टि",
   "Automatic backup retention": "स्वचालित ब्याकअप भण्डारण अवधि",
   "Automatically keep a fresh copy in the storage folder": "स्टोरेज फोल्डरमा ताजा प्रतिलिपि स्वतः राख्नुहोस्",
@@ -213,6 +212,7 @@
   "Enter decryption password": "डिक्रिप्सन पासवर्ड प्रविष्ट गर्नुहोस्",
   "Enter how much 1 unit of each currency equals in %s": "प्रत्येक मुद्राको १ एकाई बराबर %s मा कति हुन्छ प्रविष्ट गर्नुहोस्",
   "Enter your password here": "आफ्नो पासवर्ड यहाँ प्रविष्ट गर्नुहोस्",
+  "Estimate the part of the period that has not happened yet": "अझै नबितेको अवधिको भाग अनुमान गर्छ",
   "Every %d %s": "प्रत्येक %d %s",
   "Every day": "हरेक दिन",
   "Every four months": "हरेक चार महिनामा",
@@ -504,6 +504,7 @@
   "Show or hide tags in the record list": "रेकर्ड सूचीमा ट्यागहरू देखाउनुहोस् वा लुकाउनुहोस्",
   "Show or hide wallet name in the record list": "रेकर्ड सूचीमा वालेटको नाम देखाउनुहोस् वा लुकाउनुहोस्",
   "Show records' notes on the homepage": "गृहपृष्ठमा रेकर्डका नोटहरू देखाउनुहोस्",
+  "Show statistics forecast": "तथ्याङ्कमा पूर्वानुमान देखाउनुहोस्",
   "Show the eye button and enable tap-to-hide amounts": "आँखा बटन देखाउँछ र ट्याप गरेर रकम लुकाउन दिन्छ",
   "Show the image on the homepage appbar": "गृहपृष्ठ एपबारमा तस्बिर देखाउनुहोस्",
   "Show wallet bar on the homepage": "गृहपृष्ठमा वालेट बार देखाउनुहोस्",
@@ -619,9 +620,5 @@
   "selected": "चयन गरिएको",
   "space": "स्पेस",
   "transfer_tab": "ट्रान्सफर",
-  "underscore": "अन्डरस्कोर",
-  "Show statistics forecast": "तथ्याङ्कमा पूर्वानुमान देखाउनुहोस्",
-  "Estimate the part of the period that has not happened yet": "अझै नबितेको अवधिको भाग अनुमान गर्छ",
-  "Forecasting model": "पूर्वानुमान मोडेल",
-  "Which model estimates the missing part of the period": "अवधिको बाँकी भाग कुन मोडेलले अनुमान गर्छ"
+  "underscore": "अन्डरस्कोर"
 }

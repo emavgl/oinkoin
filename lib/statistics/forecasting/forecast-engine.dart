@@ -855,24 +855,15 @@ class SpendingForecaster {
     return null;
   }
 
+  /// There is one model. [ForecastSettings.forcedMethod] and
+  /// [ForecastSettings.pinnedMethods] survive only as the benchmark's and the
+  /// tests' levers: a forced method the engine does not have resolves to the one
+  /// it does (see the fallback in [forecastAll]).
   ForecastMethod _methodFor(ForecastGranularity granularity,
           {bool ignoreForced = false}) =>
       (ignoreForced ? null : settings.forcedMethod) ??
       settings.pinnedMethods[granularity] ??
-      switch (granularity) {
-        // Daily bins used to use the median, which halves the estimate: the
-        // median day is ~30% of the mean day, and a projected total built from
-        // medians is systematically low. Measured on the reference history,
-        // the average is also better on the week total (MAE 197 vs 215).
-        // One model for every interval: the analogue, which degenerates into a
-        // per-position median on weekly bins, into the pace on daily and yearly
-        // ones, and into the weighted analogue on monthly ones.
-        ForecastGranularity.day ||
-        ForecastGranularity.week ||
-        ForecastGranularity.month ||
-        ForecastGranularity.year =>
-          ForecastMethod.emaForecasting,
-      };
+      ForecastMethod.emaForecasting;
 
   /// Interval width and confidence for the chosen model.
   ///

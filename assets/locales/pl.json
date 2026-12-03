@@ -59,7 +59,6 @@
   "Assign %s to all wallets that have no currency set?": "Przypisać %s do wszystkich portfeli bez ustawionej waluty?",
   "Assign Currency": "Przypisz walutę",
   "Authenticate to access the app": "Zautoryzuj, aby uzyskać dostęp do aplikacji",
-  "Auto": "Automatyczny",
   "Auto decimal input": "Automatyczne wprowadzanie dziesiętne",
   "Automatic backup retention": "Automatyczne przechowywanie kopii zapasowych",
   "Automatically keep a fresh copy in the storage folder": "Automatycznie zachowuj aktualną kopię w folderze",
@@ -213,6 +212,7 @@
   "Enter decryption password": "Wprowadź hasło odszyfrowania",
   "Enter how much 1 unit of each currency equals in %s": "Wprowadź, ile 1 jednostka każdej waluty jest warte w %s",
   "Enter your password here": "Wprowadź swoje hasło tutaj",
+  "Estimate the part of the period that has not happened yet": "Szacuje tę część okresu, która jeszcze nie minęła",
   "Every %d %s": "Co %d %s",
   "Every day": "Codziennie",
   "Every four months": "Co cztery miesiące",
@@ -504,6 +504,7 @@
   "Show or hide tags in the record list": "Pokaż lub ukryj tagi na liście wpisów",
   "Show or hide wallet name in the record list": "Pokaż lub ukryj nazwę portfela w liście rekordów",
   "Show records' notes on the homepage": "Pokaż notatki wpisów na stronie głównej",
+  "Show statistics forecast": "Pokaż prognozę w statystykach",
   "Show the eye button and enable tap-to-hide amounts": "Pokazuje przycisk oka i umożliwia ukrywanie kwot dotknięciem",
   "Show the image on the homepage appbar": "Pokaż obraz na pasku aplikacji strony głównej",
   "Show wallet bar on the homepage": "Pokaż pasek portfeli na stronie głównej",
@@ -619,9 +620,5 @@
   "selected": "wybrany",
   "space": "spacja",
   "transfer_tab": "Przelew",
-  "underscore": "podkreślenie",
-  "Show statistics forecast": "Pokaż prognozę w statystykach",
-  "Estimate the part of the period that has not happened yet": "Szacuje tę część okresu, która jeszcze nie minęła",
-  "Forecasting model": "Model prognozy",
-  "Which model estimates the missing part of the period": "Który model szacuje brakującą część okresu"
+  "underscore": "podkreślenie"
 }

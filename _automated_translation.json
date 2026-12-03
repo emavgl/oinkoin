@@ -8,7 +8,7 @@
       "skip": "Should not be translated (brand names, technical terms, or intentionally English)"
     },
     "last_updated": "2026-12-03",
-    "total_keys": 628
+    "total_keys": 625
   },
   "keys": {
     " and all its records, wallets and recurrent patterns?": {
@@ -411,6 +411,16 @@
       "notes": null,
       "status": "pending"
     },
+    "Amount received": {
+      "key": "Amount received",
+      "context": "Received amount for a transfer between wallets with different currencies",
+      "file": "lib/records/edit-record-page.dart",
+      "page": "Add/Edit transfer",
+      "component": "AmountInputField label",
+      "meaning": "The actual amount credited to the destination wallet, expressed in that wallet currency",
+      "notes": "Editing this amount sets the transfer-specific exchange rate; does not change global conversion rates",
+      "status": "verified"
+    },
     "Amount, Category, and Date/Time columns are required. No records will be imported without them.": {
       "context": "Warning banner on CSV mapping screen when required columns are not mapped",
       "file": "lib/settings/csv_import/csv_mapping_screen.dart:654",
@@ -599,16 +609,6 @@
       "meaning": null,
       "notes": null,
       "status": "pending"
-    },
-    "Auto": {
-      "key": "Auto",
-      "context": "Option in the keyboard button text color dropdown",
-      "file": "lib/settings/constants/preferences-options.dart:175",
-      "page": "Settings > Keyboard Settings",
-      "component": "inAppKeyboardTextColorOptions dropdown option",
-      "meaning": "Automatically choose a readable text color based on the selected button color, rather than a fixed color",
-      "notes": "Same word used generically for 'automatic' behaviour; keep short",
-      "status": "verified"
     },
     "Auto decimal input": {
       "key": "Auto decimal input",
@@ -2179,6 +2179,16 @@
       "notes": null,
       "status": "pending"
     },
+    "Estimate the part of the period that has not happened yet": {
+      "key": "Estimate the part of the period that has not happened yet",
+      "context": "Subtitle under the 'Show statistics forecast' switch, explaining what the forecast is.",
+      "file": "lib/settings/customization-page.dart",
+      "page": "Settings > Statistics",
+      "component": "switch subtitle",
+      "meaning": "The chart estimates the future (not yet elapsed) portion of the selected period, e.g. the remaining weeks of the month",
+      "notes": "Third person singular, describing what the setting does. Keep 'period' generic (month/week/year).",
+      "status": "verified"
+    },
     "Every %d %s": {
       "key": "Every %d %s",
       "context": "Template for the human-readable label of a custom recurrence interval, e.g. 'Every 6 Months'. %d is the numeric interval value, %s is the pluralized unit noun (Days/Weeks/Months/Years).",
@@ -2538,6 +2548,16 @@
       "meaning": null,
       "notes": null,
       "status": "pending"
+    },
+    "Hidden": {
+      "key": "Hidden",
+      "context": "Edit Wallet page switch that keeps a wallet out of wallet lists, totals and ordinary pickers",
+      "file": "lib/wallets/edit-wallet-page.dart:510",
+      "page": "Wallets > Edit Wallet",
+      "component": "SwitchListTile title",
+      "meaning": "Marks the wallet as hidden so it no longer appears in wallet lists or combined totals, and only shows in pickers when revealed; transfer pickers always list it",
+      "notes": "Translate as an adjective meaning kept out of sight, not 'archived'. Keep the switch label short. Hidden wallets remain usable for transfers.",
+      "status": "verified"
     },
     "Hide amounts": {
       "key": "Hide amounts",
@@ -5018,6 +5038,16 @@
       "notes": null,
       "status": "pending"
     },
+    "Show hidden wallets": {
+      "key": "Show hidden wallets",
+      "context": "Control that reveals wallets marked as hidden, in the wallet picker, transfer selector and Wallets tab menu",
+      "file": "lib/wallets/wallet-picker-page.dart:174",
+      "page": "Wallet picker / Wallets tab",
+      "component": "Toggle and menu item label",
+      "meaning": "Reveals hidden wallets so they can be selected or shown",
+      "notes": "Same wording is reused everywhere hidden wallets can be revealed; keep it identical across contexts",
+      "status": "verified"
+    },
     "Show homepage image": {
       "key": "Show homepage image",
       "context": "Switch toggle title in Settings > Customization > Appearance, controlling whether the homepage app bar shows the seasonal/monthly banner image",
@@ -5067,6 +5097,16 @@
       "meaning": null,
       "notes": null,
       "status": "pending"
+    },
+    "Show statistics forecast": {
+      "key": "Show statistics forecast",
+      "context": "Settings switch title in the Statistics section. Turns the forecast segment of the statistics bar chart on or off.",
+      "file": "lib/settings/customization-page.dart",
+      "page": "Settings > Statistics",
+      "component": "switch title",
+      "meaning": "Enable/disable the estimate drawn for the part of the displayed period that has not happened yet",
+      "notes": "Imperative verb form, like the neighbouring 'Show future recurrent records'. Male/female neutral where possible.",
+      "status": "verified"
     },
     "Show the eye button and enable tap-to-hide amounts": {
       "key": "Show the eye button and enable tap-to-hide amounts",
@@ -5519,6 +5559,16 @@
       "notes": null,
       "status": "pending"
     },
+    "This wallet stays out of wallet lists and totals. It is still available for transfers, and you can reveal it with Show hidden wallets.": {
+      "key": "This wallet stays out of wallet lists and totals. It is still available for transfers, and you can reveal it with Show hidden wallets.",
+      "context": "Explanatory subtitle under the Hidden switch on the Edit Wallet page",
+      "file": "lib/wallets/edit-wallet-page.dart:205",
+      "page": "Wallets > Edit Wallet",
+      "component": "SwitchListTile subtitle",
+      "meaning": "Tells the user the hidden wallet is kept out of lists and totals, but can still be used for transfers and revealed on demand",
+      "notes": "Refers to the 'Show hidden wallets' control; keep that name consistent within the sentence. Hidden wallets are intentionally listed in transfer pickers.",
+      "status": "verified"
+    },
     "This wallet will be pre-selected when adding new entries": {
       "key": "This wallet will be pre-selected when adding new entries",
       "context": null,
@@ -5844,6 +5894,16 @@
       "meaning": null,
       "notes": null,
       "status": "pending"
+    },
+    "Visibility": {
+      "key": "Visibility",
+      "context": "Section header on the Edit Wallet page grouping the Hidden wallet switch",
+      "file": "lib/wallets/edit-wallet-page.dart:190",
+      "page": "Wallets > Edit Wallet",
+      "component": "Section header label",
+      "meaning": "Group title for settings that control where and whether this wallet is shown",
+      "notes": "Short section header above the Hidden switch; translate as the noun 'visibility', not 'privacy'",
+      "status": "verified"
     },
     "Visit our support page with ways to contribute": {
       "key": "Visit our support page with ways to contribute",
@@ -6222,96 +6282,6 @@
       "component": "Text representation",
       "meaning": "The underscore character (_) used in strings",
       "notes": "Used for customizing string separators - translate as the actual character name",
-      "status": "verified"
-    },
-    "Amount received": {
-      "key": "Amount received",
-      "context": "Received amount for a transfer between wallets with different currencies",
-      "file": "lib/records/edit-record-page.dart",
-      "page": "Add/Edit transfer",
-      "component": "AmountInputField label",
-      "meaning": "The actual amount credited to the destination wallet, expressed in that wallet currency",
-      "notes": "Editing this amount sets the transfer-specific exchange rate; does not change global conversion rates",
-      "status": "verified"
-    },
-    "Hidden": {
-      "key": "Hidden",
-      "context": "Edit Wallet page switch that keeps a wallet out of wallet lists, totals and ordinary pickers",
-      "file": "lib/wallets/edit-wallet-page.dart:510",
-      "page": "Wallets > Edit Wallet",
-      "component": "SwitchListTile title",
-      "meaning": "Marks the wallet as hidden so it no longer appears in wallet lists or combined totals, and only shows in pickers when revealed; transfer pickers always list it",
-      "notes": "Translate as an adjective meaning kept out of sight, not 'archived'. Keep the switch label short. Hidden wallets remain usable for transfers.",
-      "status": "verified"
-    },
-    "This wallet stays out of wallet lists and totals. It is still available for transfers, and you can reveal it with Show hidden wallets.": {
-      "key": "This wallet stays out of wallet lists and totals. It is still available for transfers, and you can reveal it with Show hidden wallets.",
-      "context": "Explanatory subtitle under the Hidden switch on the Edit Wallet page",
-      "file": "lib/wallets/edit-wallet-page.dart:205",
-      "page": "Wallets > Edit Wallet",
-      "component": "SwitchListTile subtitle",
-      "meaning": "Tells the user the hidden wallet is kept out of lists and totals, but can still be used for transfers and revealed on demand",
-      "notes": "Refers to the 'Show hidden wallets' control; keep that name consistent within the sentence. Hidden wallets are intentionally listed in transfer pickers.",
-      "status": "verified"
-    },
-    "Show hidden wallets": {
-      "key": "Show hidden wallets",
-      "context": "Control that reveals wallets marked as hidden, in the wallet picker, transfer selector and Wallets tab menu",
-      "file": "lib/wallets/wallet-picker-page.dart:174",
-      "page": "Wallet picker / Wallets tab",
-      "component": "Toggle and menu item label",
-      "meaning": "Reveals hidden wallets so they can be selected or shown",
-      "notes": "Same wording is reused everywhere hidden wallets can be revealed; keep it identical across contexts",
-      "status": "verified"
-    },
-    "Visibility": {
-      "key": "Visibility",
-      "context": "Section header on the Edit Wallet page grouping the Hidden wallet switch",
-      "file": "lib/wallets/edit-wallet-page.dart:190",
-      "page": "Wallets > Edit Wallet",
-      "component": "Section header label",
-      "meaning": "Group title for settings that control where and whether this wallet is shown",
-      "notes": "Short section header above the Hidden switch; translate as the noun 'visibility', not 'privacy'",
-      "status": "verified"
-    },
-    "Show statistics forecast": {
-      "key": "Show statistics forecast",
-      "context": "Settings switch title in the Statistics section. Turns the forecast segment of the statistics bar chart on or off.",
-      "file": "lib/settings/customization-page.dart",
-      "page": "Settings > Statistics",
-      "component": "switch title",
-      "meaning": "Enable/disable the estimate drawn for the part of the displayed period that has not happened yet",
-      "notes": "Imperative verb form, like the neighbouring 'Show future recurrent records'. Male/female neutral where possible.",
-      "status": "verified"
-    },
-    "Estimate the part of the period that has not happened yet": {
-      "key": "Estimate the part of the period that has not happened yet",
-      "context": "Subtitle under the 'Show statistics forecast' switch, explaining what the forecast is.",
-      "file": "lib/settings/customization-page.dart",
-      "page": "Settings > Statistics",
-      "component": "switch subtitle",
-      "meaning": "The chart estimates the future (not yet elapsed) portion of the selected period, e.g. the remaining weeks of the month",
-      "notes": "Third person singular, describing what the setting does. Keep 'period' generic (month/week/year).",
-      "status": "verified"
-    },
-    "Forecasting model": {
-      "key": "Forecasting model",
-      "context": "Settings > Statistics: title of the dropdown that lets the user pick the model used to estimate the missing part of the period",
-      "file": "lib/settings/customization-page.dart",
-      "page": "Settings > Statistics",
-      "component": "dropdown title",
-      "meaning": "Which statistical model produces the estimate; 'Auto' lets the engine choose one per interval",
-      "notes": "Noun phrase. Options under it are 'Auto', 'Average', 'Median' and 'EmaForecasting' (the last is a model name, kept as-is).",
-      "status": "verified"
-    },
-    "Which model estimates the missing part of the period": {
-      "key": "Which model estimates the missing part of the period",
-      "context": "Subtitle under the 'Forecasting model' dropdown in Settings > Statistics",
-      "file": "lib/settings/customization-page.dart",
-      "page": "Settings > Statistics",
-      "component": "dropdown subtitle",
-      "meaning": "Explains that the choice only affects the estimation of the future part of the displayed period",
-      "notes": "Third person singular; keep 'period' generic (month/week/year).",
       "status": "verified"
     }
   }

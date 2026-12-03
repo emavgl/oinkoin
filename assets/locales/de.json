@@ -59,7 +59,6 @@
   "Assign %s to all wallets that have no currency set?": "%s allen Geldbörsen ohne Währung zuweisen?",
   "Assign Currency": "Währung zuweisen",
   "Authenticate to access the app": "Authentifizieren Sie sich, um auf die App zugreifen zu können",
-  "Auto": "Automatisch",
   "Auto decimal input": "Automatische Dezimaleingabe",
   "Automatic backup retention": "Automatische Aufbewahrung von Backups",
   "Automatically keep a fresh copy in the storage folder": "Speichert automatisch eine aktuelle Kopie im Ablageordner",
@@ -213,6 +212,7 @@
   "Enter decryption password": "Geben Sie das Verschlüsselungspasswort ein",
   "Enter how much 1 unit of each currency equals in %s": "Geben Sie ein, wie viel 1 Einheit jeder Währung in %s entspricht",
   "Enter your password here": "Geben Sie Ihr Passwort an",
+  "Estimate the part of the period that has not happened yet": "Schätzt den noch nicht vergangenen Teil des Zeitraums",
   "Every %d %s": "Alle %d %s",
   "Every day": "Täglich",
   "Every four months": "Jeden vierten Monat",
@@ -504,6 +504,7 @@
   "Show or hide tags in the record list": "Tags in der Einträgsliste anzeigen oder ausblenden",
   "Show or hide wallet name in the record list": "Wallet-Namen in der Datensatzliste ein- oder ausblenden",
   "Show records' notes on the homepage": "Zeige die Notizen eines Eintrags in der Homepage",
+  "Show statistics forecast": "Prognose in der Statistik anzeigen",
   "Show the eye button and enable tap-to-hide amounts": "Zeigt die Augenschaltfläche und ermöglicht das Ausblenden von Beträgen per Tippen",
   "Show the image on the homepage appbar": "Das Bild in der App-Leiste der Startseite anzeigen",
   "Show wallet bar on the homepage": "Geldbörsen-Leiste auf der Homepage anzeigen",
@@ -619,9 +620,5 @@
   "selected": "ausgewählt",
   "space": "Leerzeichen",
   "transfer_tab": "Umbuchung",
-  "underscore": "Unterstrich",
-  "Show statistics forecast": "Prognose in der Statistik anzeigen",
-  "Estimate the part of the period that has not happened yet": "Schätzt den noch nicht vergangenen Teil des Zeitraums",
-  "Forecasting model": "Prognosemodell",
-  "Which model estimates the missing part of the period": "Welches Modell den noch fehlenden Teil des Zeitraums schätzt"
+  "underscore": "Unterstrich"
 }

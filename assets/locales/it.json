@@ -59,7 +59,6 @@
   "Assign %s to all wallets that have no currency set?": "Assegnare %s a tutti i portafogli senza valuta impostata?",
   "Assign Currency": "Assegna Valuta",
   "Authenticate to access the app": "Autenticati per accedere all'app",
-  "Auto": "Automatico",
   "Auto decimal input": "Inserimento decimale automatico",
   "Automatic backup retention": "Periodo di conservazione dei backup",
   "Automatically keep a fresh copy in the storage folder": "Mantieni automaticamente una copia aggiornata nella cartella di archiviazione",
@@ -213,6 +212,7 @@
   "Enter decryption password": "Inserisci password per decifrare",
   "Enter how much 1 unit of each currency equals in %s": "Inserisci quanto 1 unità di ogni valuta equivale in %s",
   "Enter your password here": "Inserisci la tua password qui",
+  "Estimate the part of the period that has not happened yet": "Stima la parte del periodo che non si è ancora verificata",
   "Every %d %s": "Ogni %d %s",
   "Every day": "Ogni giorno",
   "Every four months": "Ogni quattro mesi",
@@ -504,6 +504,7 @@
   "Show or hide tags in the record list": "Mostra o nascondi i tag nella lista movimenti",
   "Show or hide wallet name in the record list": "Mostra o nascondi il nome del portafoglio nell'elenco dei record",
   "Show records' notes on the homepage": "Mostra le note dei movimenti sulla pagina iniziale",
+  "Show statistics forecast": "Mostra la previsione nelle statistiche",
   "Show the eye button and enable tap-to-hide amounts": "Mostra il pulsante occhio e permette di nascondere gli importi toccandoli",
   "Show the image on the homepage appbar": "Mostra l'immagine nella barra delle app della pagina principale",
   "Show wallet bar on the homepage": "Mostra la barra dei portafogli nella pagina principale",
@@ -619,9 +620,5 @@
   "selected": "selezionato",
   "space": "spazio",
   "transfer_tab": "Trasfer.",
-  "underscore": "sottolineatura",
-  "Show statistics forecast": "Mostra la previsione nelle statistiche",
-  "Estimate the part of the period that has not happened yet": "Stima la parte del periodo che non si è ancora verificata",
-  "Forecasting model": "Modello di previsione",
-  "Which model estimates the missing part of the period": "Quale modello stima la parte mancante del periodo"
+  "underscore": "sottolineatura"
 }

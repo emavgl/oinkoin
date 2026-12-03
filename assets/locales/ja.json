@@ -59,7 +59,6 @@
   "Assign %s to all wallets that have no currency set?": "通貨が設定されていないすべてのウォレットに%sを割り当てますか?",
   "Assign Currency": "通貨を割り当て",
   "Authenticate to access the app": "アプリにアクセスするには認証が必要です",
-  "Auto": "自動",
   "Auto decimal input": "小数点自動入力",
   "Automatic backup retention": "自動バックアップの保持期間",
   "Automatically keep a fresh copy in the storage folder": "ストレージフォルダーに最新の副本を自動保持する",
@@ -213,6 +212,7 @@
   "Enter decryption password": "復号パスワードを入力",
   "Enter how much 1 unit of each currency equals in %s": "各通貨の1ユニットが%sでいくらに相当するかを入力",
   "Enter your password here": "ここにパスワードを入力",
+  "Estimate the part of the period that has not happened yet": "まだ経過していない期間の部分を推定します",
   "Every %d %s": "%d %s ごとに",
   "Every day": "毎日",
   "Every four months": "4ヶ月ごと",
@@ -504,6 +504,7 @@
   "Show or hide tags in the record list": "記録一覧でタグの表示/非表示を切り替え",
   "Show or hide wallet name in the record list": "記録リストにウォレット名を表示/非表示",
   "Show records' notes on the homepage": "ホーム画面に記録のメモを表示",
+  "Show statistics forecast": "統計に予測を表示",
   "Show the eye button and enable tap-to-hide amounts": "目のボタンを表示し、タップで金額を非表示にできるようにします",
   "Show the image on the homepage appbar": "ホーム画面のアプバーに画像を表示",
   "Show wallet bar on the homepage": "ホーム画面にウォレットバーを表示",
@@ -619,9 +620,5 @@
   "selected": "選択済み",
   "space": "スペース",
   "transfer_tab": "振替",
-  "underscore": "アンダースコア",
-  "Show statistics forecast": "統計に予測を表示",
-  "Estimate the part of the period that has not happened yet": "まだ経過していない期間の部分を推定します",
-  "Forecasting model": "予測モデル",
-  "Which model estimates the missing part of the period": "期間の残りを推定するモデル"
+  "underscore": "アンダースコア"
 }

@@ -59,7 +59,6 @@
   "Assign %s to all wallets that have no currency set?": "Призначити %s усім гаманцям без установленої валюти?",
   "Assign Currency": "Призначити валюту",
   "Authenticate to access the app": "Авторизуйтеся, щоб отримати доступ до додатка",
-  "Auto": "Авто",
   "Auto decimal input": "Автоматичне введення десяткових",
   "Automatic backup retention": "Автоматичне збереження резервних копій",
   "Automatically keep a fresh copy in the storage folder": "Автоматично зберігати свіжу копію в папці сховища",
@@ -213,6 +212,7 @@
   "Enter decryption password": "Введіть пароль для розшифрування",
   "Enter how much 1 unit of each currency equals in %s": "Введіть, скільки 1 одиниця кожної валюти коштує в %s",
   "Enter your password here": "Введіть ваш пароль тут",
+  "Estimate the part of the period that has not happened yet": "Оцінює частину періоду, яка ще не минула",
   "Every %d %s": "Кожні %d %s",
   "Every day": "Щодня",
   "Every four months": "Кожні чотири місяці",
@@ -504,6 +504,7 @@
   "Show or hide tags in the record list": "Показати або сховати теги в списку записів",
   "Show or hide wallet name in the record list": "Показати або приховати назву гаманця в списку записів",
   "Show records' notes on the homepage": "Показувати примітки до записів на головній сторінці",
+  "Show statistics forecast": "Показувати прогноз у статистиці",
   "Show the eye button and enable tap-to-hide amounts": "Показує кнопку ока та дозволяє приховувати суми дотиком",
   "Show the image on the homepage appbar": "Показувати зображення в панелі застосунку на головній сторінці",
   "Show wallet bar on the homepage": "Показувати панель гаманця на головній сторінці",
@@ -619,9 +620,5 @@
   "selected": "вибрано",
   "space": "пробіл",
   "transfer_tab": "Переказ",
-  "underscore": "підкреслити",
-  "Show statistics forecast": "Показувати прогноз у статистиці",
-  "Estimate the part of the period that has not happened yet": "Оцінює частину періоду, яка ще не минула",
-  "Forecasting model": "Модель прогнозу",
-  "Which model estimates the missing part of the period": "Яка модель оцінює частину періоду, що залишилася"
+  "underscore": "підкреслити"
 }

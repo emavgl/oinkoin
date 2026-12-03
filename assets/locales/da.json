@@ -59,7 +59,6 @@
   "Assign %s to all wallets that have no currency set?": "Tildel %s til alle punge uden indstillet valuta?",
   "Assign Currency": "Tildel valuta",
   "Authenticate to access the app": "Godkend for at få adgang til appen",
-  "Auto": "Automatisk",
   "Auto decimal input": "Automatisk decimalinput",
   "Automatic backup retention": "Automatisk sikkerhedskopiopbevaring",
   "Automatically keep a fresh copy in the storage folder": "Behold automatisk en frisk kopi i lagermappen",
@@ -213,6 +212,7 @@
   "Enter decryption password": "Indtast dekrypteringsadgangskode",
   "Enter how much 1 unit of each currency equals in %s": "Indtast hvor meget 1 enhed af hver valuta er værd i %s",
   "Enter your password here": "Indtast din adgangskode her",
+  "Estimate the part of the period that has not happened yet": "Anslår den del af perioden, der endnu ikke er sket",
   "Every %d %s": "Hver %d. %s",
   "Every day": "Hver dag",
   "Every four months": "Hver fjerde måned",
@@ -504,6 +504,7 @@
   "Show or hide tags in the record list": "Vis eller skjul tags i postlisten",
   "Show or hide wallet name in the record list": "Vis eller skjul tegnebolgnavn i postlisten",
   "Show records' notes on the homepage": "Vis posters noter på startsiden",
+  "Show statistics forecast": "Vis prognose i statistikken",
   "Show the eye button and enable tap-to-hide amounts": "Viser øjeknappen og gør det muligt at skjule beløb ved at trykke",
   "Show the image on the homepage appbar": "Vis billedet på startsidens app-linje",
   "Show wallet bar on the homepage": "Vis tegnebogslinje på hovedsiden",
@@ -619,9 +620,5 @@
   "selected": "valgt",
   "space": "mellemrum",
   "transfer_tab": "Overfør.",
-  "underscore": "understregning",
-  "Show statistics forecast": "Vis prognose i statistikken",
-  "Estimate the part of the period that has not happened yet": "Anslår den del af perioden, der endnu ikke er sket",
-  "Forecasting model": "Prognosemodel",
-  "Which model estimates the missing part of the period": "Hvilken model der anslår den manglende del af perioden"
+  "underscore": "understregning"
 }

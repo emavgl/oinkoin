@@ -59,7 +59,6 @@
   "Assign %s to all wallets that have no currency set?": "उन सभी वॉलेट में %s असाइन करें जिनमें कोई मुद्रा सेट नहीं है?",
   "Assign Currency": "मुद्रा असाइन करें",
   "Authenticate to access the app": "ऐप तक पहुँचने के लिए प्रमाणित करें",
-  "Auto": "ऑटो",
   "Auto decimal input": "ऑटो दशमलव इनपुट",
   "Automatic backup retention": "स्वचालित बैकअप रखने की अवधि",
   "Automatically keep a fresh copy in the storage folder": "स्टोरेज फ़ोल्डर में हमेशा ताज़ा कॉपी अपने आप रखें",
@@ -213,6 +212,7 @@
   "Enter decryption password": "डिक्रिप्शन पासवर्ड दर्ज करें",
   "Enter how much 1 unit of each currency equals in %s": "दर्ज करें कि प्रत्येक मुद्रा की 1 इकाई %s में कितने के बराबर है",
   "Enter your password here": "अपना पासवर्ड यहाँ दर्ज करें",
+  "Estimate the part of the period that has not happened yet": "अवधि के उस हिस्से का अनुमान लगाता है जो अभी नहीं बीता",
   "Every %d %s": "प्रत्येक %d %s",
   "Every day": "हर दिन",
   "Every four months": "हर चार महीने में",
@@ -504,6 +504,7 @@
   "Show or hide tags in the record list": "रिकॉर्ड सूची में टैग दिखाएं या छिपाएं",
   "Show or hide wallet name in the record list": "रिकॉर्ड सूची में वॉलेट का नाम दिखाएं या छिपाएं",
   "Show records' notes on the homepage": "होमपेज पर रिकॉर्ड के नोट्स दिखाएं",
+  "Show statistics forecast": "आंकड़ों में पूर्वानुमान दिखाएं",
   "Show the eye button and enable tap-to-hide amounts": "आंख बटन दिखाता है और टैप करके राशि छिपाने देता है",
   "Show the image on the homepage appbar": "होमपेज एपबार पर छवि दिखाएं",
   "Show wallet bar on the homepage": "होमपेज पर वॉलेट बार दिखाएं",
@@ -619,9 +620,5 @@
   "selected": "चयनित",
   "space": "स्पेस",
   "transfer_tab": "ट्रांसफर",
-  "underscore": "अंडरस्कोर",
-  "Show statistics forecast": "आंकड़ों में पूर्वानुमान दिखाएं",
-  "Estimate the part of the period that has not happened yet": "अवधि के उस हिस्से का अनुमान लगाता है जो अभी नहीं बीता",
-  "Forecasting model": "पूर्वानुमान मॉडल",
-  "Which model estimates the missing part of the period": "अवधि के शेष हिस्से का अनुमान कौन-सा मॉडल लगाता है"
+  "underscore": "अंडरस्कोर"
 }

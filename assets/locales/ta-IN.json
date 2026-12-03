@@ -59,7 +59,6 @@
   "Assign %s to all wallets that have no currency set?": "நாணயம் இல்லாத அனைத்து பணப்பote க்கும் %s அமைக்கலாம்?",
   "Assign Currency": "நாணயம் ஒதுக்க",
   "Authenticate to access the app": "செயலியை பயன்படுத்த அங்கீகரிக்கவும்",
-  "Auto": "தானியங்கி",
   "Auto decimal input": "தானியங்கி தசம உள்ளீடு",
   "Automatic backup retention": "தானியங்கி மீட்பிரதி சேமிப்பு காலம்",
   "Automatically keep a fresh copy in the storage folder": "சேமிப்பக கோப்புறையில் புதிய நகலை தானாக வைத்திரு",
@@ -213,6 +212,7 @@
   "Enter decryption password": "தரவை மீட்டெடுக்க கடவுச்சொல்லை உள்ளிடவும்",
   "Enter how much 1 unit of each currency equals in %s": "ஒவ்வொரு நாணயத்தின் 1 அலகு %s இல் சமம் என்று உள்ளிடவும்",
   "Enter your password here": "உங்கள் கடவுச்சொல்லை இங்கே உள்ளிடவும்",
+  "Estimate the part of the period that has not happened yet": "இன்னும் நடக்காத காலகட்டத்தின் பகுதியை மதிப்பிடுகிறது",
   "Every %d %s": "ஒவ்வொரு %d %s",
   "Every day": "தினமும்",
   "Every four months": "நான்கு மாதத்திற்கு ஒருமுறை",
@@ -504,6 +504,7 @@
   "Show or hide tags in the record list": "பதிவு பட்டியலில் குறிச்சொற்களை காட்டு அல்லது மறை",
   "Show or hide wallet name in the record list": "பதிவுப் பட்டியலில் பணையின் பெயரைக் காட்டு அல்லது மறைக்கவும்",
   "Show records' notes on the homepage": "முகப்பில் பதிவுகளின் குறிப்புகளை காட்டு",
+  "Show statistics forecast": "புள்ளிவிவரங்களில் முன்னறிவிப்பைக் காட்டு",
   "Show the eye button and enable tap-to-hide amounts": "கண் பொத்தானைக் காட்டி, தட்டுவதன் மூலம் தொகைகளை மறைக்க அனுமதிக்கிறது",
   "Show the image on the homepage appbar": "முக்கப்புப் பக்கத்தின் ஆப்பார்-இல் படத்தைக் காண்பி",
   "Show wallet bar on the homepage": "முகப்பில் பணை பட்டியைக் காட்டு",
@@ -619,9 +620,5 @@
   "selected": "தேர்ந்தெடுக்கப்பட்ட",
   "space": "இடைவெளி",
   "transfer_tab": "பரிமாற்றம்",
-  "underscore": "அடிக்கீறு",
-  "Show statistics forecast": "புள்ளிவிவரங்களில் முன்னறிவிப்பைக் காட்டு",
-  "Estimate the part of the period that has not happened yet": "இன்னும் நடக்காத காலகட்டத்தின் பகுதியை மதிப்பிடுகிறது",
-  "Forecasting model": "முன்னறிவிப்பு மாதிரி",
-  "Which model estimates the missing part of the period": "காலகட்டத்தின் மீதமுள்ள பகுதியை எந்த மாதிரி மதிப்பிடுகிறது"
+  "underscore": "அடிக்கீறு"
 }

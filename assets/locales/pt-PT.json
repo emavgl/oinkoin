@@ -59,7 +59,6 @@
   "Assign %s to all wallets that have no currency set?": "Atribuir %s a todas as carteiras sem moeda configurada?",
   "Assign Currency": "Atribuir Moeda",
   "Authenticate to access the app": "Faça a autenticação para aceder à aplicação",
-  "Auto": "Automático",
   "Auto decimal input": "Entrada decimal automática",
   "Automatic backup retention": "Retenção automática de cópias de segurança",
   "Automatically keep a fresh copy in the storage folder": "Mantém automaticamente uma cópia atualizada na pasta de armazenamento",
@@ -213,6 +212,7 @@
   "Enter decryption password": "Insira a palavra-passe de desencriptação",
   "Enter how much 1 unit of each currency equals in %s": "Introduza quanto 1 unidade de cada moeda vale em %s",
   "Enter your password here": "Insira aqui a sua palavra-passe",
+  "Estimate the part of the period that has not happened yet": "Estima a parte do período que ainda não aconteceu",
   "Every %d %s": "A cada %d %s",
   "Every day": "Diariamente",
   "Every four months": "A cada quatro meses",
@@ -504,6 +504,7 @@
   "Show or hide tags in the record list": "Mostrar ou ocultar tags na lista de registos",
   "Show or hide wallet name in the record list": "Mostrar ou ocultar o nome da carteira na lista de registros",
   "Show records' notes on the homepage": "Exibir notas dos registos na página inicial",
+  "Show statistics forecast": "Mostrar a previsão nas estatísticas",
   "Show the eye button and enable tap-to-hide amounts": "Mostra o botão do olho e permite ocultar as quantias ao tocar",
   "Show the image on the homepage appbar": "Mostrar a imagem na barra de aplicações da página inicial",
   "Show wallet bar on the homepage": "Mostrar a barra de carteiras na página inicial",
@@ -619,9 +620,5 @@
   "selected": "selecionado",
   "space": "espaço",
   "transfer_tab": "Transf.",
-  "underscore": "sublinhado",
-  "Show statistics forecast": "Mostrar a previsão nas estatísticas",
-  "Estimate the part of the period that has not happened yet": "Estima a parte do período que ainda não aconteceu",
-  "Forecasting model": "Modelo de previsão",
-  "Which model estimates the missing part of the period": "Qual modelo estima a parte que falta do período"
+  "underscore": "sublinhado"
 }

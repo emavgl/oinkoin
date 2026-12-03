@@ -59,7 +59,6 @@
   "Assign %s to all wallets that have no currency set?": "將 %s 分配給所有未設定貨幣的錢包?",
   "Assign Currency": "分配貨幣",
   "Authenticate to access the app": "驗證身分以存取應用程式",
-  "Auto": "自動",
   "Auto decimal input": "自動輸入小數點",
   "Automatic backup retention": "自動備份保留時間",
   "Automatically keep a fresh copy in the storage folder": "在儲存資料夾中自動保留最新副本",
@@ -213,6 +212,7 @@
   "Enter decryption password": "輸入解密密碼",
   "Enter how much 1 unit of each currency equals in %s": "輸入1單位的每種貨幣在%s中的等值",
   "Enter your password here": "在此輸入密碼",
+  "Estimate the part of the period that has not happened yet": "估算該期間尚未發生的部分",
   "Every %d %s": "每 %d %s",
   "Every day": "每日",
   "Every four months": "每四個月",
@@ -504,6 +504,7 @@
   "Show or hide tags in the record list": "在記錄列表中顯示或隱藏標籤",
   "Show or hide wallet name in the record list": "在記錄列表中顯示或隱藏錢包名稱",
   "Show records' notes on the homepage": "在首頁顯示記錄備註",
+  "Show statistics forecast": "在統計中顯示預測",
   "Show the eye button and enable tap-to-hide amounts": "顯示眼睛按鈕，支援輕觸隱藏金額",
   "Show the image on the homepage appbar": "在首頁應用程式列中顯示圖片",
   "Show wallet bar on the homepage": "在首頁顯示錢包列",
@@ -619,9 +620,5 @@
   "selected": "已選擇",
   "space": "空格",
   "transfer_tab": "轉帳",
-  "underscore": "下劃線",
-  "Show statistics forecast": "在統計中顯示預測",
-  "Estimate the part of the period that has not happened yet": "估算該期間尚未發生的部分",
-  "Forecasting model": "預測模型",
-  "Which model estimates the missing part of the period": "用哪個模型估算該期間剩餘的部分"
+  "underscore": "下劃線"
 }

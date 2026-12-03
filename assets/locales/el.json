@@ -59,7 +59,6 @@
   "Assign %s to all wallets that have no currency set?": "Εκχώρηση %s σε όλα τα πορτοφόλια χωρίς νόμισμα;",
   "Assign Currency": "Εκχώρηση νομίσματος",
   "Authenticate to access the app": "Επαλήθευσε την ταυτότητά σου για πρόσβαση στην εφαρμογή",
-  "Auto": "Αυτόματο",
   "Auto decimal input": "Αυτόματη εισαγωγή δεκαδικών ψηφίων",
   "Automatic backup retention": "Διατήρηση αυτόματων αντιγράφων ασφαλείας",
   "Automatically keep a fresh copy in the storage folder": "Διατηρεί αυτόματα ένα ενημερωμένο αντίγραφο στον φάκελο αποθήκευσης",
@@ -213,6 +212,7 @@
   "Enter decryption password": "Εισήγαγε τον κωδικό αποκρυπτογράφησης",
   "Enter how much 1 unit of each currency equals in %s": "Εισαγάγετε πόσο 1 μονάδα κάθε νομίσματος ισούται με %s",
   "Enter your password here": "Εισήγαγε εδώ τον κωδικό σου",
+  "Estimate the part of the period that has not happened yet": "Εκτιμά το τμήμα της περιόδου που δεν έχει συμβεί ακόμη",
   "Every %d %s": "Κάθε %d %s",
   "Every day": "Κάθε μέρα",
   "Every four months": "Κάθε τέσσερις μήνες",
@@ -504,6 +504,7 @@
   "Show or hide tags in the record list": "Εμφάνιση/απόκρυψη ετικετών στη λίστα εγγραφών",
   "Show or hide wallet name in the record list": "Εμφάνιση ή απόκρυψη ονόματος πορτοφολιού στη λίστα εγγραφών",
   "Show records' notes on the homepage": "Εμφάνιση σημειώσεων εγγραφών στην αρχική σελίδα",
+  "Show statistics forecast": "Εμφάνιση πρόβλεψης στα στατιστικά",
   "Show the eye button and enable tap-to-hide amounts": "Εμφανίζει το κουμπί ματιού και επιτρέπει την απόκρυψη ποσών με πάτημα",
   "Show the image on the homepage appbar": "Εμφάνιση της εικόνας στη γραμμή εφαρμογών της αρχικής σελίδας",
   "Show wallet bar on the homepage": "Εμφάνιση γραμμής πορτοφολιού στην αρχική σελίδα",
@@ -619,9 +620,5 @@
   "selected": "επιλεγμένο",
   "space": "διάστημα",
   "transfer_tab": "Μεταφορά",
-  "underscore": "κάτω παύλα",
-  "Show statistics forecast": "Εμφάνιση πρόβλεψης στα στατιστικά",
-  "Estimate the part of the period that has not happened yet": "Εκτιμά το τμήμα της περιόδου που δεν έχει συμβεί ακόμη",
-  "Forecasting model": "Μοντέλο πρόβλεψης",
-  "Which model estimates the missing part of the period": "Ποιο μοντέλο εκτιμά το υπόλοιπο της περιόδου"
+  "underscore": "κάτω παύλα"
 }

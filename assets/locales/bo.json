@@ -59,7 +59,6 @@
   "Assign %s to all wallets that have no currency set?": "དངུལ་སྒོར་གཏན་འཁེལ་མེད་པའི་དངུལ་ཁུག་ཚང་མར་ %s གཏན་འཁེལ་བྱེད་དམ།",
   "Assign Currency": "དངུལ་སྒོར་གཏན་འཁེལ།",
   "Authenticate to access the app": "མཉེན་ཆས་ནང་འཛུལ་བར་གསང་རྟགས་བཤེར་དགོས།",
-  "Auto": "རང་འགུལ།",
   "Auto decimal input": "རང་འགུལ་བཅུ་ཚག་གནས་འཇུག།",
   "Automatic backup retention": "རང་འགུལ་ཟུར་ཉར་ཉར་ཚགས།",
   "Automatically keep a fresh copy in the storage folder": "སྟོར་ཡིག་ཁུག་ནང་དུས་རྟག་གསར་པའི་འདྲ་བཤུས་རང་འཇགས་ཉར།",
@@ -213,6 +212,7 @@
   "Enter decryption password": "གསང་འགྲོལ་གསང་ཚིག་འཇུག་རོགས།",
   "Enter how much 1 unit of each currency equals in %s": "དངུལ་སྒོར་རེའི་འཇལ་བྱེད་ 1 དེ་ %s ནང་དུ་ག་ཚོད་ལ་མཚུངས་མིན་འཇུག་རོགས།",
   "Enter your password here": "ཁྱེད་ཀྱི་གསང་ཚིག་འདིར་འཇུག་རོགས།",
+  "Estimate the part of the period that has not happened yet": "དུས་ཚོད་དེའི་མ་བྱུང་བའི་ཆ་ཤས་ལ་ཚོད་དཔག་བྱེད་པ།",
   "Every %d %s": "%s %d རེར།",
   "Every day": "ཉིན་ལྟར།",
   "Every four months": "ཟླ་བ་བཞི་རེར།",
@@ -504,6 +504,7 @@
   "Show or hide tags in the record list": "ཐོ་གཞུང་ནང་ཁ་བྱང་རྣམས་མངོན་པའམ་གསང་བ།",
   "Show or hide wallet name in the record list": "ཐོ་གཞུང་ནང་དངུལ་ཁུག་གི་མིང་མངོན་པའམ་གསང་བ།",
   "Show records' notes on the homepage": "གཙོ་ངོས་སུ་ཐོ་གཞུང་གི་མཆན་བུ་མངོན་པ།",
+  "Show statistics forecast": "བསྡོམས་རྩིས་གྲངས་ཐོའི་སྔོན་བཤད་མངོན་པ།",
   "Show the eye button and enable tap-to-hide amounts": "མིག་གི་མཐེབ་གཏོང་མངོན་པ་དང་དངུལ་གྲངས་གསང་ཐུབ།",
   "Show the image on the homepage appbar": "གཙོ་ངོས་སྒྲོམ་གཞིའི་སྟེང་དུ་པར་རིས་མངོན་པ།",
   "Show wallet bar on the homepage": "གཙོ་ངོས་སུ་དངུལ་ཁུག་གི་ཐིག་མངོན་པ།",
@@ -619,9 +620,5 @@
   "selected": "བདམ་ཟིན།",
   "space": "བར་སྟོང་།",
   "transfer_tab": "སྤོ་སྒྱུར།",
-  "underscore": "གཤམ་ཐིག།",
-  "Show statistics forecast": "བསྡོམས་རྩིས་གྲངས་ཐོའི་སྔོན་བཤད་མངོན་པ།",
-  "Estimate the part of the period that has not happened yet": "དུས་ཚོད་དེའི་མ་བྱུང་བའི་ཆ་ཤས་ལ་ཚོད་དཔག་བྱེད་པ།",
-  "Forecasting model": "སྔོན་བཤད་དཔེ་དབྱིབས།",
-  "Which model estimates the missing part of the period": "དུས་ཚོད་དེའི་ལྷག་པའི་ཆ་ཤས་ལ་དཔེ་དབྱིབས་གང་གིས་ཚོད་དཔག་བྱེད་དམ།"
+  "underscore": "གཤམ་ཐིག།"
 }
