@@ -145,6 +145,11 @@ class _StatisticsPageState extends State<StatisticsPage>
               showRecordsToggle: true,
               walletCurrencyMap: widget.walletCurrencyMap,
               walletMap: widget.walletMap,
+              // Without the history and the switch the balance tab had no
+              // forecast to draw: the model fell back to the few records of the
+              // displayed period.
+              forecastHistory: widget.forecastHistory,
+              showForecast: widget.showForecast,
               onIntervalSelected: (newTitle, date) {
                 setState(() {
                   _selectedIntervalTitle = newTitle;
