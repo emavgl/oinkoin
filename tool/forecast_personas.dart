@@ -35,11 +35,11 @@ class Persona {
 
 void main(List<String> args) {
   // --model=cycleDecay,sameCycleFactor,maxCycles,maxRecentBins
-  final analogueSpec = args
+  final predictionSpec = args
       .where((a) => a.startsWith('--model='))
       .map((a) => a.substring('--model='.length))
       .firstOrNull;
-  final ema = _parseEma(analogueSpec);
+  final ema = _parseEma(predictionSpec);
   final models = <VariableForecastModel>[
     RecurringOnlyModel(),
     PaceModel(),
@@ -118,12 +118,12 @@ void main(List<String> args) {
 
 double median(List<double> v) => v.isEmpty ? 0 : v[v.length ~/ 2];
 
-AnalogueModel _parseEma(String? spec) {
-  if (spec == null) return AnalogueModel();
+PredictionModel _parseEma(String? spec) {
+  if (spec == null) return PredictionModel();
   final parts = spec.split(',').map((p) => p.trim()).toList();
   double d(int i, double fallback) =>
       i < parts.length && parts[i].isNotEmpty ? double.parse(parts[i]) : fallback;
-  return AnalogueModel(
+  return PredictionModel(
     cycleDecay: d(0, 0.6),
     sameCycleFactor: d(1, 0.5),
     maxCycles: d(2, 3).round(),

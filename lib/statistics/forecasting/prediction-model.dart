@@ -7,8 +7,12 @@ import 'forecast-types.dart';
 import 'bin-observation.dart';
 import 'variable-model.dart';
 
-/// The model: an estimate per bin by analogy with the same position in
-/// previous cycles.
+/// The shipped model: one estimate per bin, for every interval.
+///
+/// It predicts by analogy with the same position in previous cycles — a December
+/// is compared with the previous Decembers — and degenerates where there is no
+/// position to compare: a per-position median on weekly bins, the pace on daily
+/// and yearly ones.
 ///
 /// For a target bin it takes a weighted median of two groups of past bins:
 ///
@@ -30,7 +34,7 @@ import 'variable-model.dart';
 /// Group 1 alone is a seasonal naive model — the same period of previous cycles,
 /// geometrically decayed. Group 2 is what makes it usable on the current period,
 /// where the same-phase history can be short, and lets it follow a level shift.
-class AnalogueModel extends VariableForecastModel {
+class PredictionModel extends VariableForecastModel {
   /// Decay per cycle back in group 1.
   final double cycleDecay;
 
@@ -70,7 +74,7 @@ class AnalogueModel extends VariableForecastModel {
   /// the projection reacts instead of only growing by the extra already spent.
   final double weeklyLevelWeight;
 
-  AnalogueModel({
+  PredictionModel({
     this.cycleDecay = 0.6,
     this.recentDecay = 0.6,
     this.sameCycleFactor = 0.8,
@@ -81,7 +85,7 @@ class AnalogueModel extends VariableForecastModel {
   });
 
   @override
-  ForecastMethod get method => ForecastMethod.analogue;
+  ForecastMethod get method => ForecastMethod.prediction;
 
   @override
   bool isApplicable(VariableForecastContext ctx) => true;

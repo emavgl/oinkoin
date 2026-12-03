@@ -31,7 +31,7 @@ import 'package:timezone/timezone.dart' as tz;
 const _methods = <ForecastMethod>[
   ForecastMethod.recurringOnly,
   ForecastMethod.average,
-  ForecastMethod.analogue,
+  ForecastMethod.prediction,
 ];
 
 String _viewLabel(String view) => switch (view) {
@@ -165,7 +165,7 @@ void main(List<String> args) {
   final toYear = _intArg(args, '--to-year');
   // --model=cycleDecay,sameCycleFactor,maxCycles,maxRecentBins: builds the
   // analogue layer with explicit constants so they can be swept from the shell.
-  final analogueSpec = args
+  final predictionSpec = args
       .where((a) => a.startsWith('--model='))
       .map((a) => a.substring('--model='.length))
       .firstOrNull;
@@ -245,7 +245,7 @@ void main(List<String> args) {
 
   final forecaster = ChartForecaster(
     settings: settings,
-    models: modelList.isEmpty ? null : _modelsByName(modelList, analogueSpec: analogueSpec),
+    models: modelList.isEmpty ? null : _modelsByName(modelList, predictionSpec: predictionSpec),
   );
   stdout.writeln('Layers in the race: '
       '${(modelList.isEmpty ? ChartForecaster.defaultModels().map((m) => m.method.name) : modelList).join(", ")}');
@@ -344,13 +344,13 @@ int? _intArg(List<String> args, String name) {
   return null;
 }
 
-List<VariableForecastModel> _modelsByName(Set<String> names, {String? analogueSpec}) {
+List<VariableForecastModel> _modelsByName(Set<String> names, {String? predictionSpec}) {
   final available = <String, VariableForecastModel Function()>{
     'recurring': RecurringOnlyModel.new,
     'average': PaceModel.new,
-    'analogue': AnalogueModel.new,
+    'prediction': PredictionModel.new,
   };
-  final analogue = _parseAnalogue(analogueSpec);
+  final analogue = _parsePredictionModel(predictionSpec);
   final out = <VariableForecastModel>[];
   for (final name in names) {
     final factory = available[name];
@@ -358,17 +358,17 @@ List<VariableForecastModel> _modelsByName(Set<String> names, {String? analogueSp
       stderr.writeln('Unknown model: $name');
       exit(64);
     }
-    out.add(name == 'analogue' ? analogue : factory());
+    out.add(name == 'prediction' ? analogue : factory());
   }
   return out;
 }
 
-AnalogueModel _parseAnalogue(String? spec) {
-  if (spec == null) return AnalogueModel();
+PredictionModel _parsePredictionModel(String? spec) {
+  if (spec == null) return PredictionModel();
   final parts = spec.split(',').map((p) => p.trim()).toList();
   double d(int i, double fallback) =>
       i < parts.length && parts[i].isNotEmpty ? double.parse(parts[i]) : fallback;
-  return AnalogueModel(
+  return PredictionModel(
     cycleDecay: d(0, 0.65),
     sameCycleFactor: d(1, 0.8),
     maxCycles: d(2, 3).round(),

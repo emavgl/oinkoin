@@ -14,7 +14,7 @@ part of 'forecast-engine.dart';
 const int _historyCycles = 12;
 
 /// One training window: the daily series the pace and the models are fitted on,
-/// plus the complete bins the analogue compares against.
+/// plus the complete bins the model compares against.
 class _TrainContext {
   final DailySeries train;
   final PaceEstimate pace;
@@ -72,7 +72,7 @@ class _Fitting {
     for (final bin in universeBins) {
       if (dayNumber(bin.endExclusive) > cutoffDay) continue;
       // A bin that ended before the first record is not a zero, it is "no data
-      // yet": the history starts one bin early so the analogue has a
+      // yet": the history starts one bin early so the model has a
       // comparable bin, and that phantom bin must not enter the samples.
       if (firstRecordDay != null &&
           dayNumber(bin.endExclusive) <= firstRecordDay) {
@@ -236,7 +236,7 @@ class _Fitting {
   }
 
   /// Window of bins used both as training history and as backtest origins:
-  /// enough previous cycles for the analogue, enough bins for the rolling
+  /// enough previous cycles for the model, enough bins for the rolling
   /// backtest.
   List<ForecastRange> binUniverse(
     List<ForecastRecord> all,
@@ -300,7 +300,7 @@ class _Fitting {
           {bool ignoreForced = false}) =>
       (ignoreForced ? null : settings.forcedMethod) ??
       settings.pinnedMethods[granularity] ??
-      ForecastMethod.analogue;
+      ForecastMethod.prediction;
 
   /// Interval width and confidence for the chosen model.
   ///

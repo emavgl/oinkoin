@@ -2,7 +2,7 @@
 ///
 /// Two parts, and the order matters: the movements the app already knows (rent,
 /// salary, records the user dated ahead) are projected exactly, and the variable
-/// spending left over is estimated by one model, `AnalogueModel`, which
+/// spending left over is estimated by one model, `PredictionModel`, which
 /// behaves differently per interval.
 ///
 /// ```text
@@ -19,7 +19,7 @@
 /// forecast-math.dart          median, quantiles, weighted median, winsorising
 /// daily-series.dart           records -> a day-indexed series
 /// record-sets.dart            direction of a record set, de-duplication, sums
-/// analogue-model.dart        the model: analogue, positional median, or pace
+/// prediction-model.dart        the model: analogy, positional median, or pace
 /// variable-model.dart         the contract a model implements, and its context
 /// bin-observation.dart        what a completed bin of the past looks like
 /// recurring-projection.dart   projecting recurring movements forward
@@ -32,7 +32,7 @@ library;
 
 export 'bin-observation.dart';
 export 'daily-series.dart';
-export 'analogue-model.dart';
+export 'prediction-model.dart';
 export 'forecast-bins.dart';
 export 'forecast-bundle.dart';
 export 'forecast-date-utils.dart';

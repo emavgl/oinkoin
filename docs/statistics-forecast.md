@@ -9,7 +9,7 @@ This document explains how it works and how to measure it.
 
 ## How it works now
 
-The application ships **a single model**, `AnalogueModel`, which degenerates
+The application ships **a single model**, `PredictionModel`, which degenerates
 by interval:
 
 | interval | what it does | why |
@@ -55,8 +55,8 @@ Everything below this line is the record of how the design was reached, in the
 order it happened. The layers described here no longer exist as separate
 models: one of them absorbed the others, and the rest were deleted with the
 measurements that justified deleting them. Old names map to current ones as
-`SpendingForecaster` -> `ChartForecaster`, `EmaForecasting` -> `AnalogueModel`
-(`analogue-model.dart`), `AverageModel` -> `PaceModel` in the benchmark only.
+`SpendingForecaster` -> `ChartForecaster`, `EmaForecasting` -> `PredictionModel`
+(`prediction-model.dart`), `AverageModel` -> `PaceModel` in the benchmark only.
 
 The file names in this section are the ones of the time — `variable-forecaster.dart`
 and `ema-forecasting.dart` no longer exist. "Where the code lives", at the end of
@@ -784,7 +784,7 @@ benchmarked from the command line:
 | `forecast-date-utils.dart` | day arithmetic on day numbers |
 | `forecast-math.dart` | median, quantiles, weighted median, winsorising |
 | `daily-series.dart` / `record-sets.dart` | records to a day series; direction, de-duplication, sums |
-| `analogue-model.dart` | the model: analogue, positional median, or pace |
+| `prediction-model.dart` | the model: analogy, positional median, or pace |
 | `variable-model.dart` / `bin-observation.dart` | the contract a model implements; what a past bin looks like |
 | `recurring-projection.dart` / `pace.dart` | projecting recurring movements; the robust daily rate |
 

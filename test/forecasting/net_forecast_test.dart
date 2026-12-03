@@ -29,7 +29,7 @@ ForecastResult result(List<ForecastBin> bins) => ForecastResult(
       granularity: ForecastGranularity.month,
       bins: bins,
       sign: 1,
-      method: ForecastMethod.analogue,
+      method: ForecastMethod.prediction,
     );
 
 void main() {

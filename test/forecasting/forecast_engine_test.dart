@@ -190,7 +190,7 @@ void main() {
         now: DateTime(2026, 6, 20),
       );
 
-      expect(result.method, ForecastMethod.analogue);
+      expect(result.method, ForecastMethod.prediction);
       final future = result.bins.where((b) => b.isFuture).toList();
       expect(future, isNotEmpty);
       // ~55 per full week, definitely not 0. (The 29-end bin has 2 days.)
@@ -341,7 +341,7 @@ void main() {
       );
 
       expect(result.hasForecast, isTrue);
-      expect(result.method, ForecastMethod.analogue);
+      expect(result.method, ForecastMethod.prediction);
       final future = result.bins.where((b) => b.isFuture);
       expect(future, isNotEmpty);
       expect(future.every((b) => b.forecast > 0), isTrue);

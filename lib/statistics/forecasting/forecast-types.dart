@@ -30,9 +30,9 @@ enum ForecastMethod {
   /// "no shape at all" baseline.
   average,
 
-  /// Weighted median of the same phase in previous cycles plus the previous
-  /// bins of the current cycle.
-  analogue,
+  /// The shipped model: each bin estimated by analogy with the same position in
+  /// previous cycles, degenerating to a pace where there is no position.
+  prediction,
 
 
 }

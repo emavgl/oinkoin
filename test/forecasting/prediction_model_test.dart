@@ -47,7 +47,7 @@ void main() {
       ];
 
       // Only the same-phase group, so the empty month decides on its own.
-      final model = AnalogueModel(maxRecentBins: 0);
+      final model = PredictionModel(maxRecentBins: 0);
       final result = model.forecastBins(
         context(history: history, target: DateTime(2026, 12, 1)),
       );
@@ -71,7 +71,7 @@ void main() {
         monthBin(DateTime(2026, 11, 1), 300),
       ];
 
-      final model = AnalogueModel();
+      final model = PredictionModel();
       final result = model.forecastBins(
         context(history: history, target: DateTime(2026, 12, 1)),
       );
@@ -85,7 +85,7 @@ void main() {
         monthBin(DateTime(2026, 10, 1), 10),
         monthBin(DateTime(2026, 11, 1), 500),
       ];
-      final result = AnalogueModel().forecastBins(
+      final result = PredictionModel().forecastBins(
         context(history: history, target: DateTime(2026, 12, 1)),
       );
       // Weights 0.18 (October) vs 0.30 (November): total 0.48, half 0.24, so
@@ -94,7 +94,7 @@ void main() {
     });
 
     test('falls back to the pace when nothing is comparable', () {
-      final result = AnalogueModel().forecastBins(
+      final result = PredictionModel().forecastBins(
         context(history: const [], target: DateTime(2026, 12, 1)),
       );
       expect(result.single, closeTo(999 * 31, 0.01));
@@ -108,7 +108,7 @@ void main() {
         monthBin(DateTime(2024, 2, 1), 200),
         monthBin(DateTime(2025, 2, 1), 100),
       ];
-      final result = AnalogueModel().forecastBins(
+      final result = PredictionModel().forecastBins(
         context(history: history, target: DateTime(2026, 2, 1)),
       );
       // 100/day with weight 0.6 and 200/day with 0.36: median 100/day.
@@ -124,7 +124,7 @@ void main() {
         monthBin(DateTime(2025, 12, 1), 0),
         monthBin(DateTime(2026, 11, 1), 50),
       ];
-      final result = AnalogueModel().forecastBins(
+      final result = PredictionModel().forecastBins(
         context(history: history, target: DateTime(2026, 12, 1)),
       );
       expect(result.single, closeTo(0, 0.01));

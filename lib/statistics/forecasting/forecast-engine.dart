@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'daily-series.dart';
 import 'record-sets.dart';
-import 'analogue-model.dart';
+import 'prediction-model.dart';
 import 'forecast-bins.dart';
 import 'forecast-date-utils.dart';
 import 'forecast-math.dart' as m;
@@ -45,7 +45,7 @@ class ChartForecaster {
 
   static List<VariableForecastModel> defaultModels() => [
         RecurringOnlyModel(),
-        AnalogueModel(),
+        PredictionModel(),
       ];
 
   /// Forecasts the bins of a statistics chart (the engine's own choice).
