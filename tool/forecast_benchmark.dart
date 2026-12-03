@@ -31,7 +31,7 @@ import 'package:timezone/timezone.dart' as tz;
 const _methods = <ForecastMethod>[
   ForecastMethod.recurringOnly,
   ForecastMethod.average,
-  ForecastMethod.emaForecasting,
+  ForecastMethod.analogue,
 ];
 
 String _viewLabel(String view) => switch (view) {
@@ -163,11 +163,11 @@ void main(List<String> args) {
       .where((v) => v.isNotEmpty)
       .toSet();
   final toYear = _intArg(args, '--to-year');
-  // --ema=cycleDecay,sameCycleFactor,maxCycles,maxRecentBins: builds the
+  // --model=cycleDecay,sameCycleFactor,maxCycles,maxRecentBins: builds the
   // analogue layer with explicit constants so they can be swept from the shell.
-  final emaSpec = args
-      .where((a) => a.startsWith('--ema='))
-      .map((a) => a.substring('--ema='.length))
+  final analogueSpec = args
+      .where((a) => a.startsWith('--model='))
+      .map((a) => a.substring('--model='.length))
       .firstOrNull;
 
   tzdata.initializeTimeZones();
@@ -243,12 +243,12 @@ void main(List<String> args) {
   stdout.writeln('\nEvaluating ${origins.length} simulated views '
       '(${_methods.length + 2} candidates each)...\n');
 
-  final forecaster = SpendingForecaster(
+  final forecaster = ChartForecaster(
     settings: settings,
-    models: modelList.isEmpty ? null : _modelsByName(modelList, emaSpec: emaSpec),
+    models: modelList.isEmpty ? null : _modelsByName(modelList, analogueSpec: analogueSpec),
   );
   stdout.writeln('Layers in the race: '
-      '${(modelList.isEmpty ? SpendingForecaster.defaultModels().map((m) => m.method.name) : modelList).join(", ")}');
+      '${(modelList.isEmpty ? ChartForecaster.defaultModels().map((m) => m.method.name) : modelList).join(", ")}');
   final app = _Results();
   final cold = _Results();
   final stopwatch = Stopwatch()..start();
@@ -268,7 +268,7 @@ void main(List<String> args) {
           .toList(growable: false);
       final target = scenario == 'app' ? app : cold;
 
-      final bundle = forecaster.forecastAll(
+      final bundle = forecaster.forecastWithModels(
         records: visible,
         history: history,
         granularity: origin.granularity,
@@ -344,31 +344,31 @@ int? _intArg(List<String> args, String name) {
   return null;
 }
 
-List<VariableForecastModel> _modelsByName(Set<String> names, {String? emaSpec}) {
+List<VariableForecastModel> _modelsByName(Set<String> names, {String? analogueSpec}) {
   final available = <String, VariableForecastModel Function()>{
     'recurring': RecurringOnlyModel.new,
     'average': PaceModel.new,
-    'emaForecasting': EmaForecastingModel.new,
+    'analogue': AnalogueModel.new,
   };
-  final ema = _parseEma(emaSpec);
+  final analogue = _parseAnalogue(analogueSpec);
   final out = <VariableForecastModel>[];
   for (final name in names) {
     final factory = available[name];
     if (factory == null) {
-      stderr.writeln('Unknown layer: $name');
+      stderr.writeln('Unknown model: $name');
       exit(64);
     }
-    out.add(name == 'emaForecasting' ? ema : factory());
+    out.add(name == 'analogue' ? analogue : factory());
   }
   return out;
 }
 
-EmaForecastingModel _parseEma(String? spec) {
-  if (spec == null) return EmaForecastingModel();
+AnalogueModel _parseAnalogue(String? spec) {
+  if (spec == null) return AnalogueModel();
   final parts = spec.split(',').map((p) => p.trim()).toList();
   double d(int i, double fallback) =>
       i < parts.length && parts[i].isNotEmpty ? double.parse(parts[i]) : fallback;
-  return EmaForecastingModel(
+  return AnalogueModel(
     cycleDecay: d(0, 0.65),
     sameCycleFactor: d(1, 0.8),
     maxCycles: d(2, 3).round(),

@@ -715,7 +715,7 @@ class PDFExporter {
       final total =
           computeConvertedTotal(e.value, walletCurrencyMap,
               isAbsValue: isAbsValue);
-      return _SplitRow(e.key, formatRecordsTotalResult(total), total.total);
+      return _BinSplitRow(e.key, formatRecordsTotalResult(total), total.total);
     }).toList()
       ..sort((a, b) => b.total.abs().compareTo(a.total.abs()));
 
@@ -876,7 +876,7 @@ class PDFExporter {
       final total =
           computeConvertedTotal(e.value, walletCurrencyMap,
               isAbsValue: isAbsValue);
-      return _SplitRow(e.key, formatRecordsTotalResult(total), total.total);
+      return _BinSplitRow(e.key, formatRecordsTotalResult(total), total.total);
     }).toList()
       ..sort((a, b) => b.total.abs().compareTo(a.total.abs()));
 
@@ -887,7 +887,7 @@ class PDFExporter {
   /// Builds a two-column split table (label / amount) for a statistics section.
   static pw.Widget _buildSplitTable(
     String title,
-    List<_SplitRow> rows, {
+    List<_BinSplitRow> rows, {
     required PdfColor? Function(double) colorFor,
   }) {
     return pw.Column(
@@ -1082,11 +1082,11 @@ class _BarDataSet {
   _BarDataSet(this.data, this.color);
 }
 
-class _SplitRow {
+class _BinSplitRow {
   final String name;
   final String amount;
   final double total;
-  _SplitRow(this.name, this.amount, this.total);
+  _BinSplitRow(this.name, this.amount, this.total);
 }
 
 class _WalletRow {

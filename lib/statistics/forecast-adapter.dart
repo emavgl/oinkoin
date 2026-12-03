@@ -85,7 +85,7 @@ fc.ForecastResult forecastStatisticsChart({
   final effectiveSettings = forcedMethod == null
       ? settings
       : settings.copyWith(forcedMethod: forcedMethod);
-  return fc.SpendingForecaster(settings: effectiveSettings).forecast(
+  return fc.ChartForecaster(settings: effectiveSettings).forecast(
     records: visible,
     history: past,
     granularity: granularity,

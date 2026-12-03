@@ -36,7 +36,7 @@ void main(List<String> args) {
   final history = records.where((r) => !r.date.isBefore(from)).toList();
   final visible = records.where((r) => !r.date.isBefore(DateTime(latest.year, latest.month))).toList();
   final now = DateTime(latest.year, latest.month, 15);
-  final f = SpendingForecaster();
+  final f = ChartForecaster();
   const n = 300;
   final sw = Stopwatch()..start();
   for (var i = 0; i < n; i++) {

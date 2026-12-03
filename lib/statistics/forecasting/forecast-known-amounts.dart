@@ -6,12 +6,12 @@
 // counting.
 part of 'forecast-engine.dart';
 
-class _Split {
+class _BinSplit {
   final double variable;
   final double recurring;
   final int days;
 
-  const _Split(this.variable, this.recurring, this.days);
+  const _BinSplit(this.variable, this.recurring, this.days);
 
   double get total => variable + recurring;
 
@@ -20,12 +20,12 @@ class _Split {
 
 /// Day -> amortised amounts, built once per forecast so bin sums never scan the
 /// whole record list again (that would be O(bins x records)).
-class _DayIndex {
+class _DailyTotals {
   final Map<int, double> variable = {};
   final Map<int, double> recurring = {};
 
-  static _DayIndex build(List<ForecastRecord> records, double sign) {
-    final index = _DayIndex();
+  static _DailyTotals build(List<ForecastRecord> records, double sign) {
+    final index = _DailyTotals();
     for (final r in records) {
       final magnitude = r.value * sign;
       if (magnitude < 0) continue;
@@ -36,10 +36,10 @@ class _DayIndex {
     return index;
   }
 
-  _Split splitRange(DateTime start, DateTime endExclusive) {
+  _BinSplit splitRange(DateTime start, DateTime endExclusive) {
     final from = dayNumber(start);
     final to = dayNumber(endExclusive);
-    if (to <= from) return const _Split(0, 0, 0);
+    if (to <= from) return const _BinSplit(0, 0, 0);
     var variableSum = 0.0;
     var recurringSum = 0.0;
     for (var d = from; d < to; d++) {
@@ -48,16 +48,16 @@ class _DayIndex {
       final r = recurring[d];
       if (r != null) recurringSum += r;
     }
-    return _Split(variableSum, recurringSum, to - from);
+    return _BinSplit(variableSum, recurringSum, to - from);
   }
 }
 
 /// Recurring amounts for every future day: the ones the app already generated
 /// plus the ones inferred from the past pattern. Built once per horizon.
-class _RecurringAmounts {
+class _KnownAmounts {
   final Map<int, double> byDay;
 
-  const _RecurringAmounts(this.byDay);
+  const _KnownAmounts(this.byDay);
 
   double sumInRange(DateTime start, DateTime endExclusive) {
     if (byDay.isEmpty) return 0;
@@ -86,7 +86,7 @@ class _RecurringAmounts {
     return days;
   }
 
-  static _RecurringAmounts build(
+  static _KnownAmounts build(
     List<ForecastRecord> records,
     DateTime cutoff,
     DateTime horizonEndExclusive,
@@ -122,6 +122,6 @@ class _RecurringAmounts {
       byDay[day] = (byDay[day] ?? 0) + amount;
     });
 
-    return _RecurringAmounts(byDay);
+    return _KnownAmounts(byDay);
   }
 }

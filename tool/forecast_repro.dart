@@ -84,7 +84,7 @@ void main(List<String> args) {
   final settings = forced == null
       ? const ForecastSettings()
       : const ForecastSettings().copyWith(forcedMethod: forced);
-  final result = SpendingForecaster(settings: settings).forecast(
+  final result = ChartForecaster(settings: settings).forecast(
     records: visible,
     history: history,
     granularity: granularity,

@@ -1,15 +1,15 @@
 // Robustness probe for the pinned-model policy.
 //
 // The engine uses one fixed model per interval (average on weekly bins,
-// EmaForecasting on monthly bins), derived from a single real history. This
+// the analogue on monthly bins), derived from a single real history. This
 // script runs the same engine on synthetic users with different behaviours and
 // prints which layer is actually best for each of them.
 //
 // It shows that the pin does NOT generalise: a user whose spending is
 // concentrated in the first days of the month is estimated 759 EUR off on the
-// monthly view by the pinned average, where EmaForecasting is exact; a user
+// monthly view by the pinned average, where the analogue is exact; a user
 // whose spending grows over the years is 3980 EUR off on the yearly view by the
-// pinned EmaForecasting, where the average is 1643.
+// pinned analogue, where the average is 1643.
 //
 // Usage: dart run tool/forecast_personas.dart
 import 'package:piggybank/statistics/forecasting/forecasting.dart';
@@ -34,12 +34,12 @@ class Persona {
 }
 
 void main(List<String> args) {
-  // --ema=cycleDecay,sameCycleFactor,maxCycles,maxRecentBins
-  final emaSpec = args
-      .where((a) => a.startsWith('--ema='))
-      .map((a) => a.substring('--ema='.length))
+  // --model=cycleDecay,sameCycleFactor,maxCycles,maxRecentBins
+  final analogueSpec = args
+      .where((a) => a.startsWith('--model='))
+      .map((a) => a.substring('--model='.length))
       .firstOrNull;
-  final ema = _parseEma(emaSpec);
+  final ema = _parseEma(analogueSpec);
   final models = <VariableForecastModel>[
     RecurringOnlyModel(),
     PaceModel(),
@@ -88,7 +88,7 @@ void main(List<String> args) {
               .toList();
           final history = all.where((r) => r.date.isBefore(from)).toList();
           if (visible.isEmpty) continue;
-          final bundle = SpendingForecaster(models: models).forecastAll(
+          final bundle = ChartForecaster(models: models).forecastWithModels(
             records: visible, history: history, granularity: gran,
             from: from, to: to, now: now,
           );
@@ -118,12 +118,12 @@ void main(List<String> args) {
 
 double median(List<double> v) => v.isEmpty ? 0 : v[v.length ~/ 2];
 
-EmaForecastingModel _parseEma(String? spec) {
-  if (spec == null) return EmaForecastingModel();
+AnalogueModel _parseEma(String? spec) {
+  if (spec == null) return AnalogueModel();
   final parts = spec.split(',').map((p) => p.trim()).toList();
   double d(int i, double fallback) =>
       i < parts.length && parts[i].isNotEmpty ? double.parse(parts[i]) : fallback;
-  return EmaForecastingModel(
+  return AnalogueModel(
     cycleDecay: d(0, 0.6),
     sameCycleFactor: d(1, 0.5),
     maxCycles: d(2, 3).round(),

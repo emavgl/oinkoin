@@ -88,7 +88,7 @@ abstract class VariableForecastModel {
 /// would invent a salary-sized slice every day. Empty bins stay in the sample:
 /// a position that holds nothing in seven months out of twelve must estimate
 /// near zero.
-List<double> positionalMedianForecast(
+List<double> medianByPositionForecast(
   VariableForecastContext ctx, {
   int maxCycles = 12,
 }) {

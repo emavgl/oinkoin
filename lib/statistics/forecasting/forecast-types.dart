@@ -31,8 +31,8 @@ enum ForecastMethod {
   average,
 
   /// Weighted median of the same phase in previous cycles plus the previous
-  /// bins of the current cycle ("EmaForecasting").
-  emaForecasting,
+  /// bins of the current cycle.
+  analogue,
 
 
 }

@@ -26,7 +26,7 @@ void main() {
         .where((r) => r.date.month == 6 && r.date.year == 2026)
         .toList();
 
-    final result = SpendingForecaster(settings: settings).forecast(
+    final result = ChartForecaster(settings: settings).forecast(
       records: june,
       history: history.where((r) => r.date.isBefore(DateTime(2026, 6, 1))).toList(),
       granularity: ForecastGranularity.week,
@@ -96,7 +96,7 @@ void main() {
         start: DateTime(2025, 1, 1),
         end: DateTime(2025, 3, 31),
       );
-      final result = SpendingForecaster().forecast(
+      final result = ChartForecaster().forecast(
         records: records,
         granularity: ForecastGranularity.week,
         from: DateTime(2025, 3, 1),
@@ -113,7 +113,7 @@ void main() {
         for (var i = 0; i < 40; i++)
           ForecastRecord(DateTime(2026, 1, 1 + i), i.isEven ? -10 : 10),
       ];
-      final result = SpendingForecaster().forecast(
+      final result = ChartForecaster().forecast(
         records: records,
         granularity: ForecastGranularity.week,
         from: DateTime(2026, 1, 1),
@@ -138,7 +138,7 @@ void main() {
     );
 
     ForecastResult run({required bool provideFutureRent}) {
-      return SpendingForecaster().forecast(
+      return ChartForecaster().forecast(
         records: provideFutureRent ? july : const [],
         history: history,
         granularity: ForecastGranularity.month,
@@ -181,7 +181,7 @@ void main() {
         day = DateTime(day.year, day.month, day.day + 7);
       }
 
-      final result = SpendingForecaster().forecast(
+      final result = ChartForecaster().forecast(
         records: const [],
         history: records,
         granularity: ForecastGranularity.week,
@@ -190,7 +190,7 @@ void main() {
         now: DateTime(2026, 6, 20),
       );
 
-      expect(result.method, ForecastMethod.emaForecasting);
+      expect(result.method, ForecastMethod.analogue);
       final future = result.bins.where((b) => b.isFuture).toList();
       expect(future, isNotEmpty);
       // ~55 per full week, definitely not 0. (The 29-end bin has 2 days.)
@@ -211,7 +211,7 @@ void main() {
         month = DateTime(month.year, month.month + 1, 1);
       }
 
-      final result = SpendingForecaster().forecast(
+      final result = ChartForecaster().forecast(
         records: const [],
         history: records,
         granularity: ForecastGranularity.week,
@@ -231,7 +231,7 @@ void main() {
         start: DateTime(2025, 1, 1),
         end: DateTime(2026, 6, 19),
       );
-      final result = SpendingForecaster().forecast(
+      final result = ChartForecaster().forecast(
         records: const [],
         history: records,
         granularity: ForecastGranularity.week,
@@ -255,7 +255,7 @@ void main() {
     final past =
         history.where((r) => r.date.isBefore(DateTime(2026, 3, 1))).toList();
 
-    ForecastResult run(double spentInFirstWeek) => SpendingForecaster().forecast(
+    ForecastResult run(double spentInFirstWeek) => ChartForecaster().forecast(
           records: [
             ForecastRecord(DateTime(2026, 3, 3), -spentInFirstWeek),
           ],
@@ -295,7 +295,7 @@ void main() {
       end: DateTime(2026, 6, 10),
     );
     final planned = ForecastRecord(DateTime(2026, 6, 17), -500);
-    final result = SpendingForecaster(settings: settings).forecast(
+    final result = ChartForecaster(settings: settings).forecast(
       records: [planned],
       history: history,
       granularity: ForecastGranularity.week,
@@ -328,7 +328,7 @@ void main() {
         start: DateTime(2025, 1, 1),
         end: DateTime(2026, 6, 19),
       );
-      final result = SpendingForecaster(
+      final result = ChartForecaster(
         settings: const ForecastSettings(
             forcedMethod: ForecastMethod.average),
       ).forecast(
@@ -341,7 +341,7 @@ void main() {
       );
 
       expect(result.hasForecast, isTrue);
-      expect(result.method, ForecastMethod.emaForecasting);
+      expect(result.method, ForecastMethod.analogue);
       final future = result.bins.where((b) => b.isFuture);
       expect(future, isNotEmpty);
       expect(future.every((b) => b.forecast > 0), isTrue);
@@ -356,7 +356,7 @@ void main() {
         start: DateTime(2024, 1, 1),
         end: DateTime(2026, 6, 19),
       );
-      final result = SpendingForecaster(
+      final result = ChartForecaster(
         settings: const ForecastSettings(maxForecastHorizonBins: 3),
       ).forecast(
         records: const [],
@@ -389,7 +389,7 @@ void main() {
         day = DateTime(day.year, day.month, day.day + 1);
       }
 
-      final report = SpendingForecaster().backtest(
+      final report = ChartForecaster().backtest(
         records: records,
         granularity: ForecastGranularity.week,
         from: DateTime(2026, 6, 1),

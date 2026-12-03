@@ -46,7 +46,7 @@ class _Fitting {
     required DateTime cutoff,
     required List<ForecastRange> universeBins,
     required double sign,
-    required _DayIndex dayIndex,
+    required _DailyTotals dayIndex,
   }) {
     final cutoffDay = dayNumber(cutoff);
     final firstRecordDay = all.isEmpty
@@ -126,7 +126,7 @@ class _Fitting {
     ];
   }
 
-  Map<ForecastMethod, List<double>> forecastAllModels(
+  Map<ForecastMethod, List<double>> estimatesByModel(
     _TrainContext context,
     ForecastGranularity granularity,
     List<ForecastRange> visibleBins, {
@@ -156,13 +156,13 @@ class _Fitting {
     return ctx.train.variableActiveDays >= math.min(settings.minActiveDays, 3);
   }
 
-  BacktestReport run({
+  BacktestReport replay({
     required List<ForecastRecord> all,
     required ForecastGranularity granularity,
     required DateTime today,
     required double sign,
     required List<ForecastRange> universe,
-    required _DayIndex dayIndex,
+    required _DailyTotals dayIndex,
   }) {
     final todayDay = dayNumber(today);
     final origins = universe
@@ -219,7 +219,7 @@ class _Fitting {
       final values = model.forecastBins(ctx);
       final variableForecast = values.isEmpty ? 0.0 : values.first;
 
-      final recurring = _RecurringAmounts.build(
+      final recurring = _KnownAmounts.build(
         all.where((r) => dayNumber(r.date) < originDay).toList(growable: false),
         origin.start,
         origin.endExclusive,
@@ -241,7 +241,7 @@ class _Fitting {
   List<ForecastRange> binUniverse(
     List<ForecastRecord> all,
     ForecastGranularity granularity,
-    List<_VisibleBin> visible,
+    List<_ObservedBin> visible,
     DateTime today,
   ) {
     if (visible.isEmpty) return const [];
@@ -249,7 +249,7 @@ class _Fitting {
     final horizonEnd = visible.last.range.endExclusive;
 
     // Six cycles back: enough for the rolling backtest and for the three
-    // same-phase analogues EmaForecasting looks at.
+    // same-phase analogues the model compares against.
     var start = cycleStartOf(granularity, firstRange.start);
     for (var i = 0; i < _historyCycles; i++) {
       start = previousCycleStart(granularity, start);
@@ -272,7 +272,7 @@ class _Fitting {
     return enumerateBins(granularity, start, horizonEnd);
   }
 
-  double sigma(BacktestReport report) {
+  double intervalSigma(BacktestReport report) {
     if (report.samples < 3) return 0;
     return m.robustSigma(report.residuals);
   }
@@ -300,7 +300,7 @@ class _Fitting {
           {bool ignoreForced = false}) =>
       (ignoreForced ? null : settings.forcedMethod) ??
       settings.pinnedMethods[granularity] ??
-      ForecastMethod.emaForecasting;
+      ForecastMethod.analogue;
 
   /// Interval width and confidence for the chosen model.
   ///

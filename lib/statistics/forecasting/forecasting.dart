@@ -2,11 +2,11 @@
 ///
 /// Two parts, and the order matters: the movements the app already knows (rent,
 /// salary, records the user dated ahead) are projected exactly, and the variable
-/// spending left over is estimated by one model, `EmaForecastingModel`, which
+/// spending left over is estimated by one model, `AnalogueModel`, which
 /// behaves differently per interval.
 ///
 /// ```text
-/// forecast-engine.dart        the public entry point (SpendingForecaster) and
+/// forecast-engine.dart        the public entry point (ChartForecaster) and
 ///                             the orchestration; parts it pulls in:
 ///   forecast-fitting.dart       fitting the model to the user's own history:
 ///                               training context, model resolution, backtest
@@ -19,7 +19,7 @@
 /// forecast-math.dart          median, quantiles, weighted median, winsorising
 /// daily-series.dart           records -> a day-indexed series
 /// record-sets.dart            direction of a record set, de-duplication, sums
-/// ema-forecasting.dart        the model: analogue, positional median, or pace
+/// analogue-model.dart        the model: analogue, positional median, or pace
 /// variable-model.dart         the contract a model implements, and its context
 /// bin-observation.dart        what a completed bin of the past looks like
 /// recurring-projection.dart   projecting recurring movements forward
@@ -32,7 +32,7 @@ library;
 
 export 'bin-observation.dart';
 export 'daily-series.dart';
-export 'ema-forecasting.dart';
+export 'analogue-model.dart';
 export 'forecast-bins.dart';
 export 'forecast-bundle.dart';
 export 'forecast-date-utils.dart';

@@ -7,7 +7,8 @@ import 'forecast-types.dart';
 import 'bin-observation.dart';
 import 'variable-model.dart';
 
-/// Weighted-median analogue forecaster ("EmaForecasting").
+/// The model: an estimate per bin by analogy with the same position in
+/// previous cycles.
 ///
 /// For a target bin it takes a weighted median of two groups of past bins:
 ///
@@ -29,7 +30,7 @@ import 'variable-model.dart';
 /// Group 1 alone is a seasonal naive model — the same period of previous cycles,
 /// geometrically decayed. Group 2 is what makes it usable on the current period,
 /// where the same-phase history can be short, and lets it follow a level shift.
-class EmaForecastingModel extends VariableForecastModel {
+class AnalogueModel extends VariableForecastModel {
   /// Decay per cycle back in group 1.
   final double cycleDecay;
 
@@ -69,7 +70,7 @@ class EmaForecastingModel extends VariableForecastModel {
   /// the projection reacts instead of only growing by the extra already spent.
   final double weeklyLevelWeight;
 
-  EmaForecastingModel({
+  AnalogueModel({
     this.cycleDecay = 0.6,
     this.recentDecay = 0.6,
     this.sameCycleFactor = 0.8,
@@ -80,7 +81,7 @@ class EmaForecastingModel extends VariableForecastModel {
   });
 
   @override
-  ForecastMethod get method => ForecastMethod.emaForecasting;
+  ForecastMethod get method => ForecastMethod.analogue;
 
   @override
   bool isApplicable(VariableForecastContext ctx) => true;
@@ -187,7 +188,7 @@ class EmaForecastingModel extends VariableForecastModel {
       final density = ctx.train.length == 0
           ? 1.0
           : ctx.train.variableActiveDays / ctx.train.length;
-      return density < 0.5 ? positionalMedianForecast(ctx) : _pace(ctx);
+      return density < 0.5 ? medianByPositionForecast(ctx) : _pace(ctx);
     }
 
     // Index the history once: by position inside the cycle (group 1) and in

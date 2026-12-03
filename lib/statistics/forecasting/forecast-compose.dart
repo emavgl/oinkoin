@@ -1,7 +1,7 @@
 // Part of the forecast engine: turning observations and estimates into bins.
 part of 'forecast-engine.dart';
 
-class _VisibleBin {
+class _ObservedBin {
   final ForecastRange range;
   final DateTime observedUntil;
   final double observed;
@@ -10,7 +10,7 @@ class _VisibleBin {
   final bool isPartial;
   final bool needsForecast;
 
-  const _VisibleBin({
+  const _ObservedBin({
     required this.range,
     required this.observedUntil,
     required this.observed,
@@ -25,9 +25,9 @@ ForecastResult _compose({
   required ForecastSettings settings,
   required ForecastGranularity granularity,
   required double sign,
-  required List<_VisibleBin> visible,
+  required List<_ObservedBin> visible,
   required List<double> variable,
-  required _RecurringAmounts recurring,
+  required _KnownAmounts recurring,
   required ForecastMethod method,
   required double sigma,
   required PaceEstimate pace,
@@ -138,7 +138,7 @@ List<double> _zeros(int n) => List<double>.filled(n, 0);
 /// The observed part stops at [cutoff]: a record the user dated ahead is not
 /// observed, it is known, and `forecast-known-amounts.dart` adds it on the other
 /// side of the ledger.
-_VisibleBin _observeAll(
+_ObservedBin _observeRange(
   List<ForecastRecord> all,
   ForecastRange range,
   DateTime today,
@@ -147,7 +147,7 @@ _VisibleBin _observeAll(
   DateTime cutoff,
 ) {
   if (signResolution == SignResolution.empty) {
-    return _VisibleBin(
+    return _ObservedBin(
       range: range,
       observedUntil: range.start,
       observed: 0,
@@ -174,7 +174,7 @@ _VisibleBin _observeAll(
   final isPartial = !isFuture &&
       dayNumber(range.endExclusive) > dayNumber(today) + 1;
 
-  return _VisibleBin(
+  return _ObservedBin(
     range: range,
     observedUntil: observedUntil,
     observed: observed,

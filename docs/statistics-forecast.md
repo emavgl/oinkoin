@@ -7,6 +7,33 @@ segment on top of the recorded amount, with an 80% range.
 
 This document explains how it works and how to measure it.
 
+## How it works now
+
+The application ships **a single model**, `AnalogueModel`, which degenerates
+by interval:
+
+| interval | what it does | why |
+|---|---|---|
+| day (week view) | pace, or the median of the same day of previous months when the series is sparse | a salary-sized slice every day is nonsense; on a dense series the day of the month carries little signal |
+| week (month view) | median of the same position over twelve months, no decay | the shape lives in the position, and a decay across months costs 58 EUR of error per bin |
+| month (year view) | weighted analogue across years plus the earlier months of the current year | the best layer where a month has to be believable on its own |
+| year | pace | one bin per year: there is no position to compare |
+
+`AverageModel` and `MedianModel` are gone. The first is preserved in
+`tool/benchmark-models.dart` as `PaceModel`, because the benchmark needs the
+"no shape at all" baseline to keep justifying everything above; the second was a
+median of the *days*, a different and worse quantity. The settings entry that let
+the user pick between them is removed with them: with one model the choice was a
+formality, and a leftover "median" preference from an older version resolves to
+the model that exists (covered by a test).
+
+The measured result is unchanged by the consolidation — the code moved, the
+numbers did not: 73.0 / 206 (month, expenses), 98.0 / 677 (month, income),
+384.1 / 2,558 (year, expenses), 920.6 / 11,628 (year, income).
+
+The package is pure Dart: no Flutter, no `Record`, no database. That is what makes
+it testable and runnable from a `dart run` benchmark.
+
 ## Why not a neural network
 
 The forecasting problem here is small and awkward:
@@ -23,10 +50,19 @@ models win, and any complex model must first beat a `seasonal naive` benchmark
 (Hyndman & Athanasopoulos, *Forecasting: Principles and Practice*, ch. 5 and 8).
 So the engine is a layered statistical model, not a machine learning pipeline.
 
-## Layers
 
-`lib/statistics/forecasting/` is pure Dart: no Flutter, no `Record`, no database.
-That makes it testable and runnable from a `dart run` benchmark.
+Everything below this line is the record of how the design was reached, in the
+order it happened. The layers described here no longer exist as separate
+models: one of them absorbed the others, and the rest were deleted with the
+measurements that justified deleting them. Old names map to current ones as
+`SpendingForecaster` -> `ChartForecaster`, `EmaForecasting` -> `AnalogueModel`
+(`analogue-model.dart`), `AverageModel` -> `PaceModel` in the benchmark only.
+
+The file names in this section are the ones of the time — `variable-forecaster.dart`
+and `ema-forecasting.dart` no longer exist. "Where the code lives", at the end of
+this document, is the current map.
+
+## History: the layered design that was tried first
 
 | # | Layer | File | What it does |
 |---|-------|------|--------------|
@@ -70,9 +106,9 @@ The bin that contains "today" is split: days up to today are *recorded*, the
 remaining days are *estimated*. Models receive an explicit `ForecastWindow`
 (`windowFor(i)`) so the already recorded days are never estimated twice.
 
-## Choosing the model
+## History: choosing the model
 
-`SpendingForecaster.backtest` replays the last `backtestBins` complete bins,
+`ChartForecaster.backtest` replays the last `backtestBins` complete bins,
 forecasting each one using **only** the records that precede it. Ranking uses,
 by default, the median absolute error plus a small penalty on systematic bias,
 so a layer that is "safe" but 40% low does not win.
@@ -102,7 +138,7 @@ Two scenarios are evaluated:
 Identical results in both scenarios are the proof that recurring movements are
 not counted twice.
 
-## EmaForecasting vs the other layers
+## History: the analogue model against the others
 
 `EmaForecasting` was added after the first benchmark, to test the intuition that
 "December 2026 looks like December 2025, and then like November 2026, October
@@ -640,30 +676,6 @@ answer is wanted.
 Locked by two tests: the remainder must grow by more than 20%, and the month must
 not extrapolate the hot week (under 1,000 EUR).
 
-## One model, every interval
-
-The application ships **a single model**, `EmaForecastingModel`, which degenerates
-by interval:
-
-| interval | what it does | why |
-|---|---|---|
-| day (week view) | pace, or the median of the same day of previous months when the series is sparse | a salary-sized slice every day is nonsense; on a dense series the day of the month carries little signal |
-| week (month view) | median of the same position over twelve months, no decay | the shape lives in the position, and a decay across months costs 58 EUR of error per bin |
-| month (year view) | weighted analogue across years plus the earlier months of the current year | the best layer where a month has to be believable on its own |
-| year | pace | one bin per year: there is no position to compare |
-
-`AverageModel` and `MedianModel` are gone. The first is preserved in
-`tool/benchmark-models.dart` as `PaceModel`, because the benchmark needs the
-"no shape at all" baseline to keep justifying everything above; the second was a
-median of the *days*, a different and worse quantity. The settings entry that let
-the user pick between them is removed with them: with one model the choice was a
-formality, and a leftover "median" preference from an older version resolves to
-the model that exists (covered by a test).
-
-The measured result is unchanged by the consolidation — the code moved, the
-numbers did not: 73.0 / 206 (month, expenses), 98.0 / 677 (month, income),
-384.1 / 2,558 (year, expenses), 920.6 / 11,628 (year, income).
-
 ## The shapes that were absorbed, and the ones that were not
 
 The objective is not the same on both views: on the month view only the
@@ -762,7 +774,7 @@ benchmarked from the command line:
 
 | file | responsibility |
 |---|---|
-| `forecast-engine.dart` | `SpendingForecaster`, the orchestration |
+| `forecast-engine.dart` | `ChartForecaster`, the orchestration |
 | `forecast-fitting.dart` | fitting to the user's history: training context, model resolution, backtest |
 | `forecast-compose.dart` | turning observations and estimates into bins |
 | `forecast-known-amounts.dart` | the amounts that are already certain, by day |
@@ -772,7 +784,7 @@ benchmarked from the command line:
 | `forecast-date-utils.dart` | day arithmetic on day numbers |
 | `forecast-math.dart` | median, quantiles, weighted median, winsorising |
 | `daily-series.dart` / `record-sets.dart` | records to a day series; direction, de-duplication, sums |
-| `ema-forecasting.dart` | the model: analogue, positional median, or pace |
+| `analogue-model.dart` | the model: analogue, positional median, or pace |
 | `variable-model.dart` / `bin-observation.dart` | the contract a model implements; what a past bin looks like |
 | `recurring-projection.dart` / `pace.dart` | projecting recurring movements; the robust daily rate |
 

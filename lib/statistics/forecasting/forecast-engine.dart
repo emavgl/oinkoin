@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'daily-series.dart';
 import 'record-sets.dart';
-import 'ema-forecasting.dart';
+import 'analogue-model.dart';
 import 'forecast-bins.dart';
 import 'forecast-date-utils.dart';
 import 'forecast-math.dart' as m;
@@ -30,7 +30,7 @@ part 'forecast-known-amounts.dart';
 ///
 /// The interval comes from a rolling-origin backtest of the same model on the
 /// user's own history: it sizes the uncertainty, it does not choose the model.
-class SpendingForecaster {
+class ChartForecaster {
   final ForecastSettings settings;
   final List<VariableForecastModel> models;
 
@@ -38,14 +38,14 @@ class SpendingForecaster {
   /// rather than kept in a field the caller could mutate.
   _Fitting get _fitting => _Fitting(settings, models);
 
-  SpendingForecaster({
+  ChartForecaster({
     this.settings = const ForecastSettings(),
     List<VariableForecastModel>? models,
   }) : models = models ?? defaultModels();
 
   static List<VariableForecastModel> defaultModels() => [
         RecurringOnlyModel(),
-        EmaForecastingModel(),
+        AnalogueModel(),
       ];
 
   /// Forecasts the bins of a statistics chart (the engine's own choice).
@@ -58,7 +58,7 @@ class SpendingForecaster {
     required DateTime now,
     ForecastMethod? methodOverride,
   }) {
-    return forecastAll(
+    return forecastWithModels(
       records: records,
       history: history,
       granularity: granularity,
@@ -70,7 +70,7 @@ class SpendingForecaster {
   }
 
   /// Runs the backtest once and composes every model on the same bins.
-  ForecastBundle forecastAll({
+  ForecastBundle forecastWithModels({
     required List<ForecastRecord> records,
     List<ForecastRecord> history = const [],
     required ForecastGranularity granularity,
@@ -87,9 +87,9 @@ class SpendingForecaster {
     final signResolution = determineSign(all);
     final sign = signResolution == SignResolution.negative ? -1.0 : 1.0;
 
-    final visible = <_VisibleBin>[
+    final visible = <_ObservedBin>[
       for (final range in visibleRanges)
-        _observeAll(all, range, today, sign, signResolution, cutoff),
+        _observeRange(all, range, today, sign, signResolution, cutoff),
     ];
 
     final observedOnly = _observedOnly(
@@ -114,10 +114,10 @@ class SpendingForecaster {
       );
     }
 
-    final dayIndex = _DayIndex.build(all, sign);
+    final dayIndex = _DailyTotals.build(all, sign);
     final universe = _fitting.binUniverse(all, granularity, visible, today);
     final horizonEnd = visibleRanges.last.endExclusive;
-    final recurringFull = _RecurringAmounts.build(
+    final recurringFull = _KnownAmounts.build(
       all,
       cutoff,
       horizonEnd,
@@ -134,7 +134,7 @@ class SpendingForecaster {
       dayIndex: dayIndex,
     );
 
-    final report = _fitting.run(
+    final report = _fitting.replay(
       all: all,
       granularity: granularity,
       today: today,
@@ -144,7 +144,7 @@ class SpendingForecaster {
     );
 
     final windows = _fitting.windows(visibleRanges, cutoff);
-    final forecasts = _forecastByInterval(
+    final forecasts = _estimatesByInterval(
       context,
       granularity,
       visibleRanges,
@@ -174,7 +174,7 @@ class SpendingForecaster {
       selected: selected,
       observedOnly: observedOnly,
       byMethodBuilder: () {
-        final perModel = _fitting.forecastAllModels(
+        final perModel = _fitting.estimatesByModel(
           context,
           granularity,
           visibleRanges,
@@ -190,7 +190,7 @@ class SpendingForecaster {
               variable: entry.value,
               recurring: recurringFull,
               method: entry.key,
-              sigma: _fitting.sigma(report),
+              sigma: _fitting.intervalSigma(report),
               pace: context.pace,
             ),
         };
@@ -203,14 +203,14 @@ class SpendingForecaster {
   ///
   /// Recomputing for the fallback method matters: resolving only the *name*
   /// would leave the map holding the model that was never fitted.
-  _IntervalForecast _forecastByInterval(
+  _IntervalForecast _estimatesByInterval(
     _TrainContext context,
     ForecastGranularity granularity,
     List<ForecastRange> visibleRanges,
     List<ForecastWindow> windows,
   ) {
     var method = _fitting.methodFor(granularity);
-    var values = _fitting.forecastAllModels(
+    var values = _fitting.estimatesByModel(
       context,
       granularity,
       visibleRanges,
@@ -219,7 +219,7 @@ class SpendingForecaster {
     );
     if (!values.containsKey(method) && settings.forcedMethod != null) {
       method = _fitting.methodFor(granularity, ignoreForced: true);
-      values = _fitting.forecastAllModels(
+      values = _fitting.estimatesByModel(
         context,
         granularity,
         visibleRanges,
@@ -247,14 +247,14 @@ class SpendingForecaster {
     final signResolution = determineSign(all);
     final sign = signResolution == SignResolution.negative ? -1.0 : 1.0;
 
-    final visible = <_VisibleBin>[
+    final visible = <_ObservedBin>[
       for (final range in buildForecastRanges(granularity, from, to))
-        _observeAll(all, range, today, sign, signResolution, addDays(today, 1)),
+        _observeRange(all, range, today, sign, signResolution, addDays(today, 1)),
     ];
     final universe = _fitting.binUniverse(all, granularity, visible, today);
-    final dayIndex = _DayIndex.build(all, sign);
+    final dayIndex = _DailyTotals.build(all, sign);
 
-    return _fitting.run(
+    return _fitting.replay(
       all: all,
       granularity: granularity,
       today: today,
@@ -264,24 +264,24 @@ class SpendingForecaster {
     );
   }
 
-  _Selection _selectionFor(
+  _IntervalChoice _selectionFor(
     BacktestReport report,
     ForecastMethod method, {
     required bool usable,
   }) {
     if (!usable) {
       // No variable history at all: the recurring projection is the answer.
-      return const _Selection(
+      return const _IntervalChoice(
         method: ForecastMethod.recurringOnly,
         sigma: 0,
       );
     }
-    return _Selection(method: method, sigma: _fitting.sigma(report));
+    return _IntervalChoice(method: method, sigma: _fitting.intervalSigma(report));
   }
 
   ForecastResult _observedOnly(
     ForecastGranularity granularity,
-    List<_VisibleBin> visible,
+    List<_ObservedBin> visible,
     double sign,
     ForecastDisabledReason reason,
   ) {
@@ -305,13 +305,13 @@ class SpendingForecaster {
   }
 }
 
-class _Selection {
+class _IntervalChoice {
   final ForecastMethod method;
 
   /// Width driver for the 80% interval.
   final double sigma;
 
-  const _Selection({required this.method, required this.sigma});
+  const _IntervalChoice({required this.method, required this.sigma});
 }
 
 /// The model an interval resolved to, and its per-model estimates.
