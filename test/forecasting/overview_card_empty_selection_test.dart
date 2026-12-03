@@ -4,6 +4,7 @@ import 'package:piggybank/models/category-type.dart';
 import 'package:piggybank/models/category.dart';
 import 'package:piggybank/models/record.dart';
 import 'package:piggybank/services/service-config.dart';
+import 'package:piggybank/statistics/forecast-summary.dart';
 import 'package:piggybank/statistics/overview-card.dart';
 import 'package:piggybank/statistics/statistics-models.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -48,7 +49,11 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.byType(OverviewCard), findsOneWidget);
-    expect(find.textContaining('Forecast'), findsOneWidget);
+    // The estimate itself becomes the big number, marked by the hatched swatch;
+    // the forecast line would only repeat it.
+    expect(find.byType(ForecastSwatch), findsOneWidget);
+    expect(find.textContaining('250'), findsWidgets);
+    expect(find.textContaining('Forecast'), findsNothing);
     // Nothing recorded: no "Average of 0" / "Median of 0" invented for it.
     expect(find.textContaining('Average of'), findsNothing);
     expect(find.textContaining('Median of'), findsNothing);

@@ -107,6 +107,20 @@ class OverviewCard extends StatelessWidget {
     }).toList();
   }
 
+  String _formatAmount(double value) {
+    final currency = getDefaultCurrency();
+    return currency != null && currency.isNotEmpty
+        ? formatCurrencyAmount(value, currency)
+        : getCurrencyValueString(value);
+  }
+
+  /// True when the selection holds no recorded amount, so the projection *is*
+  /// the number to show: printing 0 next to an estimate says nothing.
+  bool get _selectionIsOnlyAnEstimate =>
+      selectedAmount != null &&
+      selectedAmount! <= 0 &&
+      (selectedForecast ?? 0) > 0;
+
   /// Where the big number is heading: the selected bar's projection when a bar
   /// is selected, the period's otherwise. Null when there is nothing to project.
   double? get _projectionForSelectionOrPeriod {
@@ -135,6 +149,27 @@ class OverviewCard extends StatelessWidget {
     String? convertedAmountText;
     String? originalAmountText;
     double? originalAmountValue;
+
+    if (_selectionIsOnlyAnEstimate) {
+      final projection = _projectionForSelectionOrPeriod ?? 0;
+      // The sign comes from the series, not from the (empty) records: expenses
+      // are negative, income positive, and a net balance carries its own.
+      final signed = (forecast?.sign ?? 1) * projection;
+      final color = getAmountColor(signed, Theme.of(context).brightness) ??
+          Theme.of(context).colorScheme.onSurface;
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ForecastSwatch(
+            size: 14,
+            fill: Theme.of(context).colorScheme.onSurface.withAlpha(28),
+            stripe: Theme.of(context).colorScheme.onSurface.withAlpha(110),
+          ),
+          const SizedBox(width: 8),
+          Text(_formatAmount(projection), style: mainStyle?.copyWith(color: color)),
+        ],
+      );
+    }
 
     if (selectedAmount != null) {
       // Selected bar or pie slice: derive the display from the actual records
@@ -359,7 +394,8 @@ class OverviewCard extends StatelessWidget {
                 // statistics: the same line and the same place whether a bar is
                 // selected or not, describing respectively that bar and the
                 // whole period.
-                if (_projectionForSelectionOrPeriod != null) ...[
+                if (_projectionForSelectionOrPeriod != null &&
+                    !_selectionIsOnlyAnEstimate) ...[
                   const SizedBox(height: 2),
                   Padding(
                     padding: const EdgeInsets.only(left: 1),

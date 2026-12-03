@@ -200,14 +200,11 @@ void main() {
       ),
     ));
     expect(tester.takeException(), isNull);
-    // The number is where the bin is heading (recorded + estimate), the same
-    // line and format the period uses.
-    expect(find.textContaining('Forecast'), findsOneWidget);
-    expect(find.byType(ForecastLine), findsOneWidget);
-    // Same place as the period line: above the statistics of the period.
-    final forecastY = tester.getTopLeft(find.textContaining('Forecast')).dy;
-    final averageY = tester.getTopLeft(find.textContaining('Average of')).dy;
-    expect(forecastY, lessThan(averageY));
+    // With nothing recorded, the estimate *is* the number, marked as an estimate
+    // by the hatched swatch: printing 0 next to it said nothing.
+    expect(find.byType(ForecastSwatch), findsOneWidget);
+    expect(find.textContaining('1,087'), findsOneWidget);
+    expect(find.textContaining('Forecast'), findsNothing);
   });
 
   testWidgets('the year view really feeds the estimate into the bars',
