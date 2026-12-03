@@ -6,6 +6,12 @@ import 'package:piggybank/models/record.dart';
 import 'package:piggybank/statistics/statistics-models.dart';
 import 'package:piggybank/statistics/statistics-utils.dart';
 
+/// Series ids of the estimated segments, so the chart can tell which ones get
+/// the diagonal stripes.
+const String expensesForecastSeriesId = 'ExpensesForecast';
+const String incomeForecastSeriesId = 'IncomeForecast';
+const String netForecastSeriesId = 'NetForecast';
+
 /// Data model for comparison chart entries.
 /// Tracks income, expenses, and cumulative savings for a time period.
 class ComparisonData {
@@ -15,10 +21,18 @@ class ComparisonData {
   double income;
   double cumulativeSavings = 0;
 
+  /// Estimated part of [expenses] / [income] for the days of the period that
+  /// have not happened yet. Zero for periods entirely in the past.
+  double expensesForecast = 0;
+  double incomeForecast = 0;
+
   ComparisonData(this.period, this.dateTime, this.expenses, this.income);
 
   /// Returns the net savings (income - expenses) for this period.
   double get netSavings => income - expenses;
+
+  /// Estimated part of [netSavings].
+  double get netForecast => incomeForecast - expensesForecast;
 }
 
 // ChartDateRangeConfig is now imported from statistics-utils.dart
@@ -148,12 +162,17 @@ class BalanceChartSeriesFactory {
     final sortedData = data.values.toList()
       ..sort((a, b) => a.dateTime.compareTo(b.dateTime));
 
+    // The estimate is listed *before* the recorded series: this library stacks
+    // the last series at the bottom, so the hatched segment ends up above.
     final series = <charts.Series<ComparisonData, String>>[];
 
     if (showNetView) {
+      series.add(_createNetForecastSeries(sortedData));
       series.add(_createNetSavingsSeries(sortedData));
     } else {
+      series.add(_createExpensesForecastSeries(sortedData));
       series.add(_createExpensesSeries(sortedData));
+      series.add(_createIncomeForecastSeries(sortedData));
       series.add(_createIncomeSeries(sortedData));
     }
 
@@ -169,6 +188,7 @@ class BalanceChartSeriesFactory {
   ) {
     return charts.Series<ComparisonData, String>(
       id: 'Expenses',
+      seriesCategory: 'expenses',
       colorFn: (d, _) => _getSelectedColor(
         d.period == selectedPeriodKey,
         charts.MaterialPalette.red.shadeDefault,
@@ -184,6 +204,7 @@ class BalanceChartSeriesFactory {
   ) {
     return charts.Series<ComparisonData, String>(
       id: 'Income',
+      seriesCategory: 'income',
       colorFn: (d, _) => _getSelectedColor(
         d.period == selectedPeriodKey,
         charts.MaterialPalette.green.shadeDefault,
@@ -199,6 +220,7 @@ class BalanceChartSeriesFactory {
   ) {
     return charts.Series<ComparisonData, String>(
       id: 'NetSavings',
+      seriesCategory: 'net',
       colorFn: (d, _) {
         final isPositive = d.netSavings >= 0;
         final baseColor = isPositive
@@ -208,6 +230,57 @@ class BalanceChartSeriesFactory {
       },
       domainFn: (d, _) => d.period,
       measureFn: (d, _) => d.netSavings,
+      data: data,
+    );
+  }
+
+  charts.Series<ComparisonData, String> _createExpensesForecastSeries(
+    List<ComparisonData> data,
+  ) {
+    return charts.Series<ComparisonData, String>(
+      id: expensesForecastSeriesId,
+      seriesCategory: 'expenses',
+      colorFn: (d, _) => _forecastFill(
+        _getSelectedColor(d.period == selectedPeriodKey,
+            charts.MaterialPalette.red.shadeDefault),
+      ),
+      domainFn: (d, _) => d.period,
+      measureFn: (d, _) => d.expensesForecast,
+      data: data,
+    );
+  }
+
+  charts.Series<ComparisonData, String> _createIncomeForecastSeries(
+    List<ComparisonData> data,
+  ) {
+    return charts.Series<ComparisonData, String>(
+      id: incomeForecastSeriesId,
+      seriesCategory: 'income',
+      colorFn: (d, _) => _forecastFill(
+        _getSelectedColor(d.period == selectedPeriodKey,
+            charts.MaterialPalette.green.shadeDefault),
+      ),
+      domainFn: (d, _) => d.period,
+      measureFn: (d, _) => d.incomeForecast,
+      data: data,
+    );
+  }
+
+  charts.Series<ComparisonData, String> _createNetForecastSeries(
+    List<ComparisonData> data,
+  ) {
+    return charts.Series<ComparisonData, String>(
+      id: netForecastSeriesId,
+      seriesCategory: 'net',
+      colorFn: (d, _) {
+        final baseColor = d.netForecast >= 0
+            ? charts.MaterialPalette.green.shadeDefault
+            : charts.MaterialPalette.red.shadeDefault;
+        return _forecastFill(
+            _getSelectedColor(d.period == selectedPeriodKey, baseColor));
+      },
+      domainFn: (d, _) => d.period,
+      measureFn: (d, _) => d.netForecast,
       data: data,
     );
   }
@@ -223,6 +296,15 @@ class BalanceChartSeriesFactory {
       data: data,
     )..setAttribute(charts.rendererIdKey, 'customLine');
   }
+
+  /// Faded hue of the series it belongs to, so a hatched segment reads as the
+  /// same quantity continued rather than as a new category.
+  charts.Color _forecastFill(charts.Color baseColor) => charts.Color(
+        r: baseColor.r,
+        g: baseColor.g,
+        b: baseColor.b,
+        a: 80,
+      );
 
   charts.Color _getSelectedColor(bool isSelected, charts.Color baseColor) {
     if (selectedPeriodKey == null || isSelected) {

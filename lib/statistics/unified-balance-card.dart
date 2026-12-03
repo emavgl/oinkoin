@@ -59,6 +59,7 @@ class _UnifiedBalanceCardState extends State<UnifiedBalanceCard> {
   late BalanceChartTickGenerator tickGenerator;
 
   late ForecastResult? _netForecast;
+  (ForecastResult, ForecastResult)? _forecasts;
   String? _selectedPeriodKey;
   bool _animate = true;
   bool _showNetView = true;
@@ -68,24 +69,23 @@ class _UnifiedBalanceCardState extends State<UnifiedBalanceCard> {
   void initState() {
     super.initState();
     _initializeData();
-    _netForecast = _computeNetForecast();
+    _refreshForecast();
   }
 
   @override
   void didUpdateWidget(UnifiedBalanceCard oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.records != oldWidget.records ||
-        widget.from != oldWidget.from ||
-        widget.to != oldWidget.to ||
-        widget.aggregationMethod != oldWidget.aggregationMethod ||
-        widget.showForecast != oldWidget.showForecast) {
-      _netForecast = _computeNetForecast();
-    }
-
     if (_shouldReinitializeData(oldWidget)) {
       _animate = true;
       _initializeData();
     }
+
+    final forecastInputsChanged = widget.records != oldWidget.records ||
+        widget.from != oldWidget.from ||
+        widget.to != oldWidget.to ||
+        widget.aggregationMethod != oldWidget.aggregationMethod ||
+        widget.showForecast != oldWidget.showForecast;
+    if (forecastInputsChanged) _refreshForecast();
 
     if (widget.selectedDate != oldWidget.selectedDate) {
       _animate = false;
@@ -110,6 +110,7 @@ class _UnifiedBalanceCardState extends State<UnifiedBalanceCard> {
     final aggregator = ComparisonDataAggregator(widget.aggregationMethod!,
         walletCurrencyMap: widget.walletCurrencyMap);
     comparisonData = aggregator.aggregate(widget.records, dateConfig);
+    _applyForecastToPeriods();
     tickGenerator = BalanceChartTickGenerator(widget.aggregationMethod!);
 
     _updateSelectionFromDate();
@@ -187,13 +188,17 @@ class _UnifiedBalanceCardState extends State<UnifiedBalanceCard> {
     );
   }
 
-  /// Projected closing balance: the income estimate minus the expense
-  /// estimate, per bin.
-  ///
-  /// The two tabs answer different questions (how much will I spend / earn);
-  /// this one answers "will the period close in the black or in the red", so it
-  /// must not reuse either number.
-  ForecastResult? _computeNetForecast() {
+  /// Recomputes both sides of the balance forecast and pushes the per-bin
+  /// estimates into the chart data.
+  void _refreshForecast() {
+    _forecasts = _computeForecasts();
+    final pair = _forecasts;
+    _netForecast = pair == null ? null : netForecast(pair.$1, pair.$2);
+    _applyForecastToPeriods();
+  }
+
+  /// The expense and income forecasts the balance is built from.
+  (ForecastResult, ForecastResult)? _computeForecasts() {
     if (!widget.showForecast) return null;
     if (widget.from == null || widget.to == null) return null;
     try {
@@ -217,11 +222,38 @@ class _UnifiedBalanceCardState extends State<UnifiedBalanceCard> {
         walletCurrencyMap: widget.walletCurrencyMap,
         include: (r) => r != null && isIncomeRecordForStatistics(r),
       );
-      if (!expenses.hasForecast && !income.hasForecast) return null;
-      return netForecast(expenses, income);
+      return (expenses, income);
     } catch (_) {
       return null;
     }
+  }
+
+  /// Puts the estimate of each period's bin next to the recorded amounts, so the
+  /// chart can draw both halves of every bar.
+  void _applyForecastToPeriods() {
+    final pair = _forecasts;
+    for (final entry in comparisonData.entries) {
+      if (pair == null) {
+        entry.value.expensesForecast = 0;
+        entry.value.incomeForecast = 0;
+        continue;
+      }
+      entry.value.expensesForecast =
+          _forecastOfBinAt(pair.$1, entry.value.dateTime);
+      entry.value.incomeForecast =
+          _forecastOfBinAt(pair.$2, entry.value.dateTime);
+    }
+  }
+
+  double _forecastOfBinAt(ForecastResult result, DateTime periodStart) {
+    for (final bin in result.bins) {
+      if (bin.start.year == periodStart.year &&
+          bin.start.month == periodStart.month &&
+          bin.start.day == periodStart.day) {
+        return bin.forecast;
+      }
+    }
+    return 0;
   }
 
   @override

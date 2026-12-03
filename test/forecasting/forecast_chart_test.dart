@@ -12,6 +12,7 @@ import 'package:piggybank/models/record.dart';
 import 'package:piggybank/services/service-config.dart';
 import 'package:piggybank/statistics/bar-chart-card.dart';
 import 'package:piggybank/statistics/forecast-adapter.dart';
+import 'package:piggybank/statistics/forecast-hatch.dart';
 import 'package:piggybank/statistics/forecasting/forecasting.dart'
     show ForecastResult;
 import 'package:piggybank/statistics/forecast-summary.dart';

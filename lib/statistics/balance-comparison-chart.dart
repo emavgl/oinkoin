@@ -2,6 +2,7 @@ import 'package:community_charts_flutter/community_charts_flutter.dart'
     as charts;
 import 'package:flutter/material.dart';
 import 'balance-chart-models.dart';
+import 'forecast-hatch.dart';
 
 /// A reusable balance comparison chart widget.
 ///
@@ -25,6 +26,11 @@ class BalanceComparisonChart extends StatelessWidget {
     this.onSelectionChanged,
   }) : super(key: key);
 
+  bool _isEstimate(String? seriesId) =>
+      seriesId == expensesForecastSeriesId ||
+      seriesId == incomeForecastSeriesId ||
+      seriesId == netForecastSeriesId;
+
   @override
   Widget build(BuildContext context) {
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
@@ -47,8 +53,16 @@ class BalanceComparisonChart extends StatelessWidget {
         animate: animate,
         behaviors: _createBehaviors(hasNegativeValues, labelAxesColor),
         defaultRenderer: charts.BarRendererConfig(
-          groupingType: charts.BarGroupingType.grouped,
+          // Grouped stacks, not plain groups: each bar is now recorded +
+          // estimated for the same quantity, so the two segments have to share a
+          // stack (see `seriesCategory` in the factory).
+          groupingType: charts.BarGroupingType.groupedStacked,
+          stackedBarPaddingPx: 0,
           strokeWidthPx: 2,
+          barRendererDecorator: ForecastHatchDecorator(
+            isEstimated: _isEstimate,
+            stroke: labelAxesColor,
+          ),
         ),
         customSeriesRenderers: [
           charts.LineRendererConfig(
