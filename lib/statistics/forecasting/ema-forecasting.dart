@@ -111,8 +111,6 @@ class EmaForecastingModel extends VariableForecastModel {
           ? samePhase
           : samePhase.sublist(samePhase.length - weeklyCycles);
       final amount = m.median([for (final bin in kept) bin.variable]);
-      if (!amount.isFinite) return ctx.pace.dailyRate * window.days;
-
       final fraction = target.days == 0 ? 0.0 : window.days / target.days;
       return math.max(0.0, amount * level * fraction);
     }, growable: false);

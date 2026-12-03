@@ -701,6 +701,34 @@ Every view is now served by one of two layers: the analogue (weekly and monthly
 bins) or the pace (daily and yearly bins), with the recurring projection as the
 fallback when there is no variable history at all.
 
+## Three tabs, two forecasts
+
+The balance is **not** a third forecast: it is the income forecast minus the
+expense forecast, per bin. `netForecast` takes the two results and subtracts,
+including the observed part, and pairs the *bounds* instead of subtracting them
+(the low pairs the income low with the expense high, because the two are
+uncertain in opposite directions).
+
+Per bin on the reference history, December 2026, month view:
+
+| bin | expenses | income | net |
+|---|---|---|---|
+| 1-7 | 350 | 63 | -288 |
+| 8-14 | 335 | 2 | -333 |
+| 15-21 | 189 | 48 | -141 |
+| 22-28 | 225 | 0 | -225 |
+| 29-31 | 133 | 2,613 | **+2,480** |
+| **month** | **1,234** | **2,726** | **+1,492** |
+
+The last row is the argument for netting per bin rather than from the totals:
+the salary lands in the last bin of the month, so every earlier week is negative
+and the month as a whole is not. A net computed from the two totals would hide
+that entirely.
+
+The expenses and income tabs each forecast their own side, with the filter the
+tab is built from; the balance card computes both and nets them. Covered by
+`test/forecasting/net_forecast_test.dart`.
+
 ## Which model wins where, expenses and income
 
 `tool/forecast_benchmark.dart --kind=income` measures the income side too (the
