@@ -573,6 +573,45 @@ recorded part and the estimated part travel as separate arguments now, and a
 selected bar with an estimate shows a "Forecast" line under the amount, so the
 two numbers add up to the bar.
 
+## Why the analogue loses on weekly bins, and where the repair ends
+
+EmaForecasting is the best layer on monthly bins and twice as bad as the median
+on weekly bins (141.2 against 74.9). Three structural reasons, all real:
+
+1. **Group 2 mixes different positions.** On monthly bins the earlier months of
+   the same year are comparable with the target month. On weekly bins the
+   earlier weeks of the same month are not: the first week holds ~30% of it and
+   the third ~13%, so a weighted median over both jumps between the two sizes.
+2. **The per-day rate is not comparable with itself.** The 29-end bin holds one
+   to three days, so a rent or a salary in it looks two or three times bigger
+   from one month to the next.
+3. **Three cycles is three months here.** The median of three values is one of
+   them, so a single odd month decides.
+
+Repairing all three — raw amounts of the same position over twelve months, and
+the current month's pace entering as a **level ratio** instead of as values —
+takes the model from 141.2 / 504 to 96.1 / 258, and halves the bias (-406 to
+-228). But it does not beat the shipped model, and the reason is the point of
+this whole exercise:
+
+| decay / level applied | per-bin | total | bias |
+|---|---|---|---|
+| 1.0 / none — the shipped estimator | **73.7** | **183** | -445 |
+| 1.0 / 30% of the level ratio | 74.0 | 193 | -427 |
+| 1.0 / 50% of the level ratio | 75.2 | 213 | -415 |
+| 0.85 / 30% | 73.7 | 203 | -368 |
+| 0.65 / 30% | 82.1 | 241 | -294 |
+
+With no decay and no level adjustment the repaired analogue **is** the shipped
+per-position median (73.7 / 183 against 74.9 / 189 — the same estimator). Every
+gram of the analogue's structure that is genuinely different on weekly bins —
+the current month's level — buys a smaller bias and pays for it in accuracy:
+183 -> 213 at half weight, and a faster decay costs 58 EUR of error on the total.
+
+So on weekly bins there is nothing extra to extract: the analogue collapses into
+the median, and the one piece of information it adds is not worth its price. That
+is a better answer than "it loses", because it says *why* it cannot win.
+
 ## Which model wins where, expenses and income
 
 `tool/forecast_benchmark.dart --kind=income` measures the income side too (the

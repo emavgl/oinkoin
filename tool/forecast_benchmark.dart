@@ -370,10 +370,10 @@ EmaForecastingModel _parseEma(String? spec) {
   double d(int i, double fallback) =>
       i < parts.length && parts[i].isNotEmpty ? double.parse(parts[i]) : fallback;
   return EmaForecastingModel(
-    cycleDecay: d(0, 0.6),
-    sameCycleFactor: d(1, 0.5),
+    cycleDecay: d(0, 0.65),
+    sameCycleFactor: d(1, 0.8),
     maxCycles: d(2, 3).round(),
-    maxRecentBins: d(3, 6).round(),
+    maxRecentBins: d(3, 8).round(),
   );
 }
 
