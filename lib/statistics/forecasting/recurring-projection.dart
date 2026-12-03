@@ -19,7 +19,7 @@ import 'forecast-types.dart';
 ///   exist at all (they are generated on demand).
 ///
 /// Projecting a known 600 EUR rent is *exact*, so it always beats anything the
-/// statistical layer could infer from two or three observations.
+/// model could infer from two or three observations.
 class RecurringProjector {
   /// Projected occurrence date (day number) -> magnitude.
   final Map<int, double> occurrences;

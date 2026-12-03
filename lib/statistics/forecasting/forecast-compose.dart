@@ -124,12 +124,13 @@ ForecastResult _compose({
   );
 }
 
-// ---------------------------------------------------------------------------
-// Internals
-// ---------------------------------------------------------------------------
-
 List<double> _zeros(int n) => List<double>.filled(n, 0);
 
+/// Splits one range into what is already recorded and what still has to happen.
+///
+/// The observed part stops at [cutoff]: a record the user dated ahead is not
+/// observed, it is known, and `forecast-known-amounts.dart` adds it on the other
+/// side of the ledger.
 _VisibleBin _observeAll(
   List<ForecastRecord> all,
   ForecastRange range,

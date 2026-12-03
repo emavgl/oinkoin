@@ -1,14 +1,13 @@
-/// What one chart needs from the engine: the result to draw, and the results of
-/// every layer for the benchmark.
-library;
-
+// What one chart receives from the engine: the result to draw, and the result of
+// every model for the benchmark.
 import 'forecast-types.dart';
+
 
 /// Residuals of the rolling-origin backtest: how wrong the chosen model was on
 /// the most recent complete bins.
 ///
 /// That is all the engine needs from the backtest now that the model is fixed
-/// per interval: the residuals size the 80% interval. Ranking the layers was
+/// per interval: the residuals size the 80% interval. Ranking models was
 /// removed, so their individual scores are not computed either.
 class BacktestReport {
   /// `forecast - actual` per replayed bin.
@@ -24,14 +23,14 @@ class BacktestReport {
   String toString() => 'BacktestReport(n=$samples)';
 }
 
-/// Everything one chart needs, plus the per-layer results for the benchmark.
+/// Everything one chart needs, plus the per-model results for the benchmark.
 class ForecastBundle {
   /// The result the chart should draw.
   final ForecastResult selected;
 
-  /// One result per layer, computed on first access.
+  /// One result per model, computed on first access.
   ///
-  /// The app only needs [selected]; rebuilding every layer on each chart
+  /// The app only needs [selected]; rebuilding every model on each chart
   /// refresh would be wasted work. The benchmark reads this to compare them.
   Map<ForecastMethod, ForecastResult> get byMethod => _byMethodBuilder();
   final Map<ForecastMethod, ForecastResult> Function() _byMethodBuilder;

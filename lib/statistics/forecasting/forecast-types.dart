@@ -25,8 +25,9 @@ enum ForecastMethod {
 
   /// Winsorized average of the recent daily variable spending.
   ///
-  /// This is the pinned model for weekly bins and the best single layer on the
-  /// reference data set.
+  /// Not shipped any more: the model absorbed it. The name survives as the label
+  /// of `PaceModel` in `tool/benchmark-models.dart`, which is the benchmark's
+  /// "no shape at all" baseline.
   average,
 
   /// Weighted median of the same phase in previous cycles plus the previous

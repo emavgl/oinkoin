@@ -88,7 +88,7 @@ List<ForecastRange> buildForecastRanges(
 /// Enumerates every bin of [granularity] overlapping `[start, endExclusive)`.
 ///
 /// Unlike [buildForecastRanges] this is not tied to a chart range: it is used to
-/// build the training history (previous cycles for the seasonal layer and
+/// build the training history (previous cycles for the model and
 /// origins for the rolling backtest). Week bins follow the 1-7/8-14/15-21/22-28/
 /// 29-end layout and are never merged across months.
 List<ForecastRange> enumerateBins(
@@ -141,7 +141,7 @@ List<ForecastRange> enumerateBins(
 
 /// Start of the parent cycle a bin belongs to.
 ///
-/// Used by the seasonal-naive layer to compare a bin with the same *position*
+/// Used by the model to compare a bin with the same *position*
 /// in the previous cycles:
 /// * day/week bins belong to a month,
 /// * month/year bins belong to a year.
@@ -170,7 +170,7 @@ DateTime previousCycleStart(ForecastGranularity granularity, DateTime cycleStart
 
 
 /// Start of the bin that precedes [binStart] at the same granularity, stepping
-/// back by whole bins. May cross months/years: the seasonal-naive layer only
+/// back by whole bins. May cross months/years: the model only
 /// uses the returned value to locate "the same position one cycle earlier".
 DateTime previousBinStart(ForecastGranularity granularity, DateTime binStart) {
   switch (granularity) {

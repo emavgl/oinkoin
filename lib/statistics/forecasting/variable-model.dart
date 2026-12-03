@@ -42,7 +42,7 @@ class VariableForecastContext {
   final List<ForecastWindow> windows;
 
   /// Complete bins observed before the visible range (or inside it), used by
-  /// the seasonal layer.
+  /// the model.
   final List<BinObservation> historyBins;
 
   final ForecastSettings settings;
@@ -82,7 +82,7 @@ abstract class VariableForecastModel {
 /// The median amount that landed in the same position of previous cycles, one
 /// value per visible bin.
 ///
-/// This is the analogue layer in its degenerate form — no decay, no weighting —
+/// This is the analogue model in its degenerate form — no decay, no weighting —
 /// and it is the estimator for weekly bins (where a cycle is a month, so twelve
 /// samples are available) and for a *sparse* daily series, where a flat rate
 /// would invent a salary-sized slice every day. Empty bins stay in the sample:

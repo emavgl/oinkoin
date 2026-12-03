@@ -14,7 +14,7 @@ part of 'forecast-engine.dart';
 const int _historyCycles = 12;
 
 /// One training window: the daily series the pace and the models are fitted on,
-/// plus the complete bins the seasonal layer compares against.
+/// plus the complete bins the analogue compares against.
 class _TrainContext {
   final DailySeries train;
   final PaceEstimate pace;
@@ -33,10 +33,6 @@ class _Fitting {
   final List<VariableForecastModel> models;
 
   const _Fitting(this.settings, this.models);
-
-  // ---------------------------------------------------------------------------
-  // History depth
-  // ---------------------------------------------------------------------------
 
   ///
   /// The backtest only sizes the interval, so the deep history the level needs
@@ -76,7 +72,7 @@ class _Fitting {
     for (final bin in universeBins) {
       if (dayNumber(bin.endExclusive) > cutoffDay) continue;
       // A bin that ended before the first record is not a zero, it is "no data
-      // yet": the history starts one bin early so the seasonal layers have a
+      // yet": the history starts one bin early so the analogue has a
       // comparable bin, and that phantom bin must not enter the samples.
       if (firstRecordDay != null &&
           dayNumber(bin.endExclusive) <= firstRecordDay) {
@@ -210,7 +206,7 @@ class _Fitting {
       }
 
       // Only the model that will actually be used needs to be replayed: the
-      // backtest exists to size the interval, not to rank the layers.
+      // backtest exists to size the interval, not to rank models.
       final ctx = variableContext(context, granularity, [origin]);
       var model = modelFor(granularity);
       // Mirror the fallback used when composing the bins, otherwise a forced
@@ -240,8 +236,8 @@ class _Fitting {
   }
 
   /// Window of bins used both as training history and as backtest origins:
-  /// enough previous cycles for the seasonal layer, enough bins for the
-  /// rolling backtest.
+  /// enough previous cycles for the analogue, enough bins for the rolling
+  /// backtest.
   List<ForecastRange> binUniverse(
     List<ForecastRecord> all,
     ForecastGranularity granularity,
@@ -284,12 +280,9 @@ class _Fitting {
   /// The one model used for each interval.
   ///
   /// Derived on the first half of a real history and confirmed on the second:
-  /// a weekly bin is a 7-day sum over a 1-5 week horizon, where the recent
-  /// level is the signal; a monthly bin looks a year ahead, where the
-  /// same-month analogue plus the recent months (EmaForecasting) does better;
-  /// a daily bin is mostly zeros, where the median is the right point
-  /// estimate. Racing the layers instead was measurably worse on the projected
-  /// total in every view.
+  /// Racing several models instead was measurably worse on the projected total
+  /// in every view, which is why the choice is fixed here rather than made per
+  /// user.
   VariableForecastModel? modelFor(ForecastGranularity granularity,
       {bool ignoreForced = false}) {
     final method = methodFor(granularity, ignoreForced: ignoreForced);

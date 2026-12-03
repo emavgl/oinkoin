@@ -1,8 +1,8 @@
 // What a completed bin of the past looks like to a model.
 import 'forecast-types.dart';
 
-/// One complete bin observed in the past, used as training material by the
-/// seasonal-naive and backtest layers.
+/// One complete bin observed in the past: the training material every model
+/// reads, and the unit the backtest replays.
 class BinObservation {
   final DateTime start;
   final DateTime endExclusive;

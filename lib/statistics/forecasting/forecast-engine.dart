@@ -69,7 +69,7 @@ class SpendingForecaster {
     ).selected;
   }
 
-  /// Runs the backtest once and composes every layer on the same bins.
+  /// Runs the backtest once and composes every model on the same bins.
   ForecastBundle forecastAll({
     required List<ForecastRecord> records,
     List<ForecastRecord> history = const [],

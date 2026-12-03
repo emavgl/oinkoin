@@ -26,10 +26,9 @@ import 'variable-model.dart';
 /// all amounts are normalised per day, so bins with a different number of days
 /// (a 2-day "29-end" week versus a 7-day one) stay comparable.
 ///
-/// Relationship with the other layers: [SeasonalNaiveModel] is exactly group 1
-/// with the same geometric decay. This model is `SeasonalNaive` plus group 2,
-/// which is what makes it usable on the current period (where the same-phase
-/// history can be short) and lets it follow a level shift.
+/// Group 1 alone is a seasonal naive model — the same period of previous cycles,
+/// geometrically decayed. Group 2 is what makes it usable on the current period,
+/// where the same-phase history can be short, and lets it follow a level shift.
 class EmaForecastingModel extends VariableForecastModel {
   /// Decay per cycle back in group 1.
   final double cycleDecay;
