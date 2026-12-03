@@ -135,17 +135,14 @@ class ForecastSummaryLine extends StatelessWidget {
 /// this line says how much of what the bar shows is an estimate. Without it the
 /// card reads 0 EUR for a bar that visibly reaches 1.300 EUR.
 class ForecastBinLine extends StatelessWidget {
-  /// Estimate for the days of the bin that have not happened yet.
-  final double estimate;
-
-  /// Recorded amount plus [estimate]: what the bin is heading to.
+  /// What the bin is heading to: recorded plus the estimate, the same meaning
+  /// [ForecastSummaryLine] gives to the number for a whole period.
   final double projectedTotal;
 
   final TextStyle? style;
 
   const ForecastBinLine({
     super.key,
-    required this.estimate,
     required this.projectedTotal,
     this.style,
   });
@@ -154,13 +151,10 @@ class ForecastBinLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final currency = getDefaultCurrency();
-    String fmt(double value) => currency != null && currency.isNotEmpty
-        ? formatCurrencyAmount(value, currency)
-        : getCurrencyValueString(value);
-    // Both halves, because one alone is misleading: the estimate covers only the
-    // days that have not happened, while the bin already holds recorded money.
-    final text = "${'Forecast'.i18n}: ${fmt(estimate)}"
-        " · ${'Total'.i18n}: ${fmt(projectedTotal)}";
+    final amountText = currency != null && currency.isNotEmpty
+        ? formatCurrencyAmount(projectedTotal, currency)
+        : getCurrencyValueString(projectedTotal);
+    final text = "${'Forecast'.i18n}: $amountText";
 
     return Row(
       mainAxisSize: MainAxisSize.min,

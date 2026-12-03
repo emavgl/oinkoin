@@ -192,11 +192,9 @@ void main() {
       ),
     ));
     expect(tester.takeException(), isNull);
-    // Both halves: the estimate for the days still to come, and the total the
-    // bin is heading to (recorded + estimate). Showing one alone reads as if it
-    // were the other.
+    // The number is where the bin is heading (recorded + estimate), the same
+    // meaning the period line gives it.
     expect(find.textContaining('Forecast'), findsOneWidget);
-    expect(find.textContaining('Total'), findsOneWidget);
     expect(find.byType(ForecastBinLine), findsOneWidget);
   });
 

@@ -266,15 +266,11 @@ class _BarChartCardState extends State<BarChartCard> {
       return baseColor.lighter.lighter;
     }
 
+    // The estimate goes *above* the recorded amount, and in this library the
+    // last series in the list is the one stacked at the bottom — measured, not
+    // assumed: with the recorded series first the stripes ended up under the
+    // solid segment.
     return [
-      // Recorded amounts: what really happened.
-      new charts.Series<StringSeriesRecord, String>(
-        id: 'Recorded',
-        colorFn: (StringSeriesRecord record, int? index) => colorFor(index),
-        domainFn: (StringSeriesRecord entries, _) => entries.key!,
-        measureFn: (StringSeriesRecord entries, _) => entries.observedValue,
-        data: _chartData,
-      ),
       // Estimated amounts: the part of the bin that has not happened yet.
       // Faded hue of the real series plus diagonal stripes, so an estimate can
       // never be mistaken for recorded spending.
@@ -284,6 +280,14 @@ class _BarChartCardState extends State<BarChartCard> {
             _forecastFill(baseColor, index),
         domainFn: (StringSeriesRecord entries, _) => entries.key!,
         measureFn: (StringSeriesRecord entries, _) => entries.forecastValue,
+        data: _chartData,
+      ),
+      // Recorded amounts: what really happened, anchored at zero.
+      new charts.Series<StringSeriesRecord, String>(
+        id: 'Recorded',
+        colorFn: (StringSeriesRecord record, int? index) => colorFor(index),
+        domainFn: (StringSeriesRecord entries, _) => entries.key!,
+        measureFn: (StringSeriesRecord entries, _) => entries.observedValue,
         data: _chartData,
       ),
     ];
@@ -459,8 +463,6 @@ class _ForecastHatchDecorator extends common.BarRendererDecorator<String> {
       if (element.series?.id != forecastSeriesId) continue;
       final bounds = element.bounds;
       if (bounds == null) continue;
-      // ignore: avoid_print
-      print('HATCH seg bounds=$bounds pct=$animationPercent');
       if (bounds.height < 6 || bounds.width < 2) continue;
 
       for (final segment in forecastHatchSegments(bounds, _spacingPx)) {

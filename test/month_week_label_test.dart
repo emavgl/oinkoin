@@ -1,7 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:piggybank/helpers/datetime-utility-functions.dart';
-import 'package:piggybank/services/service-config.dart';
-import 'package:piggybank/i18n.dart';
 
 void main() {
   test('week bin titles describe the month week, not the calendar week', () {

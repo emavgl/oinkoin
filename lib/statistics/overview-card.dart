@@ -343,7 +343,6 @@ class OverviewCard extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(left: 1),
                     child: ForecastBinLine(
-                      estimate: selectedForecast!,
                       projectedTotal:
                           (selectedAmount ?? 0) + selectedForecast!,
                     ),
