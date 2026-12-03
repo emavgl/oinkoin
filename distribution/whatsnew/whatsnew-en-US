@@ -1,1 +1,1 @@
-Add custom currencies from the currency picker, and use your own currency as the main currency.
+The statistics charts now show where the period is heading: the remaining weeks, months or days are drawn as a hatched estimate with an 80% range, next to what is already recorded. Recurring movements and the current pace are taken into account, and the Balance tab projects the closing balance the same way.
