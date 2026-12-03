@@ -49,11 +49,11 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.byType(OverviewCard), findsOneWidget);
-    // The estimate becomes the big number, written the same way as the small
-    // line — swatch, then "Forecast: amount" — so the two read alike.
+    // The estimate becomes the big number: swatch + amount. The word "Forecast"
+    // would leave little room for the number at this size.
     expect(find.byType(ForecastSwatch), findsOneWidget);
-    expect(find.textContaining('Forecast'), findsOneWidget);
     expect(find.textContaining('250'), findsOneWidget);
+    expect(find.textContaining('Forecast'), findsNothing);
     // Nothing recorded: no "Average of 0" / "Median of 0" invented for it.
     expect(find.textContaining('Average of'), findsNothing);
     expect(find.textContaining('Median of'), findsNothing);

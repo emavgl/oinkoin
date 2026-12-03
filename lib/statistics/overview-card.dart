@@ -164,8 +164,8 @@ class OverviewCard extends StatelessWidget {
       final signed = (forecast?.sign ?? 1) * projection;
       final color = getAmountColor(signed, Theme.of(context).brightness) ??
           Theme.of(context).colorScheme.onSurface;
-      // Same wording and same swatch as the small line, only bigger: the reader
-      // sees "swatch + Forecast: amount" in both places.
+      // The swatch says "estimate" on its own; the word would leave little room
+      // for the number at this size.
       return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -177,7 +177,7 @@ class OverviewCard extends StatelessWidget {
           const SizedBox(width: 8),
           Flexible(
             child: Text(
-              "${'Forecast'.i18n}: ${_formatAmount(projection)}",
+              _formatAmount(projection),
               style: mainStyle?.copyWith(color: color),
               overflow: TextOverflow.ellipsis,
             ),

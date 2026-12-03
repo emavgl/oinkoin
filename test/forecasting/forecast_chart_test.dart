@@ -200,12 +200,11 @@ void main() {
       ),
     ));
     expect(tester.takeException(), isNull);
-    // With nothing recorded the estimate *is* the number, written like the small
-    // line (swatch, then "Forecast: amount"), so the separate line would repeat
-    // it and is not drawn.
+    // With nothing recorded the estimate *is* the number, marked by the swatch;
+    // the separate line would repeat the same amount.
     expect(find.byType(ForecastSwatch), findsOneWidget);
-    expect(find.textContaining('Forecast'), findsOneWidget);
     expect(find.textContaining('1,087'), findsOneWidget);
+    expect(find.textContaining('Forecast'), findsNothing);
     expect(find.byType(ForecastLine), findsNothing);
   });
 
