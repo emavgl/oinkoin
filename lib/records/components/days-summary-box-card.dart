@@ -153,7 +153,12 @@ class DaysSummaryBoxState extends State<DaysSummaryBox> {
             if (widget.showWalletRow) ...[
               InkWell(
                 onTap: widget.onWalletRowTap,
-                child: Padding(
+                // Enforce a 48dp minimum touch target even though the visual
+                // row is compact, as recommended by the Android guidelines and
+                // WCAG 2.5.5 (Target Size).
+                child: Container(
+                  constraints:
+                      const BoxConstraints(minHeight: 48.0, minWidth: 48.0),
                   padding:
                       const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                   child: Row(
