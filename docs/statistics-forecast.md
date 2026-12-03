@@ -612,6 +612,43 @@ So on weekly bins there is nothing extra to extract: the analogue collapses into
 the median, and the one piece of information it adds is not worth its price. That
 is a better answer than "it loses", because it says *why* it cannot win.
 
+## One model per interval, and the median lives inside it
+
+The objective is not the same on both views: on the month view only the
+**projected total** matters (nobody reads the individual weekly bars), while on
+the year view each **monthly bar** has to be believable on its own. That changes
+what to optimise, and it changed two decisions.
+
+**The analogue now also serves weekly bins**, in its degenerate form: the median
+amount that landed in the same position over twelve months, no decay. With a
+decay and with the current month's level injected as a multiplier it was
+measurably worse (183 -> 241 and 183 -> 213 on the month total), so the per-bin
+median is not a *competing* model any more — it is the weekly branch of the same
+one. `AverageModel` is left as the flat winsorized pace (daily and yearly bins),
+and `MedianModel` is deleted: a flat median of the *days* is a different and worse
+quantity, and it was the option that predicted 39 EUR on a month of income.
+
+**The yearly decay was re-tuned for per-bin error** rather than for the range
+total, because that is what the year chart has to get right:
+
+| cycleDecay / sameCycle / cycles / recent | expenses | income |
+|---|---|---|
+| 0.65 / 0.8 / 3 / 8 (before) | 408.6 / 2,558 | 932.8 / 11,271 |
+| 0.60 / 0.8 / 6 / 12 (**now**) | **384.1** / 2,558 | **920.6** / 11,628 |
+
+Per-bin error improves 6% on expenses and 1.3% on income, at 3% on the income
+total. Final state, per-bin / projected-total median error:
+
+| view | expenses | income |
+|---|---|---|
+| week (daily bins) | 28.9 / 73 | 0.0 / 0 |
+| month (weekly bins) | 74.9 / 189 | 92.8 / 673 |
+| year (monthly bins) | 384.1 / 2,558 | 920.6 / 11,628 |
+
+Every view is now served by one of two layers: the analogue (weekly and monthly
+bins) or the pace (daily and yearly bins), with the recurring projection as the
+fallback when there is no variable history at all.
+
 ## Which model wins where, expenses and income
 
 `tool/forecast_benchmark.dart --kind=income` measures the income side too (the

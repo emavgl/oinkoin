@@ -295,49 +295,6 @@ class ForecastWindow {
   bool get isEmpty => days == 0;
 }
 
-/// Totals and day coverage of the complete cycles in a history.
-///
-/// A cycle (month for weekly bins, year for monthly bins) is only usable when
-/// its bins cover all of its days: a month still in progress has a small total
-/// and would otherwise make every one of its bins look like a huge share of it.
-class CycleTotals {
-  final Map<int, double> _totals;
-
-  const CycleTotals(this._totals);
-
-  static CycleTotals fromBins(
-      List<BinObservation> bins, DateTime Function(DateTime) cycleStartOf,
-      DateTime Function(DateTime) nextCycleStart) {
-    final totals = <int, double>{};
-    final days = <int, int>{};
-    final expected = <int, int>{};
-    for (final bin in bins) {
-      final cycle = cycleStartOf(bin.start);
-      final key = dayNumber(cycle);
-      totals[key] = (totals[key] ?? 0) + bin.variable;
-      days[key] = (days[key] ?? 0) + bin.days;
-      expected[key] = daysBetween(cycle, nextCycleStart(cycle));
-    }
-    final completeTotals = <int, double>{};
-    for (final key in totals.keys) {
-      if (days[key] == expected[key]) completeTotals[key] = totals[key]!;
-    }
-    return CycleTotals(completeTotals);
-  }
-
-  bool contains(DateTime cycleStart) =>
-      _totals.containsKey(dayNumber(cycleStart));
-
-  double total(DateTime cycleStart) => _totals[dayNumber(cycleStart)] ?? 0;
-
-  bool get isEmpty => _totals.isEmpty;
-
-  int get length => _totals.length;
-
-  /// Day numbers of the cycles, ascending.
-  List<int> get days => _totals.keys.toList()..sort();
-}
-
 /// Everything a variable model needs to produce a per-bin estimate.
 class VariableForecastContext {
   final ForecastGranularity granularity;
@@ -389,134 +346,81 @@ abstract class VariableForecastModel {
   bool isApplicable(VariableForecastContext ctx) => true;
 }
 
-/// Layer 1: winsorized average, shaped by the position inside the period.
+/// The median amount that landed in the same position of previous cycles, one
+/// value per visible bin.
 ///
-/// On weekly bins a flat daily rate is visibly wrong for most people: the 1-7
-/// bin of a month typically holds 30-40% of it (rent, bills, payday spending)
-/// while 7/30 of a flat rate gives it 23%, so the estimate is ~265 EUR too low
-/// on the first bin and ~150 EUR too high on the others.
+/// This is the analogue layer in its degenerate form — no decay, no weighting —
+/// and it is the estimator for weekly bins (where a cycle is a month, so twelve
+/// samples are available) and for a *sparse* daily series, where a flat rate
+/// would invent a salary-sized slice every day. Empty bins stay in the sample:
+/// a position that holds nothing in seven months out of twelve must estimate
+/// near zero.
+List<double> positionalMedianForecast(
+  VariableForecastContext ctx, {
+  int maxCycles = 12,
+}) {
+  final byPosition = <int, List<(int, double)>>{};
+  for (final bin in ctx.historyBins) {
+    final cycle = dayNumber(cycleStartOf(ctx.granularity, bin.start));
+    byPosition
+        .putIfAbsent(bin.positionInCycle, () => [])
+        .add((cycle, bin.variable));
+  }
+  for (final list in byPosition.values) {
+    list.sort((a, b) => a.$1.compareTo(b.$1));
+  }
+
+  return List<double>.generate(ctx.visibleBins.length, (i) {
+    final target = ctx.visibleBins[i];
+    final window = ctx.windowFor(i);
+    if (window.days <= 0) return 0.0;
+
+    final cycle = dayNumber(cycleStartOf(ctx.granularity, target.start));
+    final samples = <double>[
+      for (final entry
+          in byPosition[positionInCycle(ctx.granularity, target.start)] ??
+              const <(int, double)>[])
+        if (entry.$1 < cycle) entry.$2,
+    ];
+    if (samples.length < 2) return ctx.pace.dailyRate * window.days;
+    final kept = samples.length <= maxCycles
+        ? samples
+        : samples.sublist(samples.length - maxCycles);
+    final amount = m.median(kept);
+    if (!amount.isFinite) return ctx.pace.dailyRate * window.days;
+    final fraction = target.days == 0 ? 0.0 : window.days / target.days;
+    return math.max(0.0, amount * fraction);
+  }, growable: false);
+}
+
+/// Layer 1: the winsorized average daily rate, spread over the days that still
+/// have to happen.
 ///
-/// The shape is expressed as the **share of the month** held by each bin
-/// position, not as a per-day rate. That matters for lumpy series: a salary
-/// lands in the "29-end" bin, which can be one day or three, and dividing it by
-/// the number of days would turn the same salary into 2,600 or 867 EUR per day.
-/// A share is length independent.
-/// Layer 1: the median amount that historically landed in this same position.
-///
-/// One number carries both the shape and the level. For weekly bins the shape
-/// is the point: a salary sits in 29-end, so the estimate goes there instead of
-/// being smeared over the month, and a median is not dragged up by a bonus
-/// month the way a mean is. Empty months stay in the sample — a position that
-/// holds nothing in seven months out of twelve must estimate near zero.
-///
-/// Daily bins use the shape only for sparse series (income), where a flat rate
-/// would invent a salary-sized slice every day. A dense series has little
-/// signal inside the month and measures better with the pace.
+/// The shape of a period is not modelled here. On weekly bins the analogue layer
+/// carries it as a per-position median; on daily and yearly bins a flat rate is
+/// what the benchmark prefers. What this layer adds is the *level*, estimated
+/// from the recent days with the top tail clamped, so one big purchase does not
+/// set the pace.
 class AverageModel extends VariableForecastModel {
   @override
   ForecastMethod get method => ForecastMethod.average;
 
-  /// Minimum complete cycles before trusting a position.
-  static const int _minCyclesForShape = 2;
-
-  /// How many cycles back the median looks (the most recent ones).
-  final int medianCycles;
-
-  /// Weight of a cycle relative to the next more recent one. 1 means a plain
-  /// median over [medianCycles] cycles.
-  final double recencyDecay;
-
-  AverageModel({
-    this.medianCycles = 12,
-    this.recencyDecay = 1.0,
-  });
-
   @override
   List<double> forecastBins(VariableForecastContext ctx) {
-    final rate = ctx.pace.dailyRate;
-    List<double> flat() => List<double>.generate(
-          ctx.visibleBins.length,
-          (i) => rate * ctx.windowFor(i).days,
-          growable: false,
-        );
-
+    // A sparse daily series (income arrives once or twice a month) cannot be
+    // described by a rate: it would invent a salary-sized slice every day. There
+    // the estimate comes from the same day of previous months, most of which are
+    // empty — which is the answer.
     final density = ctx.train.length == 0
         ? 1.0
         : ctx.train.variableActiveDays / ctx.train.length;
-    final shaped = switch (ctx.granularity) {
-      ForecastGranularity.week => true,
-      ForecastGranularity.day => density < 0.5,
-      ForecastGranularity.month || ForecastGranularity.year => false,
-    };
-    if (!shaped) return flat();
-
-    final perPosition = _medianByPosition(ctx);
-    if (perPosition == null) return flat();
-
-    return List<double>.generate(ctx.visibleBins.length, (i) {
-      final bin = ctx.visibleBins[i];
-      final window = ctx.windowFor(i);
-      final median = perPosition[positionInCycle(ctx.granularity, bin.start)];
-      if (median == null) return rate * window.days;
-      // A bin still in progress is estimated for the part that is missing.
-      final fraction = bin.days == 0 ? 0.0 : window.days / bin.days;
-      return median * fraction;
-    }, growable: false);
-  }
-
-  Map<int, double>? _medianByPosition(VariableForecastContext ctx) {
-    final cycles = CycleTotals.fromBins(
-      ctx.historyBins,
-      (start) => cycleStartOf(ctx.granularity, start),
-      nextMonthStart,
-    );
-    if (cycles.length < _minCyclesForShape) return null;
-
-    // Most recent cycles last: keep the tail and weight by distance from now.
-    final all = cycles.days;
-    final recent =
-        all.length <= medianCycles ? all : all.sublist(all.length - medianCycles);
-    final rankOf = <int, int>{
-      for (var i = 0; i < recent.length; i++) recent[i]: recent.length - 1 - i,
-    };
-
-    final samples = <int, List<(double, double)>>{};
-    for (final bin in ctx.historyBins) {
-      final rank =
-          rankOf[dayNumber(cycleStartOf(ctx.granularity, bin.start))];
-      if (rank == null) continue;
-      // An empty bin is information, not a gap: a position that holds nothing
-      // in seven months out of twelve must estimate near zero, and dropping
-      // those months would take the median of the five that did have income.
-      final weight = recencyDecay == 1.0
-          ? 1.0
-          : math.pow(recencyDecay, rank).toDouble();
-      samples.putIfAbsent(bin.positionInCycle, () => []).add((bin.variable, weight));
+    if (ctx.granularity == ForecastGranularity.day && density < 0.5) {
+      return positionalMedianForecast(ctx);
     }
-    if (samples.isEmpty) return null;
-
-    final out = <int, double>{};
-    samples.forEach((position, pairs) {
-      out[position] = recencyDecay == 1.0
-          ? m.median([for (final p in pairs) p.$1])
-          : m.weightedMedian([for (final p in pairs) p.$1],
-              [for (final p in pairs) p.$2]);
-    });
-    return out;
-  }
-}
-
-/// Layer 1 (robust variant): flat median.
-class MedianModel extends VariableForecastModel {
-  @override
-  ForecastMethod get method => ForecastMethod.median;
-
-  @override
-  List<double> forecastBins(VariableForecastContext ctx) {
-    final rate = estimatePace(ctx.train, ctx.settings, useMedian: true);
+    final rate = ctx.pace.dailyRate;
     return List<double>.generate(
       ctx.visibleBins.length,
-      (i) => rate.dailyRate * ctx.windowFor(i).days,
+      (i) => rate * ctx.windowFor(i).days,
       growable: false,
     );
   }

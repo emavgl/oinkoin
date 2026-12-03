@@ -164,7 +164,6 @@ class PreferencesOptions {
   static Map<String, String> get forecastMethod => {
         "Auto".i18n: 'auto',
         "Average".i18n: 'average',
-        "Median".i18n: 'median',
         "EmaForecasting": 'emaForecasting',
       };
 

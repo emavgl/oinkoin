@@ -29,12 +29,6 @@ enum ForecastMethod {
   /// reference data set.
   average,
 
-  /// Median of the recent daily variable spending.
-  ///
-  /// Kept because daily bins are mostly zeros, where the median is the only
-  /// sensible point estimate.
-  median,
-
   /// Weighted median of the same phase in previous cycles plus the previous
   /// bins of the current cycle ("EmaForecasting").
   emaForecasting,

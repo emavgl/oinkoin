@@ -239,7 +239,6 @@ class SpendingForecaster {
   static List<VariableForecastModel> defaultModels() => [
         RecurringOnlyModel(),
         AverageModel(),
-        MedianModel(),
         EmaForecastingModel(),
       ];
 
@@ -867,7 +866,10 @@ class SpendingForecaster {
         // medians is systematically low. Measured on the reference history,
         // the average is also better on the week total (MAE 197 vs 215).
         ForecastGranularity.day => ForecastMethod.average,
-        ForecastGranularity.week => ForecastMethod.average,
+        // Weekly bins: the analogue in its degenerate form, which is the
+        // per-position median. Measured equal on the projected total (183
+        // against 189) and it is one model instead of two.
+        ForecastGranularity.week => ForecastMethod.emaForecasting,
         ForecastGranularity.month => ForecastMethod.emaForecasting,
         ForecastGranularity.year => ForecastMethod.average,
       };

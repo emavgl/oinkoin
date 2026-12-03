@@ -30,7 +30,6 @@ import 'package:timezone/timezone.dart' as tz;
 const _methods = <ForecastMethod>[
   ForecastMethod.recurringOnly,
   ForecastMethod.average,
-  ForecastMethod.median,
   ForecastMethod.emaForecasting,
 ];
 
@@ -348,7 +347,6 @@ List<VariableForecastModel> _modelsByName(Set<String> names, {String? emaSpec}) 
   final available = <String, VariableForecastModel Function()>{
     'recurring': RecurringOnlyModel.new,
     'average': AverageModel.new,
-    'median': MedianModel.new,
     'emaForecasting': EmaForecastingModel.new,
   };
   final ema = _parseEma(emaSpec);

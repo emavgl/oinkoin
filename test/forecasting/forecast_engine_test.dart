@@ -162,11 +162,11 @@ void main() {
   });
 
   group('weekly bins', () {
-    test('use the robust mean, not the median of the days', () {
+    test('are not zero just because most of their days are', () {
       // One purchase of 70 per week and nothing else: the mean is 10/day, the
-      // median of the days is 0. Forecasting a 7-day bin with the median would
-      // say "zero" every week, which is exactly the mistake the weekly policy
-      // exists to avoid.
+      // median of the *days* is 0. The weekly bin is estimated from the amount
+      // that landed in the same week of previous months (the analogue in its
+      // degenerate, no-decay form), not from the median day.
       const amounts = [50.0, 70.0, 90.0];
       final records = <ForecastRecord>[];
       var day = DateTime(2025, 1, 6); // a Monday
@@ -190,7 +190,7 @@ void main() {
         now: DateTime(2026, 6, 20),
       );
 
-      expect(result.method, ForecastMethod.average);
+      expect(result.method, ForecastMethod.emaForecasting);
       final future = result.bins.where((b) => b.isFuture).toList();
       expect(future, isNotEmpty);
       // ~55 per full week, definitely not 0. (The 29-end bin has 2 days.)

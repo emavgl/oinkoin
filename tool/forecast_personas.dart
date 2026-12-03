@@ -42,7 +42,6 @@ void main(List<String> args) {
   final models = <VariableForecastModel>[
     RecurringOnlyModel(),
     AverageModel(),
-    MedianModel(),
     ema,
   ];
 

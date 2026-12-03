@@ -156,18 +156,6 @@ DateTime cycleStartOf(ForecastGranularity granularity, DateTime binStart) {
   }
 }
 
-/// End (exclusive) of the cycle starting at [cycleStart].
-DateTime cycleEndOf(ForecastGranularity granularity, DateTime cycleStart) {
-  switch (granularity) {
-    case ForecastGranularity.day:
-    case ForecastGranularity.week:
-      return DateTime(cycleStart.year, cycleStart.month + 1);
-    case ForecastGranularity.month:
-    case ForecastGranularity.year:
-      return DateTime(cycleStart.year + 1);
-  }
-}
-
 /// Start of the previous cycle.
 DateTime previousCycleStart(ForecastGranularity granularity, DateTime cycleStart) {
   switch (granularity) {
