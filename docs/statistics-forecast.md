@@ -612,6 +612,34 @@ So on weekly bins there is nothing extra to extract: the analogue collapses into
 the median, and the one piece of information it adds is not worth its price. That
 is a better answer than "it loses", because it says *why* it cannot win.
 
+## A month that is running hot has to move the projection
+
+A projection that only rises by whatever has already been spent is not useful: if
+the first week of the month cost three times the usual, the *rest* of the month
+is more likely to be expensive too. Measured on a synthetic month (100 EUR a week
+normally): a first week of 300 used to project 586 EUR, with the remainder
+estimated at exactly the same 286 as a normal month.
+
+The remainder is now scaled by **how the month is running against the same
+positions in previous months** — this month's first week against the first weeks
+of the previous twelve — with a weight, because one week is weak evidence:
+
+| weight | month view, expenses | month view, income | first week of 300 |
+|---|---|---|---|
+| 0 | 74.9 / 189, bias -406 | 98.0 / 657 | 586 EUR |
+| **0.3** | **73.0 / 206, bias -357** | **98.0 / 677** | **714 EUR** |
+| 0.5 | 79.4 / 227, bias -325 | 98.0 / 685 | 806 EUR |
+
+The price is 9% on the expenses total error — and the per-bin error *improves*
+(74.9 -> 73.0) while the bias drops by 12%. The clamp keeps it honest: a week at
+three times the usual never turns into a month at three times the usual
+(714 instead of 1,200). Compared per position, one completed bin is already
+evidence, which matters because the first half of the month is exactly when the
+answer is wanted.
+
+Locked by two tests: the remainder must grow by more than 20%, and the month must
+not extrapolate the hot week (under 1,000 EUR).
+
 ## One model per interval, and the median lives inside it
 
 The objective is not the same on both views: on the month view only the

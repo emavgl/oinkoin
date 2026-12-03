@@ -372,6 +372,7 @@ EmaForecastingModel _parseEma(String? spec) {
     sameCycleFactor: d(1, 0.8),
     maxCycles: d(2, 3).round(),
     maxRecentBins: d(3, 8).round(),
+    weeklyLevelWeight: d(4, 0.0),
   );
 }
 

@@ -52,6 +52,14 @@ class EmaForecastingModel extends VariableForecastModel {
   /// three cycles would be three months).
   final int weeklyCycles;
 
+  /// How much of the current month's pace is applied to what is left of it.
+  ///
+  /// Spending correlates within a month: a user who has already spent three
+  /// times the usual in the first week is likely to end the month above the
+  /// median. This scales the remaining weeks by how the month is running, so
+  /// the projection reacts instead of only growing by the extra already spent.
+  final double weeklyLevelWeight;
+
   EmaForecastingModel({
     this.cycleDecay = 0.6,
     this.recentDecay = 0.6,
@@ -59,6 +67,7 @@ class EmaForecastingModel extends VariableForecastModel {
     this.maxCycles = 6,
     this.maxRecentBins = 12,
     this.weeklyCycles = 12,
+    this.weeklyLevelWeight = 0.3,
   });
 
   @override
@@ -90,6 +99,7 @@ class EmaForecastingModel extends VariableForecastModel {
   /// *is* the median on this interval, which is where the median belongs.
   List<double> _weeklyBins(
       VariableForecastContext ctx, Map<int, List<BinObservation>> byPosition) {
+    final level = _levelScale(ctx);
     return List<double>.generate(ctx.visibleBins.length, (index) {
       final target = ctx.visibleBins[index];
       final window = ctx.windowFor(index);
@@ -111,8 +121,43 @@ class EmaForecastingModel extends VariableForecastModel {
       if (!amount.isFinite) return ctx.pace.dailyRate * window.days;
 
       final fraction = target.days == 0 ? 0.0 : window.days / target.days;
-      return math.max(0.0, amount * fraction);
+      return math.max(0.0, amount * level * fraction);
     }, growable: false);
+  }
+
+  /// How fast the current cycle runs compared with the same positions in
+  /// previous cycles, as a per-day ratio scaled by [weeklyLevelWeight].
+  ///
+  /// Compared **per position**: this month's first week against the first weeks
+  /// of previous months. Then a single completed bin is already evidence, which
+  /// matters because the month is exactly when the answer is wanted — waiting
+  /// for two bins would leave the projection blind in the first half of every
+  /// month.
+  double _levelScale(VariableForecastContext ctx) {
+    if (weeklyLevelWeight == 0 || ctx.visibleBins.isEmpty) return 1.0;
+    final cycle = cycleStartOf(ctx.granularity, ctx.visibleBins.first.start);
+
+    final byPosition = <int, List<double>>{};
+    for (final bin in ctx.historyBins) {
+      if (bin.days <= 0 || bin.cycleStart == cycle) continue;
+      byPosition
+          .putIfAbsent(bin.positionInCycle, () => [])
+          .add(bin.variablePerDay);
+    }
+
+    final ratios = <double>[];
+    for (final bin in ctx.historyBins) {
+      if (bin.days <= 0 || bin.cycleStart != cycle) continue;
+      final past = byPosition[bin.positionInCycle];
+      if (past == null || past.isEmpty) continue;
+      final before = m.median(past);
+      if (before <= 0) continue;
+      ratios.add(bin.variablePerDay / before);
+    }
+    if (ratios.isEmpty) return 1.0;
+
+    final ratio = m.median(ratios).clamp(0.4, 2.5);
+    return 1 + weeklyLevelWeight * (ratio - 1);
   }
 
   @override

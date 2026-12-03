@@ -243,6 +243,49 @@ void main() {
     });
   });
 
+  group('a month that is running hot', () {
+    // Four purchases of 100 per month, on days 3, 10, 17 and 24.
+    final history = <ForecastRecord>[];
+    for (var m = 0; m < 14; m++) {
+      final month = DateTime(2025, 1 + m);
+      for (final day in [3, 10, 17, 24]) {
+        history.add(ForecastRecord(DateTime(month.year, month.month, day), -100));
+      }
+    }
+    final past =
+        history.where((r) => r.date.isBefore(DateTime(2026, 3, 1))).toList();
+
+    ForecastResult run(double spentInFirstWeek) => SpendingForecaster().forecast(
+          records: [
+            ForecastRecord(DateTime(2026, 3, 3), -spentInFirstWeek),
+          ],
+          history: past,
+          granularity: ForecastGranularity.week,
+          from: DateTime(2026, 3, 1),
+          to: DateTime(2026, 3, 31),
+          now: DateTime(2026, 3, 8),
+        );
+
+    final normal = run(100);
+    final hot = run(300);
+
+    test('reacts to the pace of the month, not only to what was spent', () {
+      // On a normal month the rest of March is ~286 EUR. Three times the usual
+      // in the first week must lift the estimate of the *rest* too, not just
+      // add the 200 EUR already spent.
+      final normalRest = normal.projectedTotal - normal.observedTotal;
+      final hotRest = hot.projectedTotal - hot.observedTotal;
+      expect(hotRest, greaterThan(normalRest * 1.2));
+    });
+
+    test('but does not extrapolate the hot week to the whole month', () {
+      // 300 in one week of four would be 1,200; the projection stays well
+      // below that, because one week is weak evidence.
+      expect(hot.projectedTotal, lessThan(1000));
+      expect(hot.projectedTotal, greaterThan(normal.projectedTotal));
+    });
+  });
+
   group('records already dated in the future', () {
     // A record the user dated ahead (a rent due on the 17th, a planned
     // purchase) is not "observed" — it has not happened yet — but it is not
