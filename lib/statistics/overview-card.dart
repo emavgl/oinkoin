@@ -118,15 +118,18 @@ class OverviewCard extends StatelessWidget {
   /// the number to show: printing 0 next to an estimate says nothing.
   bool get _selectionIsOnlyAnEstimate =>
       selectedAmount != null &&
-      selectedAmount! <= 0 &&
-      (selectedForecast ?? 0) > 0;
+      (selectedForecast ?? 0) != 0 &&
+      selectedRecords.isEmpty &&
+      _getSelectedRecords().isEmpty;
 
   /// Where the big number is heading: the selected bar's projection when a bar
   /// is selected, the period's otherwise. Null when there is nothing to project.
   double? get _projectionForSelectionOrPeriod {
     if (selectedAmount != null) {
+      // A balance estimate is a net and can be negative: only "no estimate" is
+      // zero, so the sign must not be used as the test.
       final estimate = selectedForecast;
-      if (estimate == null || estimate <= 0) return null;
+      if (estimate == null || estimate == 0) return null;
       return selectedAmount! + estimate;
     }
     final whole = forecast;

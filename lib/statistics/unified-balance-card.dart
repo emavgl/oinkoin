@@ -256,8 +256,13 @@ class _UnifiedBalanceCardState extends State<UnifiedBalanceCard> {
     return 0;
   }
 
+  /// The period the user tapped, or null when nothing is selected.
+  ComparisonData? get _selectedPeriod =>
+      _selectedPeriodKey == null ? null : comparisonData[_selectedPeriodKey!];
+
   @override
   Widget build(BuildContext context) {
+    final selected = _selectedPeriod;
     return Column(
       children: [
         OverviewCard(
@@ -268,6 +273,13 @@ class _UnifiedBalanceCardState extends State<UnifiedBalanceCard> {
           isBalance: true,
           walletCurrencyMap: widget.walletCurrencyMap,
           forecast: _netForecast,
+          // Without these the card cannot tell a selected period from a whole
+          // one, and a bar that holds only an estimate read as 0 EUR.
+          selectedAmount: selected?.netSavings,
+          selectedDate: selected?.dateTime,
+          selectedForecast:
+              selected == null || selected.netForecast == 0 ? null : selected.netForecast,
+          selectedRecords: selected == null ? const [] : _getFilteredRecords(),
           actions: [
             OverviewCardAction(
               icon: _showNetView

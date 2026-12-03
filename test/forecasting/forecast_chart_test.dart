@@ -191,9 +191,9 @@ void main() {
           to,
           visible,
           AggregationMethod.WEEK,
-          // A fully future bin: nothing recorded, only the estimate.
+          // A fully future bin: nothing recorded on that date, only the estimate.
           selectedAmount: 0,
-          selectedDate: from,
+          selectedDate: DateTime(from.year, from.month, 15),
           selectedForecast: 1087,
           selectedRecords: const [],
         ),
