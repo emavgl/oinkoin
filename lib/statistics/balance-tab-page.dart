@@ -125,7 +125,7 @@ class BalanceTabPageState extends State<BalanceTabPage> {
                     title = getDateStr(date);
                     break;
                   case AggregationMethod.WEEK:
-                    title = getWeekStr(date);
+                    title = getMonthWeekStr(date);
                     break;
                   case AggregationMethod.MONTH:
                     title = getMonthStr(date);

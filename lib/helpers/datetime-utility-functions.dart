@@ -76,6 +76,20 @@ String getYearStr(DateTime dateTime) {
   return "${"Year".i18n} ${dateTime.year}";
 }
 
+/// Title of a statistics week bin.
+///
+/// The chart's week aggregation splits the month into 1-7, 8-14, 15-21, 22-28 and
+/// 29-end (see `truncateDateTime` and `ChartTickGenerator`), so the range shown
+/// for a tapped bar is that bin — not the calendar week: a month starting on a
+/// Tuesday would otherwise be titled "30 November - 6 December" for a bar that
+/// only holds 1-7 December.
+String getMonthWeekStr(DateTime dateTime) {
+  final start = DateTime(dateTime.year, dateTime.month, dateTime.day);
+  final lastDayOfMonth = DateTime(dateTime.year, dateTime.month + 1, 0).day;
+  final endDay = start.day + 6 > lastDayOfMonth ? lastDayOfMonth : start.day + 6;
+  return getDateRangeStr(start, DateTime(dateTime.year, dateTime.month, endDay));
+}
+
 String getWeekStr(DateTime dateTime) {
   DateTime startOfWeek = getStartOfWeek(dateTime);
   DateTime endOfWeek = getEndOfWeek(dateTime);

@@ -192,7 +192,11 @@ void main() {
       ),
     ));
     expect(tester.takeException(), isNull);
+    // Both halves: the estimate for the days still to come, and the total the
+    // bin is heading to (recorded + estimate). Showing one alone reads as if it
+    // were the other.
     expect(find.textContaining('Forecast'), findsOneWidget);
+    expect(find.textContaining('Total'), findsOneWidget);
     expect(find.byType(ForecastBinLine), findsOneWidget);
   });
 
