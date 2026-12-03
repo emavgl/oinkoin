@@ -77,14 +77,15 @@ List<Record> matchingBudgetRecords(
     // Transfers move money between the user's own wallets, so a budget that
     // sees both wallets must not count them at all. A budget that sees only
     // one side counts the money leaving (source) or entering (destination)
-    // that wallet. The transfer's category is only a label here, so category
-    // and tag filters do not apply.
+    // that wallet. The wallet side is not enough on its own: when the budget
+    // also filters by categories or tags, the transfer must carry the
+    // matching labels, otherwise a movement between wallets would show up in
+    // a budget it was never tagged for.
     if (record.isTransfer) {
-      return transferBudgetSide(budget, record) != 0;
+      return transferBudgetSide(budget, record) != 0 &&
+          _matchesBudgetCategoriesAndTags(budget, record);
     }
 
-    final hasCategories = budget.categoryNames.isNotEmpty;
-    final hasTags = budget.tags.isNotEmpty;
     final hasWallets =
         ServiceConfig.walletsEnabled && budget.walletIds.isNotEmpty;
     final matchesWallet =
@@ -98,21 +99,31 @@ List<Record> matchingBudgetRecords(
     if (!matchesType || !matchesWallet) {
       return false;
     }
-    final matchesCategories =
-        !hasCategories || budget.categoryNames.contains(record.category?.name);
-    final matchesTags =
-        !hasTags ||
-        (budget.tagOrLogic
-            ? budget.tags.any(record.tags.contains)
-            : budget.tags.every(record.tags.contains));
-
-    if (hasCategories && hasTags) {
-      return budget.categoryTagOrLogic
-          ? matchesCategories || matchesTags
-          : matchesCategories && matchesTags;
-    }
-    return matchesCategories && matchesTags;
+    return _matchesBudgetCategoriesAndTags(budget, record);
   }).toList();
+}
+
+/// Whether [record] satisfies [budget]'s category and tag filters.
+///
+/// Transfers have no real category, but they can carry a category and tags as
+/// labels; the same filter semantics apply to them.
+bool _matchesBudgetCategoriesAndTags(Budget budget, Record record) {
+  final hasCategories = budget.categoryNames.isNotEmpty;
+  final hasTags = budget.tags.isNotEmpty;
+  final matchesCategories =
+      !hasCategories || budget.categoryNames.contains(record.category?.name);
+  final matchesTags =
+      !hasTags ||
+      (budget.tagOrLogic
+          ? budget.tags.any(record.tags.contains)
+          : budget.tags.every(record.tags.contains));
+
+  if (hasCategories && hasTags) {
+    return budget.categoryTagOrLogic
+        ? matchesCategories || matchesTags
+        : matchesCategories && matchesTags;
+  }
+  return matchesCategories && matchesTags;
 }
 
 /// Signed amount [record] contributes to [budget]'s progress.

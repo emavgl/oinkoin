@@ -244,4 +244,108 @@ void main() {
       expect(matchingBudgetRecords(budget, [transfer()], cycle), isEmpty);
     });
   });
+
+  group('A filtered budget only sees transfers that match it', () {
+    Record labelledTransfer({
+      Set<String> tags = const {},
+      Category? category,
+    }) {
+      return Record(
+        -500,
+        category?.name ?? 'Transfer',
+        category,
+        DateTime(2026, 1, 20).toUtc(),
+        walletId: 1,
+        transferWalletId: 2,
+        transferValue: 500,
+        tags: tags,
+      );
+    }
+
+    Budget filteredBudget({
+      List<String> tags = const [],
+      List<String> categories = const [],
+      List<int> walletIds = const [1],
+      bool categoryTagOrLogic = true,
+      BudgetType type = BudgetType.expense,
+    }) {
+      return Budget(
+        name: 'Filtered',
+        targetAmount: 1000,
+        budgetType: type,
+        startDate: DateTime(2026, 1, 1),
+        walletIds: walletIds,
+        tags: tags,
+        categoryNames: categories,
+        categoryTagOrLogic: categoryTagOrLogic,
+      );
+    }
+
+    test('a transfer without the budget tag is excluded', () {
+      for (final type in [BudgetType.expense, BudgetType.saving]) {
+        final budget = filteredBudget(tags: ['Experiment'], type: type);
+        final records = [labelledTransfer(tags: {'Other'})];
+
+        expect(matchingBudgetRecords(budget, records, cycle), isEmpty);
+      }
+    });
+
+    test('a transfer carrying the budget tag is counted by wallet side', () {
+      final budget = filteredBudget(tags: ['Experiment']);
+      final records = [labelledTransfer(tags: {'Experiment', 'Other'})];
+
+      final matching = matchingBudgetRecords(budget, records, cycle);
+
+      expect(matching.length, 1);
+      expect(budgetProgressAmount(budget, matching), -500.0);
+    });
+
+    test('a transfer without a category is excluded by a category filter', () {
+      final budget = filteredBudget(categories: ['Groceries']);
+      final records = [labelledTransfer()];
+
+      expect(matchingBudgetRecords(budget, records, cycle), isEmpty);
+    });
+
+    test('a transfer with a matching category is counted', () {
+      final budget = filteredBudget(categories: ['Groceries']);
+      final records = [labelledTransfer(category: groceries)];
+
+      final matching = matchingBudgetRecords(budget, records, cycle);
+
+      expect(matching.length, 1);
+      expect(budgetProgressAmount(budget, matching), -500.0);
+    });
+
+    test('a transfer between other wallets is excluded (reported setup)', () {
+      // Three wallets A, B, C: a budget only on C with a tag filter must not
+      // see a transfer from A to B, even though the tag filter alone would
+      // also exclude it.
+      final budget = filteredBudget(
+        tags: ['Experiment'],
+        walletIds: [3],
+      );
+      final records = [labelledTransfer(tags: {'Other'})];
+
+      expect(matchingBudgetRecords(budget, records, cycle), isEmpty);
+    });
+
+    test('category/tag logic applies to transfers like to records', () {
+      final records = [labelledTransfer(tags: {'Experiment'})];
+
+      final orBudget = filteredBudget(
+        tags: ['Experiment'],
+        categories: ['Groceries'],
+        categoryTagOrLogic: true,
+      );
+      expect(matchingBudgetRecords(orBudget, records, cycle), hasLength(1));
+
+      final andBudget = filteredBudget(
+        tags: ['Experiment'],
+        categories: ['Groceries'],
+        categoryTagOrLogic: false,
+      );
+      expect(matchingBudgetRecords(andBudget, records, cycle), isEmpty);
+    });
+  });
 }
