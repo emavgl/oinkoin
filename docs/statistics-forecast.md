@@ -573,6 +573,32 @@ recorded part and the estimated part travel as separate arguments now, and a
 selected bar with an estimate shows a "Forecast" line under the amount, so the
 two numbers add up to the bar.
 
+## Which model wins where, expenses and income
+
+`tool/forecast_benchmark.dart --kind=income` measures the income side too (the
+benchmark used to read expenses only). Per-bin / projected-total median error:
+
+| view (bins) | model in use | expenses | income |
+|---|---|---|---|
+| year (monthly) | EmaForecasting | 408.6 / **2,558** | **932.8 / 11,271** |
+| year (monthly) | average (pace) | **380.2** / 3,714 | 1,125.0 / 12,261 |
+| month (weekly) | per-position median | **74.9 / 189** | 92.8 / 1,689 |
+| month (weekly) | EmaForecasting | 141.2 / 504 | not applicable |
+| week (daily) | pace | 28.9 / 73 | 0.0 / 309 |
+
+So the analogue layer wins exactly one interval — monthly bins — where it is the
+only model that improves the projected total on both sides (on expenses it gives
+up the per-bin error, 408.6 against 380.2, to halve the total error). On weekly
+bins it is twice as bad as the median and is not offered at all, and on daily
+bins it is too noisy to try.
+
+The model is chosen per **interval**, not per tab, so expenses and income are
+served by the same layer in each view. Income is the harder side by every
+measure (relative error 46.5% against 25.5% on the yearly view) because a bonus
+or a 13th salary is not predictable from 12 points of history; the month view
+carries a per-bin median error of 92.8 EUR but a total error of 1,689, which is
+the bonus landing on one bin.
+
 ## Cost and size
 
 One chart refresh, measured with `dart run tool/forecast_perf.dart` (510 records

@@ -179,7 +179,8 @@ void main(List<String> args) {
   }
 
   final data = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
-  final records = _loadExpenseRecords(data);
+  final kind = args.contains('--kind=income') ? 1 : 0;
+  final records = _loadRecords(data, kind: kind);
   _printDatasetSummary(records);
 
   var settings = ForecastSettings(
@@ -380,7 +381,9 @@ EmaForecastingModel _parseEma(String? spec) {
 // Data loading
 // -----------------------------------------------------------------------------
 
-List<ForecastRecord> _loadExpenseRecords(Map<String, dynamic> data) {
+/// [kind] is the category type to keep: 0 expenses (default), 1 income.
+List<ForecastRecord> _loadRecords(Map<String, dynamic> data,
+    {int kind = 0}) {
   final categories = <String, int>{};
   for (final raw in (data['categories'] as List)) {
     final map = raw as Map<String, dynamic>;
@@ -396,7 +399,7 @@ List<ForecastRecord> _loadExpenseRecords(Map<String, dynamic> data) {
     final int? type = map['category_type'] is int
         ? map['category_type'] as int
         : categories[map['category_name']];
-    if (type != 0) continue; // expenses only
+    if (type != kind) continue;
 
     final value = (map['value'] as num?)?.toDouble() ?? 0;
     if (value == 0) continue;
