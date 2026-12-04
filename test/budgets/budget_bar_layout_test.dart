@@ -60,6 +60,59 @@ void main() {
     expect(placed.single.text, 'aaaaaaaa', reason: 'priority order is kept');
   });
 
+  test('close counts never overlap, wherever they sit', () {
+    // The case that broke: two figures a few pixels apart near the right edge.
+    // A clamp to the bar's edge used to pull the second back on top of the first,
+    // and nothing was readable.
+    for (final near in [40.0, 120.0, 200.0, 290.0, 320.0, 340.0]) {
+      for (final width in [300.0, 355.0, 400.0]) {
+        final placed = layoutBarLabels(
+          [_label(near, 'aaaaaaaa'), _label(near + 2, 'bbbbbbbb')],
+          width,
+          scaler,
+        );
+        expect(placed, hasLength(2), reason: 'both fit: $near on $width');
+        final first = placed.firstWhere((l) => l.text == 'aaaaaaaa');
+        final second = placed.firstWhere((l) => l.text == 'bbbbbbbb');
+        final left = first.left <= second.left ? first : second;
+        final right = identical(left, first) ? second : first;
+        expect(left.left + 96, lessThanOrEqualTo(right.left + 0.01),
+            reason: 'no overlap at $near on $width');
+        expect(left.left, greaterThanOrEqualTo(-0.01));
+        expect(right.left + 96, lessThanOrEqualTo(width + 0.01),
+            reason: 'and still inside the bar');
+      }
+    }
+  });
+
+  test('three counts never overlap and never leave the bar', () {
+    for (var width = 300.0; width <= 420; width += 20) {
+      for (var a = 0.0; a <= width; a += 23) {
+        for (var b = 0.0; b <= width; b += 31) {
+          final placed = layoutBarLabels(
+            [_label(a, 'aaaaaa'), _label(b, 'bbbbbb'), _label(width / 2, 'cccc')],
+            width,
+            scaler,
+          );
+          final rects = [
+            for (final label in placed)
+              [label.left, label.left + label.width(scaler)],
+          ]..sort((x, y) => x[0].compareTo(y[0]));
+          for (var i = 0; i < rects.length; i++) {
+            expect(rects[i][0], greaterThanOrEqualTo(-0.01),
+                reason: 'left edge, $a/$b on $width');
+            expect(rects[i][1], lessThanOrEqualTo(width + 0.01),
+                reason: 'right edge, $a/$b on $width');
+            if (i > 0) {
+              expect(rects[i][0], greaterThanOrEqualTo(rects[i - 1][1]),
+                  reason: 'overlap, $a/$b on $width');
+            }
+          }
+        }
+      }
+    }
+  });
+
   test('never places a count outside the bar', () {
     for (final x in [0.0, 10.0, 390.0, 400.0]) {
       for (final width in [200.0, 400.0]) {

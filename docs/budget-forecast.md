@@ -205,7 +205,10 @@ happened — with the geometry the charts use, so the pattern means one thing ac
 the app.
 
 Each count is centred on its own mark, so a figure and a mark cannot be read as
-two unrelated things. The counts are measured with the style `Text` actually
+two unrelated things. Where two counts would touch, the row is swept left to right
+and then back from the right edge: a first version clamped each figure to the bar
+instead, which — when today and the budget were close together near the end — put
+one on top of the other and left nothing readable. The counts are measured with the style `Text` actually
 resolves — merged with the ambient one and with the text scale — or the measured
 width is short by the letter spacing and they are placed for a size they do not
 have. Where they would touch, they are pushed apart left to
