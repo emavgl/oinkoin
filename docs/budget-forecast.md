@@ -156,20 +156,30 @@ The **budget card** and the **detail header** show:
 
 ```
 1.100 € / 1.200 €       (recorded, unchanged)
-[=========¦      ]      solid up to today, dashed marker where the cycle ends
+[========¦     ¦]       fill = spent, grey tick = budget, dashed = projection
 Forecast: 1.160 €       red and bold when the cycle is heading past the target
 ```
 
-The marker is a dashed line, not a striped area. A striped area was the first
-version and read wrongly: the bar looked already spent up to the projection. The
-fill now means what happened and the marker means what will, which is the same
-distinction the charts make with their stripes — so "estimated" still means one
-thing in the whole app, with the swatch of the line carrying it in the budget
-screen.
+Three marks, because a single bar was asked to say three things:
 
-Past the target the marker sits at the end in the error colour and the remaining
-runway is tinted: the overshoot cannot be drawn beyond the bar, and the coloured
-amount on the line underneath carries the figure.
+| mark | means |
+|---|---|
+| the fill | what has been spent |
+| the grey tick | where the budget is |
+| the dashed line | where the cycle is heading |
+
+The scale runs to whichever of the three is largest, so nothing is drawn outside
+the bar. Scaling to the budget alone put the marker on the last pixel when the
+projection overshot it, where the rounded clip cut it in half and it disappeared —
+and that is the case worth seeing.
+
+A striped area was the first version and read wrongly: the bar looked already spent
+up to the projection. The fill now means what happened and the marker means what
+will, which is the same distinction the charts make with their stripes — carried
+here by the swatch of the line underneath.
+
+Past the budget, the stretch still to come is tinted red, and anything actually
+spent past the budget is solid error colour.
 
 The line says `Forecast`, the word already translated for the statistics. No new
 strings: the warning is the colour.
