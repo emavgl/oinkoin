@@ -155,23 +155,30 @@ good at — the shape of the period, week by week.
 The **budget card** and the **detail header** show:
 
 ```
-1.100 € / 1.200 €                    (recorded / budget, unchanged)
-[========¦     ¦]
-           Forecast: 1.160 €         under the dashed mark, not at the left
+1.100 €           1.200 €       Forecast: 1.500 €
+   └── under the fill ─┘ └ tick ┘ └── under the dashes ──┘
+[==============¦   ¦]
 ```
 
-Three marks, because a single bar was asked to say three things:
+Three marks and the figure each of them stands for, because a single bar was
+asked to say three things:
 
 | mark | means |
 |---|---|
 | the fill | what has been spent |
 | the grey tick | where the budget is |
 | the dashed line | where the cycle is heading |
-| the line under the dashes | how much, and red when it is past the budget |
+| the count under each | how much, red past the budget |
 
-The count sits under the mark it describes, so the number and the line cannot be
-read as two unrelated things. It is centred on the marker and pulled back inside
-the bar when it would overflow, which is the one case where it drifts from it.
+Each count is centred on its own mark, so a figure and a mark cannot be read as
+two unrelated things. Where they would touch, they are pushed apart left to
+right; where they cannot all fit, the budget's count goes first (the tick already
+shows it), then today's, and the forecast stays. Staying inside the bar wins over
+keeping the gap: a count pressed against its neighbour is still readable, one cut
+by the edge is not.
+
+The card's old `1.100 € / 1.200 €` line and the detail header's `/ 1.200 €` are
+gone: the bar carries those numbers now, in the place they belong.
 
 The scale runs to whichever of the three is largest, so nothing is drawn outside
 the bar. Scaling to the budget alone put the marker on the last pixel when the

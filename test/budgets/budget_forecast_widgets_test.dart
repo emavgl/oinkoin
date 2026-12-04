@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:piggybank/budgets/budget-forecast.dart';
 import 'package:piggybank/budgets/budget-forecast-widgets.dart';
+import 'package:piggybank/helpers/records-utility-functions.dart';
 import 'package:piggybank/services/service-config.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
@@ -57,6 +58,11 @@ Future<void> _pump(
   BudgetProjection projection, {
   double width = 200,
 }) async {
+  // The default surface is 800 px wide: widen it, or the bar is squeezed and the
+  // widths below mean nothing.
+  tester.view.physicalSize = Size(width, 600);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
   await tester.pumpWidget(MaterialApp(
     home: Scaffold(
       body: Center(
@@ -159,24 +165,63 @@ void main() {
     }
   });
 
-  testWidgets('the amount sits under the dashed marker', (tester) async {
-    // 300 spent, 1200 of budget, 900 projected: the marker is at 75% of 200 px.
-    // Wide enough for the label to sit on the marker rather than against an edge.
-    await _pump(tester, _projection(spent: 300, projected: 900), width: 800);
-    final barLeft = tester.getTopLeft(find.byKey(const Key('bar'))).dx;
-    final labelX = tester.getCenter(find.textContaining('Forecast')).dx - barLeft;
-    final labelY = tester.getCenter(find.textContaining('Forecast')).dy -
-        tester.getTopLeft(find.byKey(const Key('bar'))).dy;
-    expect(labelX, closeTo(600, 2),
-        reason: 'the count is centred on the mark it describes');
-    expect(labelY, greaterThan(16), reason: 'and under the bar');
+  // The test font gives every glyph a square em, so the labels are twice as wide
+  // as on a device: the widths here are generous on purpose.
+  testWidgets('each count sits under its own mark', (tester) async {
+    await _pump(tester, _projection(spent: 300, projected: 900), width: 1600);
+    final bar = tester.getRect(find.byKey(const Key('bar')));
+    final spent = tester.getRect(find.textContaining('300'));
+    final budget = tester.getRect(find.textContaining('1,200'));
+    final forecast = tester.getRect(find.textContaining('Forecast'));
 
-    // Heading past the budget the scale grows to 1500, so the marker moves to the
-    // end of the bar and the label follows it.
-    await _pump(tester, _projection(spent: 1100, projected: 1500), width: 800);
-    final shifted = tester.getCenter(find.textContaining('Forecast')).dx - barLeft;
-    expect(shifted, greaterThan(labelX), reason: 'the label follows the marker');
-    expect(shifted, lessThanOrEqualTo(800),
-        reason: 'and never leaves the card');
+    expect(spent.center.dx - bar.left, closeTo(400, 2),
+        reason: 'the count under the fill, at a quarter of the bar');
+    expect(spent.top, greaterThanOrEqualTo(bar.top + 16),
+        reason: 'and under the bar');
+    expect(forecast.left, greaterThan(spent.right), reason: 'left to right');
+    expect(budget.left, greaterThan(forecast.right),
+        reason: 'the budget sits past the projection when it is further out');
+  });
+
+  testWidgets('the counts stay inside the bar, in the order of their marks',
+      (tester) async {
+    for (final projection in [
+      _projection(spent: 300, projected: 900),
+      _projection(spent: 1100, projected: 1500),
+      _projection(spent: 1400, projected: 1700),
+    ]) {
+      await _pump(tester, projection, width: 2400);
+      final bar = tester.getRect(find.byKey(const Key('bar')));
+      final rects = [
+        for (final text in [
+          formatCurrencyAmount(projection.spent, 'EUR'),
+          formatCurrencyAmount(projection.target, 'EUR'),
+          'Forecast',
+        ])
+          tester.getRect(find.textContaining(text)),
+      ]..sort((a, b) => a.left.compareTo(b.left));
+      for (var i = 0; i < rects.length; i++) {
+        expect(rects[i].left, greaterThanOrEqualTo(bar.left - 0.5),
+            reason: 'no count leaves the bar on the left');
+        expect(rects[i].right, lessThanOrEqualTo(bar.right + 0.5),
+            reason: 'no count leaves the bar on the right');
+        if (i > 0) {
+          expect(rects[i].left, greaterThanOrEqualTo(rects[i - 1].right),
+              reason: 'the counts do not overlap');
+        }
+      }
+    }
+  });
+
+  testWidgets('when they cannot all fit, the counts thin out', (tester) async {
+    await _pump(tester, _projection(spent: 300, projected: 900), width: 240);
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining('Forecast'), findsOneWidget);
+    expect(find.textContaining('300'), findsNothing,
+        reason: 'two counts beat overlapping ones');
+    final label = tester.getRect(find.textContaining('Forecast'));
+    final bar = tester.getRect(find.byKey(const Key('bar')));
+    expect(label.left, greaterThanOrEqualTo(bar.left - 0.5));
+    expect(label.right, lessThanOrEqualTo(bar.right + 0.5));
   });
 }

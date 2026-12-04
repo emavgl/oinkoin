@@ -230,11 +230,6 @@ class BudgetsPageState extends State<BudgetsPage> {
     return budget.targetAmount == 0 ? 0 : total / budget.targetAmount;
   }
 
-  String _budgetAmount(Budget budget, double ratio) {
-    final amount = budget.targetAmount * ratio;
-    return '${getCurrencyValueString(amount)} / ${getCurrencyValueString(budget.targetAmount)}';
-  }
-
   String _cycleLabel(Budget budget, BudgetCycle cycle) {
     return 'From %s to %s'.i18n.fill([
       getDateStr(cycle.start),
@@ -309,13 +304,10 @@ class BudgetsPageState extends State<BudgetsPage> {
                   color: color,
                   borderRadius: BorderRadius.circular(8),
                 ),
-              const SizedBox(height: 10),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(_budgetAmount(budget, ratio)),
-                  Text('${(ratio * 100).round()}%'),
-                ],
+              const SizedBox(height: 6),
+              Align(
+                alignment: Alignment.centerRight,
+                child: Text('${(ratio * 100).round()}%'),
               ),
 
             ],
@@ -876,17 +868,6 @@ class _BudgetDetailPageState extends State<BudgetDetailPage> {
                       child: Text(
                         '(${(ratio * 100).round()}%)',
                         style: TextStyle(fontSize: 16, color: color),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 3),
-                      child: Text(
-                        '/ ${getCurrencyValueString(_budget.targetAmount)}',
-                        style: TextStyle(
-                          fontSize: 16,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
                       ),
                     ),
                   ],

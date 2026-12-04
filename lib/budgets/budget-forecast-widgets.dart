@@ -13,28 +13,46 @@ import '../i18n.dart';
 double budgetScaleEnd(double spent, double projected, double target) =>
     [spent, projected, target, 1.0].reduce(math.max);
 
-/// Where the projection sits in pixels, for a bar [width] wide. Kept a stroke
-/// away from both ends so a marker at the extreme is drawn whole — and the label
-/// under it can be centred on the same number.
-double budgetMarkerX({
+/// Where [value] sits in pixels on a bar [width] wide. Kept a stroke away from
+/// both ends so a mark at the extreme is drawn whole — and the label under it can
+/// be centred on the same number.
+double budgetValueX({
+  required double value,
   required double spent,
   required double projected,
   required double target,
   required double width,
 }) {
   final share =
-      (projected / budgetScaleEnd(spent, projected, target)).clamp(0.0, 1.0);
-  return (width * share).clamp(_strokeWidth, math.max(_strokeWidth, width - _strokeWidth));
+      (value / budgetScaleEnd(spent, projected, target)).clamp(0.0, 1.0);
+  return (width * share)
+      .clamp(_strokeWidth, math.max(_strokeWidth, width - _strokeWidth));
 }
+
+/// Where the projection sits in pixels: the mark the dashed line and its label
+/// share.
+double budgetMarkerX({
+  required double spent,
+  required double projected,
+  required double target,
+  required double width,
+}) =>
+    budgetValueX(
+      value: projected,
+      spent: spent,
+      projected: projected,
+      target: target,
+      width: width,
+    );
 
 const double _strokeWidth = 2.5;
 const double _barHeight = 16;
 const double _labelGap = 2;
 
-/// The budget's progress bar: the fill is what has been spent, a grey tick marks
-/// the budget, a dashed line where the cycle is heading, and the projected amount
-/// sits under the dashed line rather than floating at the left — so the count and
-/// the mark cannot be read as two unrelated things.
+/// The budget's progress bar, with a count under each of its three marks: what
+/// has been spent, the budget, and where the cycle is heading. The numbers sit
+/// under what they describe, so a mark and a figure cannot be read as two
+/// unrelated things.
 ///
 /// A striped area was the first version and read wrongly: the bar looked already
 /// spent up to the projection. The fill means what happened, the marker what will.
@@ -52,36 +70,60 @@ class BudgetProgressBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final overBudget = projection.projected > projection.target;
-    final label = theme.textTheme.bodySmall?.copyWith(
+    final base = theme.textTheme.bodySmall ?? const TextStyle(fontSize: 12);
+    final forecastStyle = base.copyWith(
       color: overBudget
           ? theme.colorScheme.error
-          : theme.colorScheme.onSurface.withAlpha(179),
+          : theme.colorScheme.onSurface,
       fontWeight: overBudget ? FontWeight.w600 : null,
     );
-    final text = _forecastLabel(projection);
+    final spentStyle = base.copyWith(color: theme.colorScheme.onSurface);
+    final targetStyle = base.copyWith(color: theme.colorScheme.onSurfaceVariant);
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        // The painter has no child and would collapse without a width, and the
-        // label needs the same width to be placed under the marker.
         final width = constraints.maxWidth;
-        final markerX = budgetMarkerX(
-          spent: projection.spent,
-          projected: projection.projected,
-          target: projection.target,
-          width: width,
-        );
-        final painter = TextPainter(
-          text: TextSpan(text: text, style: label),
-          textDirection: TextDirection.ltr,
-          maxLines: 1,
-        )..layout();
-        final left = (markerX - painter.width / 2)
-            .clamp(0.0, math.max(0.0, width - painter.width))
-            .toDouble();
+        final marks = <_Mark>[
+          _Mark(
+            x: budgetValueX(
+              value: projection.spent,
+              spent: projection.spent,
+              projected: projection.projected,
+              target: projection.target,
+              width: width,
+            ),
+            text: _money(projection.spent),
+            style: spentStyle,
+          ),
+          _Mark(
+            x: budgetValueX(
+              value: projection.target,
+              spent: projection.spent,
+              projected: projection.projected,
+              target: projection.target,
+              width: width,
+            ),
+            text: _money(projection.target),
+            style: targetStyle,
+          ),
+          _Mark(
+            x: budgetMarkerX(
+              spent: projection.spent,
+              projected: projection.projected,
+              target: projection.target,
+              width: width,
+            ),
+            text: "${'Forecast'.i18n}: ${_money(projection.projected)}",
+            style: forecastStyle,
+          ),
+        ];
+        final laid = _layOut(marks, width);
+        final labelHeight = laid.isEmpty
+            ? 0.0
+            : _measure(laid.first.text, laid.first.style).height;
 
         return SizedBox(
-          height: _barHeight + _labelGap + painter.height,
+          height: _barHeight + _labelGap + labelHeight,
           child: Stack(
             children: [
               Positioned(
@@ -101,11 +143,12 @@ class BudgetProgressBar extends StatelessWidget {
                   ),
                 ),
               ),
-              Positioned(
-                top: _barHeight + _labelGap,
-                left: left,
-                child: Text(text, style: label, maxLines: 1),
-              ),
+              for (final mark in laid)
+                Positioned(
+                  top: _barHeight + _labelGap,
+                  left: mark.left,
+                  child: Text(mark.text, style: mark.style, maxLines: 1),
+                ),
             ],
           ),
         );
@@ -113,13 +156,83 @@ class BudgetProgressBar extends StatelessWidget {
     );
   }
 
-  String _forecastLabel(BudgetProjection projection) {
+  String _money(double value) {
     final currency = getDefaultCurrency();
-    final amount = currency != null && currency.isNotEmpty
-        ? formatCurrencyAmount(projection.projected, currency)
-        : getCurrencyValueString(projection.projected);
-    return "${'Forecast'.i18n}: $amount";
+    return currency != null && currency.isNotEmpty
+        ? formatCurrencyAmount(value, currency)
+        : getCurrencyValueString(value);
   }
+}
+
+/// A count, its place on the bar, and the left edge it ended up at.
+class _Mark {
+  final double x;
+  final String text;
+  final TextStyle style;
+  final double left;
+
+  const _Mark({
+    required this.x,
+    required this.text,
+    required this.style,
+    this.left = 0,
+  });
+
+  _Mark at(double left) =>
+      _Mark(x: x, text: text, style: style, left: left);
+}
+
+const double _minLabelGap = 4;
+
+TextPainter _measure(String text, TextStyle? style) => TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: TextDirection.ltr,
+      maxLines: 1,
+    )..layout();
+
+/// Centres each count on its mark and pushes them apart where they would touch,
+/// left to right, keeping everything inside the bar. The counts of a spending
+/// cycle can arrive in any order — a saving budget headed under what it already
+/// has puts the projection left of today's total — so they are sorted by place,
+/// not by meaning.
+List<_Mark> _layOut(List<_Mark> marks, double width) {
+  // Fewer counts beat overlapping ones: first everything, then the two that
+  // matter — where the cycle is heading and where today stands — and the forecast
+  // alone, since the tick already shows where the budget is.
+  for (final subset in [
+    marks,
+    [marks[0], marks[2]],
+    [marks[2]],
+  ]) {
+    final placed = _place(subset, width);
+    if (placed != null) return placed;
+  }
+  return [_centre(marks[2], width)];
+}
+
+List<_Mark>? _place(List<_Mark> marks, double width) {
+  final sorted = List<_Mark>.from(marks)..sort((a, b) => a.x.compareTo(b.x));
+  final widths = [for (final mark in sorted) _measure(mark.text, mark.style).width];
+  final total =
+      widths.fold(0.0, (sum, w) => sum + w) + _minLabelGap * (sorted.length - 1);
+  if (total > width) return null;
+
+  final placed = <_Mark>[];
+  var cursor = 0.0;
+  for (var i = 0; i < sorted.length; i++) {
+    // Staying inside the bar beats keeping the gap: a count pushed against its
+    // neighbour is still readable, one cut by the edge is not.
+    final centred = math.max(cursor, sorted[i].x - widths[i] / 2);
+    final left = math.min(centred, math.max(0.0, width - widths[i]));
+    placed.add(sorted[i].at(left));
+    cursor = left + widths[i] + _minLabelGap;
+  }
+  return placed;
+}
+
+_Mark _centre(_Mark mark, double width) {
+  final w = _measure(mark.text, mark.style).width;
+  return mark.at((mark.x - w / 2).clamp(0.0, math.max(0.0, width - w)).toDouble());
 }
 
 class _BudgetBarPainter extends CustomPainter {
