@@ -155,16 +155,17 @@ good at — the shape of the period, week by week.
 The **budget card** and the **detail header** show:
 
 ```
-                        Forecast: 1.500 €
-[░░░░░░░░░░░░¦  ░░░¦]
-1.100 €        1.200 €
+                    Forecast: 1.500 €
+[██████████¦░░░░░░¦]
+1.100 €      1.200 €
 ```
 
 A tick for every value, a count for every tick:
 
 | mark | means |
 |---|---|
-| the striped fill | what has been spent |
+| the solid fill | what has been spent |
+| the striped stretch after it | what is still to come, from today to the projection |
 | the solid tick in the budget's colour | where today stands |
 | the grey tick | where the budget is |
 | the dashed tick | where the cycle is heading |
@@ -172,8 +173,10 @@ A tick for every value, a count for every tick:
 | the counts below | today and the budget |
 
 The projection's count sits above the bar, the other two below: what will be, over
-what is. The stripes are the ones the charts use for an estimate, so the pattern
-means one thing across the app.
+what is. The stripes cover exactly the part that is estimated — the first version
+striped the spent part, which read as an estimate of something that had already
+happened — with the geometry the charts use, so the pattern means one thing across
+the app.
 
 Each count is centred on its own mark, so a figure and a mark cannot be read as
 two unrelated things. The counts are measured with the style `Text` actually

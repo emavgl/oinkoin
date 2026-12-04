@@ -47,11 +47,6 @@ class _Pixels {
   bool solid(int x, int y) =>
       _a(x, y) > 200 && _r(x, y) > 150 && _r(x, y) - _g(x, y) > 60;
 
-  /// The stretch between today and an overshooting projection, and the region
-  /// past the budget: red, but faded.
-  bool tinted(int x, int y) =>
-      _a(x, y) > 60 && _a(x, y) < 200 && _r(x, y) - _g(x, y) > 20;
-
   /// The budget tick, which is neutral grey rather than red.
   bool grey(int x, int y) => _a(x, y) > 150 && (_r(x, y) - _g(x, y)).abs() < 20;
 
@@ -68,18 +63,20 @@ class _Pixels {
   /// painted from top to bottom. A solid one has no such gaps, and an empty one
   /// paints nothing.
   bool striped(int from, int to) {
-    var striped = false;
-    var blank = 0;
+    var stripedColumns = 0;
+    var solidColumns = 0;
     for (var x = from; x < to; x++) {
       var painted = 0;
       for (var y = 1; y < 11; y++) {
         if (_a(x, y) > 120) painted++;
       }
-      if (painted >= 10) return false;
-      if (painted == 0) blank++;
-      if (painted > 0 && painted < 10) striped = true;
+      if (painted > 4) {
+        solidColumns++;
+      } else if (painted > 0) {
+        stripedColumns++;
+      }
     }
-    return striped && blank < (to - from);
+    return stripedColumns > (to - from) / 2 && solidColumns == 0;
   }
 }
 
@@ -142,10 +139,17 @@ void main() {
     expect(pixels.grey(197, 8), isTrue, reason: 'a tick where the budget is');
     expect(pixels.solid(150, 8), isTrue, reason: 'a dash of the projection');
     expect(pixels.solid(150, 5), isFalse, reason: 'which is dashed');
-    // Short of the tick at 50, which is two pixels wide and would read as filled.
-    expect(pixels.striped(0, 45), isTrue, reason: 'the fill is striped');
-    expect(pixels.striped(60, 140), isFalse,
-        reason: 'between today and the projection there is nothing');
+  });
+
+  testWidgets('spent is solid, the stretch still to come is striped',
+      (tester) async {
+    final pixels = await _paint(tester, _projection(spent: 300, projected: 900));
+    // Solid up to the tick at 50, striped from there to the projection at 150.
+    expect(pixels.striped(0, 45), isFalse, reason: 'what was spent is solid');
+    expect(pixels.striped(55, 145), isTrue,
+        reason: 'the estimate is striped, after the fill');
+    expect(pixels.striped(155, 195), isFalse,
+        reason: 'past the projection there is nothing');
   });
 
   testWidgets('an overshooting projection is still drawn whole',
@@ -156,8 +160,8 @@ void main() {
         await _paint(tester, _projection(spent: 1100, projected: 1500));
     expect(pixels.tick(146), isTrue, reason: 'today, three quarters along');
     expect(pixels.grey(160, 8), isTrue, reason: 'the budget, past the midpoint');
-    expect(pixels.tinted(170, 8), isTrue,
-        reason: 'the stretch between today and the projection is flagged');
+    expect(pixels.striped(168, 193), isTrue,
+        reason: 'the estimate runs from today to the projection');
     expect(pixels.solid(197, 8), isTrue, reason: 'the projection reaches the end');
   });
 
@@ -165,10 +169,11 @@ void main() {
       (tester) async {
     final pixels =
         await _paint(tester, _projection(spent: 1400, projected: 1700));
-    expect(pixels.striped(10, 130), isTrue, reason: 'striped, inside the budget');
+    expect(pixels.solid(10, 8), isTrue, reason: 'solid, inside the budget');
     expect(pixels.solid(150, 8), isTrue,
-        reason: 'spent past the budget is in the error colour, solid');
-    expect(pixels.tinted(180, 8), isTrue, reason: 'the rest is still to come');
+        reason: 'spent past the budget is in the error colour');
+    expect(pixels.striped(170, 193), isTrue,
+        reason: 'and the estimate is striped after it');
   });
 
   testWidgets('the projection sits above the bar, today and the budget below',

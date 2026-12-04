@@ -57,13 +57,14 @@ double budgetMarkerX({
 ///
 /// | mark | means |
 /// |---|---|
-/// | hatched fill | what has been spent |
+/// | solid fill | what has been spent |
+/// | striped stretch | what is still to come, from today to the projection |
 /// | solid tick | where today stands, and where the budget is |
 /// | dashed tick | where the cycle is heading |
 ///
 /// The count of the projection sits above the bar, the other two below: what will
-/// be, over what is. The stripes are the ones the charts use for an estimate, so
-/// the pattern means one thing across the app.
+/// be, over what is. The stripes cover exactly the part that is estimated, with the
+/// geometry the charts use, so the pattern means one thing across the app.
 class BudgetProgressBar extends StatelessWidget {
   final BudgetProjection projection;
   final Color color;
@@ -295,31 +296,34 @@ class _BudgetBarPainter extends CustomPainter {
     canvas.clipRRect(track);
     canvas.drawRect(track.outerRect, Paint()..color = trackColor);
 
-    // What has been spent: tinted, then striped like the charts' estimates.
-    final fillEnd = math.min(spentX, targetX);
+    // What has been spent: solid. What is still to come, from today to the
+    // projection: striped, the pattern the charts use for an estimate.
     canvas.drawRect(
-      Rect.fromLTRB(0, _trackTop, fillEnd, _trackTop + _trackHeight),
-      Paint()..color = color.withAlpha(55),
+      Rect.fromLTRB(0, _trackTop, spentX, _trackTop + _trackHeight),
+      Paint()..color = color,
     );
-    _stripe(canvas, fillEnd, color.withAlpha(200));
     if (spent > target) {
-      // Spent past the budget, solid error colour rather than striped.
+      // Spent past the budget, in the error colour.
       canvas.drawRect(
         Rect.fromLTRB(targetX, _trackTop, spentX, _trackTop + _trackHeight),
         Paint()..color = overColor,
       );
     }
-    if (overBudget) {
-      // The stretch still to come, between today and the projection.
+
+    final estimateColor = overBudget ? overColor : color;
+    final estimateStart = math.min(spentX, projectedX);
+    final estimateEnd = math.max(spentX, projectedX);
+    if (estimateEnd - estimateStart > 0.5) {
       canvas.drawRect(
         Rect.fromLTRB(
-          math.max(spentX, targetX),
+          estimateStart,
           _trackTop,
-          projectedX,
+          estimateEnd,
           _trackTop + _trackHeight,
         ),
-        Paint()..color = overColor.withAlpha(60),
+        Paint()..color = estimateColor.withAlpha(55),
       );
+      _stripe(canvas, estimateStart, estimateEnd, estimateColor.withAlpha(200));
     }
     canvas.restore();
 
@@ -330,13 +334,13 @@ class _BudgetBarPainter extends CustomPainter {
         width: _strokeWidth, dashed: true);
   }
 
-  /// Diagonal stripes inside the fill, the same geometry the charts use.
-  void _stripe(Canvas canvas, double width, Color stripe) {
-    if (width <= 0) return;
+  /// Diagonal stripes over [from, to], the same geometry the charts use.
+  void _stripe(Canvas canvas, double from, double to, Color stripe) {
+    if (to - from <= 0) return;
     final bounds = math.Rectangle<int>(
-      0,
+      from.round(),
       _trackTop.round(),
-      width.round(),
+      (to - from).round(),
       _trackHeight.round(),
     );
     final paint = Paint()
