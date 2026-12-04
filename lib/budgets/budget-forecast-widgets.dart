@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:piggybank/budgets/budget-forecast.dart';
 import 'package:piggybank/helpers/records-utility-functions.dart';
-import 'package:piggybank/statistics/forecast-hatch.dart';
 import 'package:piggybank/statistics/forecast-summary.dart';
 
 import '../i18n.dart';
@@ -62,11 +61,13 @@ class BudgetForecastLine extends StatelessWidget {
   }
 }
 
-/// The budget's progress bar, with the estimate drawn as a hatched extension.
+/// The budget's progress bar, with the estimate as a dashed marker.
 ///
-/// Solid up to what has been recorded, striped from there to where the cycle is
-/// heading, and red past the target. The stripes are the same ones the charts
-/// use, so "estimated" means one thing in the whole app.
+/// Solid up to what has been recorded, and a dashed line where the cycle is
+/// heading. A dashed area was the first version, but stripes stoped the bar from
+/// reading as "spent": the fill means what has happened, the marker means what
+/// will. Past the target the marker sits at the end in the error colour and the
+/// runway is tinted, so overspending is visible as well as written.
 class BudgetProgressBar extends StatelessWidget {
   final BudgetProjection projection;
   final Color color;
@@ -129,27 +130,33 @@ class _BudgetBarPainter extends CustomPainter {
       Paint()..color = color,
     );
 
-    if (projectedWidth > spentWidth) {
-      final bounds = math.Rectangle<int>(
-        spentWidth.round(),
-        0,
-        (projectedWidth - spentWidth).round(),
-        size.height.round(),
-      );
+    final over = projectedShare >= 1;
+
+    // A projection past the target fills the runway to the end and then cannot
+    // be drawn any further: the marker stops at the edge, red, and the coloured
+    // "Forecast" line underneath carries the amount of the overshoot.
+    if (over && spentWidth < size.width) {
       canvas.drawRect(
-        Rect.fromLTWH(bounds.left.toDouble(), 0, bounds.width.toDouble(), size.height),
-        Paint()..color = (projectedShare >= 1 ? overColor : color).withAlpha(60),
+        Rect.fromLTWH(spentWidth, 0, size.width - spentWidth, size.height),
+        Paint()..color = overColor.withAlpha(70),
       );
-      final stripe = Paint()
-        ..color = (projectedShare >= 1 ? overColor : color).withAlpha(190)
-        ..strokeWidth = 1;
-      for (final segment in forecastHatchSegments(bounds, 5)) {
-        canvas.drawLine(
-          Offset(segment.$1.x.toDouble(), segment.$1.y.toDouble()),
-          Offset(segment.$2.x.toDouble(), segment.$2.y.toDouble()),
-          stripe,
-        );
-      }
+    }
+
+    // The marker: a dashed vertical line where the cycle is heading.
+    final markerColor = over ? overColor : color;
+    final markerX = projectedWidth.clamp(0.0, size.width);
+    // Flat caps: rounded ones grow the dash by half the stroke at each end and
+    // close the gaps, which turns a dashed marker into a solid bar.
+    final dash = Paint()
+      ..color = markerColor
+      ..strokeWidth = 2.5
+      ..strokeCap = StrokeCap.butt;
+    for (var y = 1.0; y < size.height; y += 6) {
+      canvas.drawLine(
+        Offset(markerX, y),
+        Offset(markerX, math.min(y + 3, size.height)),
+        dash,
+      );
     }
 
     canvas.restore();

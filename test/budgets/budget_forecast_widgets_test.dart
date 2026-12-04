@@ -1,4 +1,7 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:piggybank/budgets/budget-forecast.dart';
 import 'package:piggybank/budgets/budget-forecast-widgets.dart';
@@ -52,6 +55,45 @@ void main() {
     expect(over.style?.color, isNot(calm.style?.color),
         reason: 'overspending is the warning colour');
     expect(over.style?.fontWeight, FontWeight.w600);
+  });
+
+  testWidgets('the estimate is a dashed marker, the fill stays what was spent',
+      (tester) async {
+    // 200 px wide: 25% spent, 75% projected.
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Center(
+          child: RepaintBoundary(
+            key: const Key('bar'),
+            child: SizedBox(
+              width: 200,
+              child: BudgetProgressBar(
+                projection: _projection(spent: 300, projected: 900),
+                color: const Color(0xFFFF0000),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ));
+
+    final image = await tester.runAsync(() =>
+        tester.renderObject<RenderRepaintBoundary>(find.byKey(const Key('bar')))
+            .toImage());
+    final bytes = await tester.runAsync(
+        () => image!.toByteData(format: ui.ImageByteFormat.rawRgba));
+    final width = image!.width;
+    bool redAt(int x, int y) {
+      final offset = (y * width + x) * 4;
+      final data = bytes!.buffer.asUint8List();
+      return data[offset] > 180 && data[offset + 1] < 100;
+    }
+
+    expect(redAt(10, 4), isTrue, reason: 'what was spent is solid');
+    expect(redAt(100, 4), isFalse,
+        reason: 'between spent and the projection the bar is empty, not striped');
+    expect(redAt(150, 2), isTrue, reason: 'a dash of the marker at 75%');
+    expect(redAt(150, 5), isFalse, reason: 'the marker is dashed, not a solid bar');
   });
 
   testWidgets('the bar is visible in a column that starts at the left',

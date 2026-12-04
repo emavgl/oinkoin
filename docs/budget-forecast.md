@@ -156,13 +156,23 @@ The **budget card** and the **detail header** show:
 
 ```
 1.100 € / 1.200 €       (recorded, unchanged)
-[=========▓▓▓▓▓▓]       solid up to today, striped to where the cycle ends
+[=========¦      ]      solid up to today, dashed marker where the cycle ends
 Forecast: 1.160 €       red and bold when the cycle is heading past the target
 ```
 
-The stripes are the ones the charts use, so "estimated" means the same thing in
-the whole app, and the line says `Forecast`, the word already translated for the
-statistics. No new strings: the warning is the colour.
+The marker is a dashed line, not a striped area. A striped area was the first
+version and read wrongly: the bar looked already spent up to the projection. The
+fill now means what happened and the marker means what will, which is the same
+distinction the charts make with their stripes — so "estimated" still means one
+thing in the whole app, with the swatch of the line carrying it in the budget
+screen.
+
+Past the target the marker sits at the end in the error colour and the remaining
+runway is tinted: the overshoot cannot be drawn beyond the bar, and the coloured
+amount on the line underneath carries the figure.
+
+The line says `Forecast`, the word already translated for the statistics. No new
+strings: the warning is the colour.
 
 The forecast appears **only for the current cycle** — a past cycle is a fact, a
 future one has no elapsed days to extrapolate from.
