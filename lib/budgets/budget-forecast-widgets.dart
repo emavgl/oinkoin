@@ -79,8 +79,12 @@ class BudgetProgressBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The painter has no child, so it needs an explicit width: inside a column
+    // that starts its children at the left it would otherwise be laid out with
+    // loose constraints and collapse to zero.
     return SizedBox(
       height: 9,
+      width: double.infinity,
       child: CustomPaint(
         painter: _BudgetBarPainter(
           spentShare: projection.spentShare,
@@ -111,13 +115,11 @@ class _BudgetBarPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final radius = Radius.circular(size.height);
     final track = RRect.fromRectAndRadius(
-        Offset.zero & size, radius);
-    canvas.drawRect(Offset.zero & size, Paint()..color = trackColor);
-
+        Offset.zero & size, Radius.circular(size.height / 2));
     canvas.save();
     canvas.clipRRect(track);
+    canvas.drawRect(Offset.zero & size, Paint()..color = trackColor);
 
     final spentWidth = size.width * spentShare;
     final projectedWidth = size.width * projectedShare;

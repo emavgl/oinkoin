@@ -54,23 +54,29 @@ void main() {
     expect(over.style?.fontWeight, FontWeight.w600);
   });
 
-  testWidgets('the bar draws the estimate, and survives a projection past the target',
+  testWidgets('the bar is visible in a column that starts at the left',
       (tester) async {
+    // A painter without a child gets loose constraints here and would collapse
+    // to zero width: no exception, no bar.
     for (final projection in [
       _projection(spent: 300, projected: 900),
       _projection(spent: 1200, projected: 1500),
     ]) {
       await tester.pumpWidget(MaterialApp(
         home: Scaffold(
-          body: Center(
-            child: SizedBox(
-              width: 200,
-              child: BudgetProgressBar(projection: projection, color: Colors.red),
-            ),
+          body: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              BudgetProgressBar(projection: projection, color: Colors.red),
+            ],
           ),
         ),
       ));
       expect(tester.takeException(), isNull);
+      final size = tester.getSize(find.byType(BudgetProgressBar));
+      expect(size.width, tester.getSize(find.byType(Scaffold)).width,
+          reason: 'the bar fills its column');
+      expect(size.height, greaterThan(0));
     }
   });
 }
