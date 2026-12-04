@@ -155,23 +155,31 @@ good at — the shape of the period, week by week.
 The **budget card** and the **detail header** show:
 
 ```
-1.100 €           1.200 €       Forecast: 1.500 €
-   └── under the fill ─┘ └ tick ┘ └── under the dashes ──┘
-[==============¦   ¦]
+                        Forecast: 1.500 €
+[░░░░░░░░░░░░¦  ░░░¦]
+1.100 €        1.200 €
 ```
 
-Three marks and the figure each of them stands for, because a single bar was
-asked to say three things:
+A tick for every value, a count for every tick:
 
 | mark | means |
 |---|---|
-| the fill | what has been spent |
+| the striped fill | what has been spent |
+| the solid tick in the budget's colour | where today stands |
 | the grey tick | where the budget is |
-| the dashed line | where the cycle is heading |
-| the count under each | how much, red past the budget |
+| the dashed tick | where the cycle is heading |
+| the count above | what the cycle is heading to, red past the budget |
+| the counts below | today and the budget |
+
+The projection's count sits above the bar, the other two below: what will be, over
+what is. The stripes are the ones the charts use for an estimate, so the pattern
+means one thing across the app.
 
 Each count is centred on its own mark, so a figure and a mark cannot be read as
-two unrelated things. Where they would touch, they are pushed apart left to
+two unrelated things. The counts are measured with the style `Text` actually
+resolves — merged with the ambient one and with the text scale — or the measured
+width is short by the letter spacing and they are placed for a size they do not
+have. Where they would touch, they are pushed apart left to
 right; where they cannot all fit, the budget's count goes first (the tick already
 shows it), then today's, and the forecast stays. Staying inside the bar wins over
 keeping the gap: a count pressed against its neighbour is still readable, one cut

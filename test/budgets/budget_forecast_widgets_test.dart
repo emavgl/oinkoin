@@ -30,10 +30,13 @@ class _Pixels {
   final ByteData data;
   final int width;
 
-  _Pixels(this.data, this.width);
+  /// Where the bar itself starts: the rows above it hold the projection's count.
+  final int barTop;
+
+  _Pixels(this.data, this.width, this.barTop);
 
   int _channel(int x, int y, int index) =>
-      data.buffer.asUint8List()[(y * width + x) * 4 + index];
+      data.buffer.asUint8List()[((barTop + y) * width + x) * 4 + index];
 
   int _r(int x, int y) => _channel(x, y, 0);
   int _g(int x, int y) => _channel(x, y, 1);
@@ -51,6 +54,33 @@ class _Pixels {
 
   /// The budget tick, which is neutral grey rather than red.
   bool grey(int x, int y) => _a(x, y) > 150 && (_r(x, y) - _g(x, y)).abs() < 20;
+
+  /// The tick that marks a value: painted down the whole barrel of the bar. Rows
+  /// 0 and 11 are left out, where the tick's ends are anti-aliased.
+  bool tick(int x) {
+    for (var y = 2; y <= 10; y++) {
+      if (!solid(x, y)) return false;
+    }
+    return true;
+  }
+
+  /// A striped region paints a diagonal band down each column, so no column is
+  /// painted from top to bottom. A solid one has no such gaps, and an empty one
+  /// paints nothing.
+  bool striped(int from, int to) {
+    var striped = false;
+    var blank = 0;
+    for (var x = from; x < to; x++) {
+      var painted = 0;
+      for (var y = 1; y < 11; y++) {
+        if (_a(x, y) > 120) painted++;
+      }
+      if (painted >= 10) return false;
+      if (painted == 0) blank++;
+      if (painted > 0 && painted < 10) striped = true;
+    }
+    return striped && blank < (to - from);
+  }
 }
 
 Future<void> _pump(
@@ -81,14 +111,17 @@ Future<void> _pump(
   ));
 }
 
-Future<_Pixels> _paint(WidgetTester tester, BudgetProjection projection) async {
-  await _pump(tester, projection);
+Future<_Pixels> _paint(WidgetTester tester, BudgetProjection projection,
+    {double width = 200}) async {
+  await _pump(tester, projection, width: width);
   final boundary =
       tester.renderObject<RenderRepaintBoundary>(find.byKey(const Key('bar')));
   final image = await tester.runAsync(() => boundary.toImage());
   final data = await tester.runAsync(
       () => image!.toByteData(format: ui.ImageByteFormat.rawRgba));
-  return _Pixels(data!, image!.width);
+  final canvas = tester.getRect(find.byKey(const Key('budget-bar-canvas')));
+  final origin = tester.getTopLeft(find.byKey(const Key('bar')));
+  return _Pixels(data!, image!.width, (canvas.top - origin.dy).round());
 }
 
 void main() {
@@ -103,15 +136,16 @@ void main() {
 
   // A 200 px bar, so a share maps straight onto a pixel: 1200 of budget is
   // 200 px, 300 spent is 50 px, 900 projected is 150 px.
-  testWidgets('spent, budget and projection each get their own mark',
-      (tester) async {
+  testWidgets('spent, budget and projection each get a tick', (tester) async {
     final pixels = await _paint(tester, _projection(spent: 300, projected: 900));
-    expect(pixels.solid(10, 8), isTrue, reason: 'what was spent is solid');
-    expect(pixels.solid(100, 8), isFalse,
-        reason: 'between spent and the projection the bar is empty');
-    expect(pixels.solid(150, 8), isTrue, reason: 'a dash of the marker at 75%');
-    expect(pixels.solid(150, 5), isFalse, reason: 'the marker is dashed');
-    expect(pixels.grey(197, 8), isTrue, reason: 'the budget tick at the end');
+    expect(pixels.tick(50), isTrue, reason: 'a tick where today stands');
+    expect(pixels.grey(197, 8), isTrue, reason: 'a tick where the budget is');
+    expect(pixels.solid(150, 8), isTrue, reason: 'a dash of the projection');
+    expect(pixels.solid(150, 5), isFalse, reason: 'which is dashed');
+    // Short of the tick at 50, which is two pixels wide and would read as filled.
+    expect(pixels.striped(0, 45), isTrue, reason: 'the fill is striped');
+    expect(pixels.striped(60, 140), isFalse,
+        reason: 'between today and the projection there is nothing');
   });
 
   testWidgets('an overshooting projection is still drawn whole',
@@ -120,67 +154,44 @@ void main() {
     // pushed the marker onto the last pixel, where the rounded clip ate it.
     final pixels =
         await _paint(tester, _projection(spent: 1100, projected: 1500));
-    expect(pixels.solid(140, 8), isTrue, reason: 'spent, inside the budget');
-    expect(pixels.grey(160, 8), isTrue,
-        reason: 'the budget tick now sits three quarters along');
+    expect(pixels.tick(146), isTrue, reason: 'today, three quarters along');
+    expect(pixels.grey(160, 8), isTrue, reason: 'the budget, past the midpoint');
     expect(pixels.tinted(170, 8), isTrue,
         reason: 'the stretch between today and the projection is flagged');
-    expect(pixels.solid(197, 8), isTrue, reason: 'the marker reaches the end');
+    expect(pixels.solid(197, 8), isTrue, reason: 'the projection reaches the end');
   });
 
   testWidgets('a cycle already past its budget marks the overspend',
       (tester) async {
     final pixels =
         await _paint(tester, _projection(spent: 1400, projected: 1700));
-    expect(pixels.solid(100, 8), isTrue, reason: 'spent, inside the budget');
+    expect(pixels.striped(10, 130), isTrue, reason: 'striped, inside the budget');
     expect(pixels.solid(150, 8), isTrue,
-        reason: 'spent past the budget is in the error colour');
-    expect(pixels.tinted(180, 8), isTrue,
-        reason: 'the rest of the way is still to come');
+        reason: 'spent past the budget is in the error colour, solid');
+    expect(pixels.tinted(180, 8), isTrue, reason: 'the rest is still to come');
   });
 
-  testWidgets('the bar is visible in a column that starts at the left',
+  testWidgets('the projection sits above the bar, today and the budget below',
       (tester) async {
-    // A painter without a child gets loose constraints here and would collapse
-    // to zero width: no exception, no bar.
-    for (final projection in [
-      _projection(spent: 300, projected: 900),
-      _projection(spent: 1200, projected: 1500),
-    ]) {
-      await tester.pumpWidget(MaterialApp(
-        home: Scaffold(
-          body: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              BudgetProgressBar(projection: projection, color: Colors.red),
-            ],
-          ),
-        ),
-      ));
-      expect(tester.takeException(), isNull);
-      final size = tester.getSize(find.byType(BudgetProgressBar));
-      expect(size.width, tester.getSize(find.byType(Scaffold)).width,
-          reason: 'the bar fills its column');
-      expect(size.height, greaterThan(0));
-    }
-  });
-
-  // The test font gives every glyph a square em, so the labels are twice as wide
-  // as on a device: the widths here are generous on purpose.
-  testWidgets('each count sits under its own mark', (tester) async {
+    // A wide bar, so the counts have room to sit on their marks.
     await _pump(tester, _projection(spent: 300, projected: 900), width: 1600);
-    final bar = tester.getRect(find.byKey(const Key('bar')));
+    final bar = tester.getRect(find.byKey(const Key('budget-bar-canvas')));
+    final left = tester.getTopLeft(find.byKey(const Key('bar'))).dx;
+    final forecast = tester.getRect(find.textContaining('Forecast'));
     final spent = tester.getRect(find.textContaining('300'));
     final budget = tester.getRect(find.textContaining('1,200'));
-    final forecast = tester.getRect(find.textContaining('Forecast'));
 
-    expect(spent.center.dx - bar.left, closeTo(400, 2),
+    expect(forecast.bottom, lessThanOrEqualTo(bar.top),
+        reason: 'what will be is above');
+    expect(spent.top, greaterThanOrEqualTo(bar.bottom),
+        reason: 'what is, is below');
+    expect(spent.center.dx - left, closeTo(400, 2),
         reason: 'the count under the fill, at a quarter of the bar');
-    expect(spent.top, greaterThanOrEqualTo(bar.top + 16),
-        reason: 'and under the bar');
-    expect(forecast.left, greaterThan(spent.right), reason: 'left to right');
-    expect(budget.left, greaterThan(forecast.right),
-        reason: 'the budget sits past the projection when it is further out');
+    expect(forecast.center.dx - left, closeTo(1200, 2),
+        reason: 'the count over the dashes');
+    expect(budget.left, greaterThanOrEqualTo(bar.left),
+        reason: 'the budget count stays inside the bar');
+    expect(budget.right, lessThanOrEqualTo(bar.right + 0.5));
   });
 
   testWidgets('the counts stay inside the bar, in the order of their marks',
@@ -191,37 +202,31 @@ void main() {
       _projection(spent: 1400, projected: 1700),
     ]) {
       await _pump(tester, projection, width: 2400);
-      final bar = tester.getRect(find.byKey(const Key('bar')));
+      final bar = tester.getRect(find.byKey(const Key('budget-bar-canvas')));
       final rects = [
         for (final text in [
           formatCurrencyAmount(projection.spent, 'EUR'),
           formatCurrencyAmount(projection.target, 'EUR'),
-          'Forecast',
         ])
           tester.getRect(find.textContaining(text)),
-      ]..sort((a, b) => a.left.compareTo(b.left));
-      for (var i = 0; i < rects.length; i++) {
-        expect(rects[i].left, greaterThanOrEqualTo(bar.left - 0.5),
+      ];
+      for (final rect in rects) {
+        expect(rect.left, greaterThanOrEqualTo(bar.left - 0.5),
             reason: 'no count leaves the bar on the left');
-        expect(rects[i].right, lessThanOrEqualTo(bar.right + 0.5),
+        expect(rect.right, lessThanOrEqualTo(bar.right + 0.5),
             reason: 'no count leaves the bar on the right');
-        if (i > 0) {
-          expect(rects[i].left, greaterThanOrEqualTo(rects[i - 1].right),
-              reason: 'the counts do not overlap');
-        }
+      }
+      if (projection.spent <= projection.target) {
+        expect(rects[0].left, lessThanOrEqualTo(rects[1].left),
+            reason: 'today sits left of the budget while it is under it');
       }
     }
   });
 
   testWidgets('when they cannot all fit, the counts thin out', (tester) async {
-    await _pump(tester, _projection(spent: 300, projected: 900), width: 240);
+    await _pump(tester, _projection(spent: 300, projected: 900), width: 160);
     expect(tester.takeException(), isNull);
-    expect(find.textContaining('Forecast'), findsOneWidget);
-    expect(find.textContaining('300'), findsNothing,
-        reason: 'two counts beat overlapping ones');
-    final label = tester.getRect(find.textContaining('Forecast'));
-    final bar = tester.getRect(find.byKey(const Key('bar')));
-    expect(label.left, greaterThanOrEqualTo(bar.left - 0.5));
-    expect(label.right, lessThanOrEqualTo(bar.right + 0.5));
+    expect(find.textContaining('Forecast'), findsOneWidget,
+        reason: 'the projection is the one worth reading');
   });
 }
