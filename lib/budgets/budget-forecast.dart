@@ -86,6 +86,18 @@ const int _minElapsedDaysForStraightLine = 3;
 /// Complete cycles of history the burn-down looks at.
 const int _historyCycles = 6;
 
+/// How much of the current cycle's deviation from its usual pace is applied to
+/// the remainder.
+///
+/// A cycle that is running at twice the usual pace is more likely to end above
+/// the median remainder, but one week of evidence must not double the estimate:
+/// only part of the deviation is carried, and the rest is left to the median.
+const double _levelWeight = 0.3;
+
+/// Bounds on how far the remainder may be scaled by the cycle's own pace.
+const double _minLevelRatio = 0.5;
+const double _maxLevelRatio = 2.0;
+
 /// Projects [budget]'s current cycle, or returns null when there is nothing
 /// honest to say: the cycle is over, has not started, or has barely begun with
 /// no history to fall back on.
@@ -95,6 +107,7 @@ BudgetProjection? projectBudget({
   required DateTime now,
   Map<int, String?> walletCurrencyMap = const {},
   int historyCycles = _historyCycles,
+  double levelWeight = _levelWeight,
 }) {
   final cycle = budget.currentCycle(now);
   if (cycle.end.isBefore(now)) return null;
@@ -110,33 +123,53 @@ BudgetProjection? projectBudget({
 
   final recordList = records.toList(growable: false);
   final cycleRecords = matchingBudgetRecords(budget, recordList, cycle);
-  final spent = budgetProgressAmount(budget, cycleRecords, walletCurrencyMap);
+  final walletMap = walletCurrencyMap;
+
+  // What the budget counts today: everything in the cycle, including records
+  // the user already dated ahead. This is the number the budget screen shows.
+  final spent = budgetProgressAmount(budget, cycleRecords, walletMap);
+
+  // The same amount, cut at today. The pace of a cycle is measured on this, and
+  // the scheduled part is known rather than estimated.
+  final today = _dayStart(now);
+  final spentByNow = budgetProgressAmount(
+    budget,
+    cycleRecords.where((r) => !_dayStart(r.dateTime).isAfter(today)),
+    walletMap,
+  );
+  final scheduled = budgetProgressAmount(
+    budget,
+    cycleRecords.where((r) => _dayStart(r.dateTime).isAfter(today)),
+    walletMap,
+  );
 
   final remainder = _remainderFromPreviousCycles(
         budget: budget,
         records: recordList,
         cycle: cycle,
         elapsedDays: elapsedDays,
-        walletCurrencyMap: walletCurrencyMap,
+        spentByNow: spentByNow,
+        walletCurrencyMap: walletMap,
         historyCycles: historyCycles,
+        levelWeight: levelWeight,
       ) ??
       _remainderFromStraightLine(
-        spent: spent,
+        spent: spentByNow,
         elapsedDays: elapsedDays,
         daysLeft: daysLeft,
       );
 
   if (remainder == null) return null;
 
-  // An expense budget only ever grows, so a negative remainder is noise. For a
-  // saving budget the net can fall: expenses still to come are a real remainder.
-  final adjustment = budget.budgetType == BudgetType.saving
-      ? remainder.value
-      : math.max(0.0, remainder.value);
+  // What is already scheduled explains part of what usually comes: a rent dated
+  // the 28th must not be counted twice, once as a record and once as typical
+  // late spending. Only the excess of the typical remainder is still estimated.
+  var variable = remainder.value - scheduled;
+  if (budget.budgetType != BudgetType.saving && variable < 0) variable = 0;
 
   return BudgetProjection(
     spent: spent,
-    projected: spent + adjustment,
+    projected: spentByNow + scheduled + variable * remainder.paceScale,
     target: budget.targetAmount,
     daysLeft: daysLeft,
     method: remainder.method,
@@ -144,10 +177,16 @@ BudgetProjection? projectBudget({
 }
 
 class _Remainder {
+  /// Amount still to come, as the previous cycles had it.
   final double value;
+
+  /// How much above or below its usual pace the current cycle runs, applied to
+  /// the part of [value] that is not already scheduled.
+  final double paceScale;
+
   final BudgetProjectionMethod method;
 
-  const _Remainder(this.value, this.method);
+  const _Remainder(this.value, this.method, {this.paceScale = 1.0});
 }
 
 /// Median of how much was still missing at this point of the previous cycles.
@@ -156,10 +195,13 @@ _Remainder? _remainderFromPreviousCycles({
   required List<Record> records,
   required BudgetCycle cycle,
   required int elapsedDays,
+  required double spentByNow,
   required Map<int, String?> walletCurrencyMap,
   required int historyCycles,
+  required double levelWeight,
 }) {
   final remainders = <double>[];
+  final cumulatives = <double>[];
 
   var reference = _dayBefore(cycle.start);
   for (var i = 0; i < historyCycles; i++) {
@@ -196,6 +238,9 @@ _Remainder? _remainderFromPreviousCycles({
             ? remainder
             : math.max(0.0, remainder),
       );
+      // The same point of previous cycles, used to see whether this cycle is
+      // running above or below its usual pace.
+      cumulatives.add(upToNow.abs());
     }
     reference = _dayBefore(past.start);
   }
@@ -209,7 +254,50 @@ _Remainder? _remainderFromPreviousCycles({
   final median = remainders.length.isOdd
       ? remainders[middle]
       : (remainders[middle - 1] + remainders[middle]) / 2;
-  return _Remainder(median, BudgetProjectionMethod.previousCycles);
+
+  return _Remainder(
+    median,
+    BudgetProjectionMethod.previousCycles,
+    paceScale: _paceScale(
+      budget: budget,
+      spentByNow: spentByNow,
+      cumulatives: cumulatives,
+      levelWeight: levelWeight,
+    ),
+  );
+}
+
+/// How much above or below its usual pace this cycle is running, applied to the
+/// remainder with [_levelWeight].
+///
+/// Only for expense budgets: a saving budget's running total is a difference
+/// that can sit near zero, and a ratio against it would explode. Their timing
+/// noise cannot be repaired by scaling a remainder anyway.
+double _paceScale({
+  required Budget budget,
+  required double spentByNow,
+  required List<double> cumulatives,
+  required double levelWeight,
+}) {
+  if (budget.budgetType == BudgetType.saving) return 1.0;
+
+  final typical = _medianOf(cumulatives);
+  // Nothing had ever been spent at this point of previous cycles: there is no
+  // pace to compare against, and any ratio would be an artefact of the first
+  // purchase of this cycle.
+  if (typical <= 0) return 1.0;
+
+  final ratio = (spentByNow / typical).clamp(_minLevelRatio, _maxLevelRatio);
+  return 1 + levelWeight * (ratio - 1);
+}
+
+double _medianOf(List<double> values) {
+  if (values.isEmpty) return 0;
+  final sorted = List<double>.of(values)..sort();
+  final middle = sorted.length ~/ 2;
+  return sorted.length.isOdd
+      ? sorted[middle]
+      : (sorted[middle - 1] + sorted[middle]) / 2;
 }
 
 /// Straight line from the elapsed part, for budgets without enough history.

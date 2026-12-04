@@ -112,9 +112,13 @@ void main() {
       now: DateTime.utc(2026, 7, 6),
     )!;
 
-    expect(projection.projected, closeTo(1400, 1));
+    // Past cycles: 700 by day 6, 1200 in the month, so 500 still to come. This
+    // cycle is already at 900: 900/700 of the usual pace, a third of which is
+    // applied to the remainder.
+    final scale = 1 + 0.3 * (900 / 700 - 1);
+    expect(projection.projected, closeTo(900 + 500 * scale, 1));
     expect(projection.willExceedTarget, isTrue);
-    expect(projection.remainingToTarget, closeTo(-400, 1));
+    expect(projection.remainingToTarget, lessThan(-400));
   });
 
   test('a budget with no history falls back to a straight line', () {
@@ -159,6 +163,63 @@ void main() {
       ),
       isNull,
     );
+  });
+
+  test('a cycle running hot gets a higher remainder, a cold one lower', () {
+    // Six months: 100 EUR a week, 400 in the month.
+    final records = <Record>[];
+    for (var month = 1; month <= 6; month++) {
+      for (final day in [5, 12, 19, 26]) {
+        records.add(_expense(DateTime.utc(2026, month, day), 100));
+      }
+    }
+    // July: the first week costs twice the usual.
+    records.add(_expense(DateTime.utc(2026, 7, 5), 200));
+
+    final hot = projectBudget(
+      budget: _monthly(target: 400),
+      records: records,
+      now: DateTime.utc(2026, 7, 6),
+    )!;
+    // Same history, but a calm first week.
+    final calm = projectBudget(
+      budget: _monthly(target: 400),
+      records: records
+          .where((r) =>
+              !(r.dateTime.year == 2026 &&
+                  r.dateTime.month == 7 &&
+                  r.dateTime.day == 5))
+          .toList(),
+      now: DateTime.utc(2026, 7, 6),
+    )!;
+
+    expect(hot.projected, greaterThan(calm.projected));
+  });
+
+  test('near the deadline the projection closes on what has been spent', () {
+    final records = <Record>[];
+    for (var month = 1; month <= 6; month++) {
+      records.add(_expense(DateTime.utc(2026, month, 3), 200));
+      records.add(_expense(DateTime.utc(2026, month, 20), 200));
+    }
+    records.add(_expense(DateTime.utc(2026, 7, 3), 200));
+    records.add(_expense(DateTime.utc(2026, 7, 20), 200));
+
+    final midMonth = projectBudget(
+      budget: _monthly(target: 400),
+      records: records,
+      now: DateTime.utc(2026, 7, 10),
+    )!;
+    final lastDay = projectBudget(
+      budget: _monthly(target: 400),
+      records: records,
+      now: DateTime.utc(2026, 7, 31),
+    );
+
+    // At the end there is nothing left to project.
+    expect(lastDay, isNull);
+    // Mid-month the remainder is still the usual late spending.
+    expect(midMonth.projected, closeTo(400, 1));
   });
 
   test('a saving budget nets expenses against income', () {

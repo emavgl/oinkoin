@@ -35,6 +35,44 @@ This is the linear idea done honestly. A straight line (`spent / elapsed x total
 is wrong exactly for the budgets that need the forecast most: a budget filtered on
 rent spends everything on the first day, and a line would multiply it by thirty.
 
+## How it adapts
+
+Two dimensions, and they behave differently.
+
+**As the cycle advances**, the cut point in the previous cycles advances with it:
+at day 10 the model asks "how much was still missing on the 10th?", at day 25 "on
+the 25th?". Near the end there is almost nothing left to project, so the number
+converges on what has actually been spent — which is the only honest thing to say
+on the last day. A cycle whose last day is today has no projection at all.
+
+**As records arrive**, the recorded part grows immediately. What does *not* change
+on its own is the remainder: the median of previous cycles is blind to this cycle
+running at twice the usual pace. So the remainder is scaled by the deviation of
+the current cycle from its usual pace at the same point of the cycle, weighted by
+`levelWeight` and clamped to `[0.5, 2]`:
+
+```
+scale = 1 + levelWeight * (spent so far / typical at this point - 1)
+```
+
+`levelWeight` is 0.3, which the measurement chose: on the reference history it
+improves the mean absolute error of "all expenses" from 936 to 891 on day 5 and
+from 837 to 812 on day 10, and leaves a small category untouched. Half the weight
+is already too much at the end of the cycle, where the remaining evidence is thin.
+
+Two consequences worth knowing:
+
+* the pace is measured on what is recorded **up to today**, not on the whole
+  cycle: a rent the user already dated for the 28th is inside the recorded amount
+  and would otherwise make this cycle look twice as fast as usual;
+* what is already scheduled is subtracted from the typical remainder before it is
+  scaled. A rent dated the 28th is counted once, as a record — not once as a
+  record and once as typical late spending.
+
+Saving budgets get no pace scaling: their running total is a difference that can
+sit near zero, and a ratio against it would explode. Their timing noise cannot be
+repaired by scaling a remainder.
+
 Two guards:
 
 * a cycle that has barely begun (fewer than three days) with no history says
@@ -53,16 +91,16 @@ Median absolute error of the projected **cycle total**, on the reference history
 
 | budget | day | burn-down | straight line |
 |---|---|---|---|
-| all expenses, monthly | 5 | **429** | 928 |
-| | 10 | **351** | 565 |
-| | 15 | **261** | 562 |
-| | 20 | **157** | 297 |
-| | 25 | **68** | 170 |
+| all expenses, monthly | 5 | **440** | 928 |
+| | 10 | **387** | 565 |
+| | 15 | **260** | 562 |
+| | 20 | **177** | 297 |
+| | 25 | **76** | 170 |
 | one category, monthly | 5 | **56** | 108 |
-| | 10 | **46** | 71 |
-| | 15 | **39** | 47 |
-| | 20 | **30** | 37 |
-| | 25 | 24 | **22** |
+| | 10 | **47** | 71 |
+| | 15 | **32** | 47 |
+| | 20 | **28** | 37 |
+| | 25 | 26 | **22** |
 | saving budget (net), monthly | 5 | **1140** | 4237 |
 | | 10 | **763** | 3417 |
 | | 15 | **838** | 3272 |
@@ -70,7 +108,10 @@ Median absolute error of the projected **cycle total**, on the reference history
 | | 25 | **547** | 2562 |
 
 The burn-down wins by 2-6x almost everywhere; the straight line only edges ahead
-at the very end of a small category, where the two are within noise.
+at the very end of a small category, where the two are within noise. The same
+comparison on mean absolute error keeps the ranking but the numbers double: a
+couple of anomalous months (October and November 2025, above 20,000 EUR) drag any
+mean, which is why the table reports medians.
 
 Saving budgets stay noisy (an error of ~800 EUR on a net of ~1500): their total
 depends on *when* income and expenses land, which a remainder cannot repair. If
