@@ -50,6 +50,17 @@ class _Pixels {
   /// The budget tick, which is neutral grey rather than red.
   bool grey(int x, int y) => _a(x, y) > 150 && (_r(x, y) - _g(x, y)).abs() < 20;
 
+  /// The first column carrying a stripe, which is where the hatching appears to
+  /// begin.
+  int firstStripedColumn(int from, int to) {
+    for (var x = from; x < to; x++) {
+      for (var y = 2; y < 11; y++) {
+        if (_a(x, y) > 100 && _r(x, y) - _g(x, y) > 60) return x;
+      }
+    }
+    return to;
+  }
+
   /// The tick that marks a value: painted down the whole barrel of the bar. Rows
   /// 0 and 11 are left out, where the tick's ends are anti-aliased.
   bool tick(int x) {
@@ -148,6 +159,10 @@ void main() {
     expect(pixels.striped(0, 45), isFalse, reason: 'what was spent is solid');
     expect(pixels.striped(55, 145), isTrue,
         reason: 'the estimate is striped, after the fill');
+    // The stripes are phased on the fill's edge: the first one starts there, not
+    // the few pixels later it did when their phase came from the region's rect.
+    expect(pixels.firstStripedColumn(50, 100), lessThanOrEqualTo(52),
+        reason: 'hatching begins at the end of the fill');
     expect(pixels.striped(155, 195), isFalse,
         reason: 'past the projection there is nothing');
   });

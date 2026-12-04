@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:piggybank/budgets/budget-forecast.dart';
 import 'package:piggybank/helpers/records-utility-functions.dart';
-import 'package:piggybank/statistics/forecast-hatch.dart';
 
 import '../i18n.dart';
 
@@ -321,7 +320,7 @@ class _BudgetBarPainter extends CustomPainter {
           estimateEnd,
           _trackTop + _trackHeight,
         ),
-        Paint()..color = estimateColor.withAlpha(55),
+        Paint()..color = estimateColor.withAlpha(70),
       );
       _stripe(canvas, estimateStart, estimateEnd, estimateColor.withAlpha(200));
     }
@@ -334,25 +333,25 @@ class _BudgetBarPainter extends CustomPainter {
         width: _strokeWidth, dashed: true);
   }
 
-  /// Diagonal stripes over [from, to], the same geometry the charts use.
+  /// 45-degree stripes over [from, to], clipped to it.
+  ///
+  /// The phase starts a diagonal exactly at [from], and the canvas is clipped to
+  /// the region. The shared helper in the charts takes its phase from the
+  /// rectangle's left edge instead, which here left the first four pixels after
+  /// the fill unpainted — the hatching looked as if it began after a gap.
   void _stripe(Canvas canvas, double from, double to, Color stripe) {
     if (to - from <= 0) return;
-    final bounds = math.Rectangle<int>(
-      from.round(),
-      _trackTop.round(),
-      (to - from).round(),
-      _trackHeight.round(),
-    );
     final paint = Paint()
       ..color = stripe
       ..strokeWidth = 1;
-    for (final segment in forecastHatchSegments(bounds, _hatchSpacing)) {
-      canvas.drawLine(
-        Offset(segment.$1.x.toDouble(), segment.$1.y.toDouble()),
-        Offset(segment.$2.x.toDouble(), segment.$2.y.toDouble()),
-        paint,
-      );
+    final top = _trackTop;
+    final bottom = _trackTop + _trackHeight;
+    canvas.save();
+    canvas.clipRect(Rect.fromLTRB(from, top, to, bottom));
+    for (var x = from; x < to; x += _hatchSpacing) {
+      canvas.drawLine(Offset(x, bottom), Offset(x + _trackHeight, top), paint);
     }
+    canvas.restore();
   }
 
   void _tick(Canvas canvas, double x, Paint paint,
