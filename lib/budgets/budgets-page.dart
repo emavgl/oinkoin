@@ -714,6 +714,14 @@ class _BudgetDetailPageState extends State<BudgetDetailPage> {
       _records,
       BudgetCycle(from, to),
     );
+    // A year of the same budget before the range: the statistics forecast fits
+    // its model to a history, and without one it estimated the current month
+    // from that month alone (median error 1146 EUR against 388 with a year).
+    final forecastHistory = matchingBudgetRecords(
+      _budget,
+      _records,
+      BudgetCycle(DateTime(from.year - 1, from.month, from.day), from),
+    );
     await Navigator.push(
       context,
       MaterialPageRoute(
@@ -723,6 +731,7 @@ class _BudgetDetailPageState extends State<BudgetDetailPage> {
           history,
           walletCurrencyMap: _walletCurrencyMap,
           walletMap: _walletMap,
+          forecastHistory: forecastHistory,
         ),
       ),
     );

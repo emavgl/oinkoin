@@ -118,6 +118,38 @@ depends on *when* income and expenses land, which a remainder cannot repair. If
 that proves confusing in the interface, the honest move is to show the projection
 for expense budgets only.
 
+## Against the statistics forecast that was already there
+
+The budget detail page opens the statistics page filtered to the budget, and that
+page draws its own forecast. Measured on the same task — the median absolute error
+of the cycle total, calendar-aligned monthly budget, 48 months:
+
+| day | burn-down | statistics, a year of history | statistics, as the budget page ran it |
+|---|---|---|---|
+| 5 | 443 | **388** | 1146 |
+| 10 | 429 | **409** | 524 |
+| 15 | **271** | 341 | 409 |
+| 20 | **189** | 207 | 212 |
+| 25 | **73** | 91 | 125 |
+
+Three readings:
+
+1. **As it ran**, the statistics forecast was the worst of the three: the budget
+   page never passed `forecastHistory`, so the model fitted itself on the visible
+   month alone. Fixed by passing a year of the same budget before the range
+   (1146 -> 388 on day 5).
+2. **Fixed**, it is slightly better early in the cycle and worse from the middle
+   onwards. The two are within 15% of each other, so accuracy alone does not pick
+   a winner.
+3. **Structure does.** The statistics forecaster is correct only for cycles that
+   line up with the calendar; the burn-down is correct for a cycle that starts on
+   any day, and it honours the budget's own rules (transfer sides, saving budgets
+   netted, wallet currencies).
+
+Hence the recommendation: the budget screen answers "where does this cycle end"
+with the burn-down, and the statistics page keeps its own forecast for what it is
+good at — the shape of the period, week by week.
+
 ## Where it plugs in
 
 `lib/budgets/budget-forecast.dart` — pure Dart, no Flutter, no widgets:
