@@ -309,7 +309,7 @@ class BudgetsPageState extends State<BudgetsPage> {
                   color: color,
                   borderRadius: BorderRadius.circular(8),
                 ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -317,10 +317,7 @@ class BudgetsPageState extends State<BudgetsPage> {
                   Text('${(ratio * 100).round()}%'),
                 ],
               ),
-              if (projection != null) ...[
-                const SizedBox(height: 6),
-                BudgetForecastLine(projection: projection, tint: color),
-              ],
+
             ],
           ),
         ),
@@ -904,10 +901,6 @@ class _BudgetDetailPageState extends State<BudgetDetailPage> {
                     color: color,
                     borderRadius: BorderRadius.circular(9),
                   ),
-                if (_projection != null) ...[
-                  const SizedBox(height: 6),
-                  BudgetForecastLine(projection: _projection!, tint: color),
-                ],
                 const SizedBox(height: 8),
               ],
             ),

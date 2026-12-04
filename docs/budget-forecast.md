@@ -155,9 +155,9 @@ good at — the shape of the period, week by week.
 The **budget card** and the **detail header** show:
 
 ```
-1.100 € / 1.200 €       (recorded, unchanged)
-[========¦     ¦]       fill = spent, grey tick = budget, dashed = projection
-Forecast: 1.160 €       red and bold when the cycle is heading past the target
+1.100 € / 1.200 €                    (recorded / budget, unchanged)
+[========¦     ¦]
+           Forecast: 1.160 €         under the dashed mark, not at the left
 ```
 
 Three marks, because a single bar was asked to say three things:
@@ -167,6 +167,11 @@ Three marks, because a single bar was asked to say three things:
 | the fill | what has been spent |
 | the grey tick | where the budget is |
 | the dashed line | where the cycle is heading |
+| the line under the dashes | how much, and red when it is past the budget |
+
+The count sits under the mark it describes, so the number and the line cannot be
+read as two unrelated things. It is centred on the marker and pulled back inside
+the bar when it would overflow, which is the one case where it drifts from it.
 
 The scale runs to whichever of the three is largest, so nothing is drawn outside
 the bar. Scaling to the budget alone put the marker on the last pixel when the

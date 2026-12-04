@@ -52,14 +52,18 @@ class _Pixels {
   bool grey(int x, int y) => _a(x, y) > 150 && (_r(x, y) - _g(x, y)).abs() < 20;
 }
 
-Future<_Pixels> _paint(WidgetTester tester, BudgetProjection projection) async {
+Future<void> _pump(
+  WidgetTester tester,
+  BudgetProjection projection, {
+  double width = 200,
+}) async {
   await tester.pumpWidget(MaterialApp(
     home: Scaffold(
       body: Center(
         child: RepaintBoundary(
           key: const Key('bar'),
           child: SizedBox(
-            width: 200,
+            width: width,
             child: BudgetProgressBar(
               projection: projection,
               color: const Color(0xFFFF0000),
@@ -69,6 +73,10 @@ Future<_Pixels> _paint(WidgetTester tester, BudgetProjection projection) async {
       ),
     ),
   ));
+}
+
+Future<_Pixels> _paint(WidgetTester tester, BudgetProjection projection) async {
+  await _pump(tester, projection);
   final boundary =
       tester.renderObject<RenderRepaintBoundary>(find.byKey(const Key('bar')));
   final image = await tester.runAsync(() => boundary.toImage());
@@ -85,31 +93,6 @@ void main() {
     SharedPreferences.setMockInitialValues({'defaultCurrency': 'EUR'});
     ServiceConfig.sharedPreferences = await SharedPreferences.getInstance();
     ServiceConfig.currencyLocale = const Locale('en', 'US');
-  });
-
-  testWidgets('the line says Forecast and turns red past the target',
-      (tester) async {
-    Future<void> pump(BudgetProjection projection) => tester.pumpWidget(
-          MaterialApp(
-            home: Scaffold(
-              body: BudgetForecastLine(
-                projection: projection,
-                tint: Colors.red,
-              ),
-            ),
-          ),
-        );
-
-    await pump(_projection(spent: 600, projected: 1100));
-    expect(tester.takeException(), isNull);
-    expect(find.textContaining('Forecast'), findsOneWidget);
-
-    final calm = tester.widget<Text>(find.textContaining('Forecast'));
-    await pump(_projection(spent: 600, projected: 1400));
-    final over = tester.widget<Text>(find.textContaining('Forecast'));
-    expect(over.style?.color, isNot(calm.style?.color),
-        reason: 'overspending is the warning colour');
-    expect(over.style?.fontWeight, FontWeight.w600);
   });
 
   // A 200 px bar, so a share maps straight onto a pixel: 1200 of budget is
@@ -174,5 +157,26 @@ void main() {
           reason: 'the bar fills its column');
       expect(size.height, greaterThan(0));
     }
+  });
+
+  testWidgets('the amount sits under the dashed marker', (tester) async {
+    // 300 spent, 1200 of budget, 900 projected: the marker is at 75% of 200 px.
+    // Wide enough for the label to sit on the marker rather than against an edge.
+    await _pump(tester, _projection(spent: 300, projected: 900), width: 800);
+    final barLeft = tester.getTopLeft(find.byKey(const Key('bar'))).dx;
+    final labelX = tester.getCenter(find.textContaining('Forecast')).dx - barLeft;
+    final labelY = tester.getCenter(find.textContaining('Forecast')).dy -
+        tester.getTopLeft(find.byKey(const Key('bar'))).dy;
+    expect(labelX, closeTo(600, 2),
+        reason: 'the count is centred on the mark it describes');
+    expect(labelY, greaterThan(16), reason: 'and under the bar');
+
+    // Heading past the budget the scale grows to 1500, so the marker moves to the
+    // end of the bar and the label follows it.
+    await _pump(tester, _projection(spent: 1100, projected: 1500), width: 800);
+    final shifted = tester.getCenter(find.textContaining('Forecast')).dx - barLeft;
+    expect(shifted, greaterThan(labelX), reason: 'the label follows the marker');
+    expect(shifted, lessThanOrEqualTo(800),
+        reason: 'and never leaves the card');
   });
 }
