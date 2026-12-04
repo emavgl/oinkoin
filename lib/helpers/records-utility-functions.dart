@@ -60,19 +60,12 @@ List<Record> matchingBudgetRecords(
   Iterable<Record> records,
   BudgetCycle cycle,
 ) {
+  // Read once: the getter goes to SharedPreferences, and asking it per record
+  // cost a preferences lookup for every record of the history, on every call.
+  final hasWalletFilter =
+      ServiceConfig.walletsEnabled && budget.walletIds.isNotEmpty;
   return records.where((record) {
-    final recordDate = record.dateTime;
-    final cycleEnd = DateTime(
-      cycle.end.year,
-      cycle.end.month,
-      cycle.end.day,
-      23,
-      59,
-      59,
-    );
-    final inCycle =
-        !recordDate.isBefore(cycle.start) && !recordDate.isAfter(cycleEnd);
-    if (!inCycle) return false;
+    if (!_isInBudgetCycle(record, cycle)) return false;
 
     // Transfers move money between the user's own wallets, so a budget that
     // sees both wallets must not count them at all. A budget that sees only
@@ -86,10 +79,8 @@ List<Record> matchingBudgetRecords(
           _matchesBudgetCategoriesAndTags(budget, record);
     }
 
-    final hasWallets =
-        ServiceConfig.walletsEnabled && budget.walletIds.isNotEmpty;
     final matchesWallet =
-        !hasWallets || budget.walletIds.contains(record.walletId);
+        !hasWalletFilter || budget.walletIds.contains(record.walletId);
     // Saving budgets are net: they can count both income and expense records
     // so expenses can be subtracted from income.
     final matchesType = budget.budgetType == BudgetType.saving
@@ -101,6 +92,23 @@ List<Record> matchingBudgetRecords(
     }
     return _matchesBudgetCategoriesAndTags(budget, record);
   }).toList();
+}
+
+/// Whether [record] falls on one of [cycle]'s days, both ends included.
+///
+/// Extracted so the end-of-day boundary is decided in one place rather than
+/// re-derived by every caller that slices a history by date.
+bool _isInBudgetCycle(Record record, BudgetCycle cycle) {
+  final recordDate = record.dateTime;
+  final cycleEnd = DateTime(
+    cycle.end.year,
+    cycle.end.month,
+    cycle.end.day,
+    23,
+    59,
+    59,
+  );
+  return !recordDate.isBefore(cycle.start) && !recordDate.isAfter(cycleEnd);
 }
 
 /// Whether [record] satisfies [budget]'s category and tag filters.
@@ -861,6 +869,19 @@ String formatCurrencyAmount(double value, String currencyCode) {
   // Strip the locale's symbol-placeholder space before adding the symbol.
   final formatted = numberFormat.format(value).trim();
   return insertCurrencySymbol(formatted, currencySymbol);
+}
+
+/// Formats [value] in the default currency, or as a plain amount when none is
+/// configured.
+///
+/// The guard around it is written wherever an amount is shown; a missing currency
+/// must not drop the amount, and every amount on one screen must come out in the
+/// same shape.
+String formatDefaultCurrencyAmount(double value) {
+  final currency = getDefaultCurrency();
+  return currency != null && currency.isNotEmpty
+      ? formatCurrencyAmount(value, currency)
+      : getCurrencyValueString(value);
 }
 
 /// Returns a [NumberFormat] for [decDigits], reusing the cached global format

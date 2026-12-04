@@ -150,6 +150,32 @@ Hence the recommendation: the budget screen answers "where does this cycle end"
 with the burn-down, and the statistics page keeps its own forecast for what it is
 good at — the shape of the period, week by week.
 
+## The code
+
+| file | what it holds |
+|---|---|
+| `lib/budgets/budget-forecast.dart` | the model: `projectBudget` and `BudgetProjection` |
+| `lib/budgets/budget-bar-layout.dart` | where the counts go: pure functions, no widgets |
+| `lib/budgets/budget-forecast-widgets.dart` | `BudgetProgressBar` and its painter |
+
+Three decisions worth keeping:
+
+**The bar does not depend on the forecast.** `BudgetProgressBar` takes the spent
+amount, the target and an *optional* forecast. A budget with no history and nothing
+spent has nothing to project — it still shows its fill, its ticks and its two
+counts. An early version drew the bar only when a projection existed, and a new
+budget lost its numbers.
+
+**One index, not a dozen scans.** The budget's rules compared per record — category
+names, tags, wallet ids, the preferences lookup — cost more than everything else:
+asking them once per past cycle took 1.09 s for ten budgets over the reference
+history. They are now applied once, the amounts are summed per day, and every past
+cycle is two binary searches: **19 ms per budget** over 3000 records.
+
+**The date rule has one home.** `_isInBudgetCycle` decides which day a record falls
+on for `matchingBudgetRecords`, so slicing a history by date elsewhere cannot
+disagree with it.
+
 ## In the interface
 
 The **budget card** and the **detail header** show:

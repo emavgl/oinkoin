@@ -24,7 +24,8 @@ import 'package:piggybank/models/record.dart';
 /// total`) is wrong for the budgets that need it most: a budget filtered on rent
 /// spends everything on the first day, and a line would multiply it by thirty.
 class BudgetProjection {
-  /// Recorded in the cycle so far, in the default currency.
+  /// Recorded in the cycle so far, including records dated ahead, in the default
+  /// currency. The same number the budget screen shows.
   final double spent;
 
   /// [spent] plus the estimated remainder of the cycle.
@@ -47,24 +48,27 @@ class BudgetProjection {
     required this.method,
   });
 
-  /// Margin left if positive, overspend if negative.
-  double get remainingToTarget => target - projected;
-
+  /// Whether the cycle is heading past its target.
   bool get willExceedTarget => projected > target;
 
-  /// How much could be spent per remaining day to land exactly on the target.
-  double? get allowancePerDay =>
-      daysLeft > 0 ? remainingToTarget / daysLeft : null;
-
   /// Share of the target already recorded, clamped for display.
-  double get spentShare => target == 0 ? 0 : (spent / target).clamp(0.0, 1.0);
-
-  /// Share of the target the cycle is heading to, clamped for display.
-  double get projectedShare =>
-      target == 0 ? 0 : (projected / target).clamp(0.0, 1.0);
+  double get spentShare => target <= 0 ? 0 : (spent / target).clamp(0.0, 1.0);
 
   @override
-  String toString() => 'BudgetProjection(spent=$spent, projected=$projected, '
+  bool operator ==(Object other) =>
+      other is BudgetProjection &&
+      other.spent == spent &&
+      other.projected == projected &&
+      other.target == target &&
+      other.daysLeft == daysLeft &&
+      other.method == method;
+
+  @override
+  int get hashCode => Object.hash(spent, projected, target, daysLeft, method);
+
+  @override
+  String toString() =>
+      'BudgetProjection(spent=$spent, projected=$projected, '
       'target=$target, daysLeft=$daysLeft, ${method.name})';
 }
 
@@ -99,140 +103,204 @@ const double _minLevelRatio = 0.5;
 const double _maxLevelRatio = 2.0;
 
 /// Projects [budget]'s current cycle, or returns null when there is nothing
-/// honest to say: the cycle is over, has not started, or has barely begun with
-/// no history to fall back on.
+/// honest to say: the cycle is over or has not started, it ends today, the
+/// budget has no target, or it has barely begun with no history to fall back on.
 BudgetProjection? projectBudget({
   required Budget budget,
   required Iterable<Record> records,
   required DateTime now,
   Map<int, String?> walletCurrencyMap = const {},
-  int historyCycles = _historyCycles,
-  double levelWeight = _levelWeight,
 }) {
   final cycle = budget.currentCycle(now);
-  if (cycle.end.isBefore(now)) return null;
-  if (cycle.start.isAfter(now)) return null;
+  final today = _dayStart(now);
+
+  // Days, not instants: the cycle's end is a midnight (or an hour off it, after a
+  // daylight-saving change), and comparing it with the current time of day hid
+  // the forecast for the whole of the last day.
+  if (_dayStart(cycle.end).isBefore(today)) return null;
+  if (_dayStart(cycle.start).isAfter(today)) return null;
 
   final totalDays = _daysInclusive(cycle.start, cycle.end);
   if (totalDays <= 0) return null;
 
   // Today counts as elapsed: its records are already in `spent`.
-  final elapsedDays = _daysInclusive(cycle.start, now).clamp(1, totalDays);
+  final elapsedDays = _daysInclusive(cycle.start, today).clamp(1, totalDays);
   final daysLeft = totalDays - elapsedDays;
   if (daysLeft <= 0) return null;
 
-  final recordList = records.toList(growable: false);
-  final cycleRecords = matchingBudgetRecords(budget, recordList, cycle);
-  final walletMap = walletCurrencyMap;
+  // Nothing to project against, and every share below would divide by it.
+  if (budget.targetAmount <= 0) return null;
 
-  // What the budget counts today: everything in the cycle, including records
-  // the user already dated ahead. This is the number the budget screen shows.
-  final spent = budgetProgressAmount(budget, cycleRecords, walletMap);
-
-  // The same amount, cut at today. The pace of a cycle is measured on this, and
-  // the scheduled part is known rather than estimated.
-  final today = _dayStart(now);
-  final spentByNow = budgetProgressAmount(
-    budget,
-    cycleRecords.where((r) => !_dayStart(r.dateTime).isAfter(today)),
-    walletMap,
-  );
-  final scheduled = budgetProgressAmount(
-    budget,
-    cycleRecords.where((r) => _dayStart(r.dateTime).isAfter(today)),
-    walletMap,
+  // The budget's own rules applied once to the whole history: they are the
+  // expensive part (category names, tags and wallet ids compared per record) and
+  // asking for them again for each past cycle cost a second on the reference
+  // history. From here on the forecast works on amounts indexed by day.
+  final totals = _DailyTotals.of(
+    budget: budget,
+    records: matchingBudgetRecords(
+      budget,
+      records,
+      BudgetCycle(_dayStart(budget.startDate), cycle.end),
+    ),
+    walletCurrencyMap: walletCurrencyMap,
   );
 
-  final remainder = _remainderFromPreviousCycles(
-        budget: budget,
-        records: recordList,
+  // The number the budget screen shows, records dated ahead included.
+  final spent = totals.between(cycle.start, cycle.end);
+  final spentByNow = totals.between(cycle.start, today);
+  // Summing is additive over disjoint days, so what is dated ahead is the
+  // difference: no third pass, and the two numbers cannot drift apart.
+  final scheduled = spent - spentByNow;
+
+  final remainder = _CycleHistory(budget: budget, totals: totals).remainderAt(
         cycle: cycle,
         elapsedDays: elapsedDays,
         spentByNow: spentByNow,
-        walletCurrencyMap: walletMap,
-        historyCycles: historyCycles,
-        levelWeight: levelWeight,
       ) ??
-      _remainderFromStraightLine(
-        spent: spentByNow,
+      _straightLineRemainder(
+        spentByNow: spentByNow,
         elapsedDays: elapsedDays,
         daysLeft: daysLeft,
       );
-
   if (remainder == null) return null;
 
   // What is already scheduled explains part of what usually comes: a rent dated
   // the 28th must not be counted twice, once as a record and once as typical
   // late spending. Only the excess of the typical remainder is still estimated.
-  var variable = remainder.value - scheduled;
+  var variable = remainder.amount - scheduled;
   if (budget.budgetType != BudgetType.saving && variable < 0) variable = 0;
+  final projected = spent + variable * remainder.paceScale;
+
+  // An expense budget heading to zero says nothing: a budget that has just been
+  // created has no history and nothing spent, and "you will spend nothing" is a
+  // figure invented out of silence. A saving budget may legitimately head below
+  // zero, so it keeps its number.
+  if (budget.budgetType != BudgetType.saving && projected <= 0) return null;
 
   return BudgetProjection(
     spent: spent,
-    projected: spentByNow + scheduled + variable * remainder.paceScale,
+    projected: projected,
     target: budget.targetAmount,
     daysLeft: daysLeft,
     method: remainder.method,
   );
 }
 
+/// The budget's own amounts, indexed by day and summed from the start.
+///
+/// A burn-down asks the same history a dozen questions — one total per past
+/// cycle, plus a cut at the same elapsed day — and answering each by walking the
+/// records made the forecast cost a second on the reference history. Asking
+/// [budgetRecordAmount] once per record and summing over days turns every later
+/// question into two binary searches.
+class _DailyTotals {
+  /// Days that carry an amount, ascending, as day numbers since the epoch.
+  final List<int> _days;
+
+  /// The running total: `_sums[i]` is everything on `_days[0 .. i-1]`.
+  final List<double> _sums;
+
+  const _DailyTotals(this._days, this._sums);
+
+  factory _DailyTotals.of({
+    required Budget budget,
+    required Iterable<Record> records,
+    required Map<int, String?> walletCurrencyMap,
+  }) {
+    final byDay = <int, double>{};
+    for (final record in records) {
+      final amount = budgetRecordAmount(budget, record, walletCurrencyMap);
+      if (amount == 0) continue;
+      final day = _dayNumber(record.dateTime);
+      byDay[day] = (byDay[day] ?? 0) + amount;
+    }
+    final days = byDay.keys.toList()..sort();
+    final sums = <double>[0];
+    for (final day in days) {
+      sums.add(sums.last + byDay[day]!);
+    }
+    return _DailyTotals(days, sums);
+  }
+
+  /// Everything recorded from [from] to [to], both days included.
+  double between(DateTime from, DateTime to) =>
+      _sums[_firstAfter(_dayNumber(to))] -
+      _sums[_firstAfter(_dayNumber(from) - 1)];
+
+  /// Index of the first day past [day]: everything before it is included.
+  int _firstAfter(int day) {
+    var low = 0;
+    var high = _days.length;
+    while (low < high) {
+      final middle = (low + high) ~/ 2;
+      if (_days[middle] <= day) {
+        low = middle + 1;
+      } else {
+        high = middle;
+      }
+    }
+    return low;
+  }
+}
+
+/// An amount still to come, and how much of it the current pace adjusts.
 class _Remainder {
   /// Amount still to come, as the previous cycles had it.
-  final double value;
+  final double amount;
 
   /// How much above or below its usual pace the current cycle runs, applied to
-  /// the part of [value] that is not already scheduled.
+  /// the part of [amount] that is not already scheduled.
   final double paceScale;
 
   final BudgetProjectionMethod method;
 
-  const _Remainder(this.value, this.method, {this.paceScale = 1.0});
+  const _Remainder(this.amount, this.method, {this.paceScale = 1.0});
 }
 
-/// Median of how much was still missing at this point of the previous cycles.
-_Remainder? _remainderFromPreviousCycles({
-  required Budget budget,
-  required List<Record> records,
-  required BudgetCycle cycle,
-  required int elapsedDays,
-  required double spentByNow,
-  required Map<int, String?> walletCurrencyMap,
-  required int historyCycles,
-  required double levelWeight,
-}) {
-  final remainders = <double>[];
-  final cumulatives = <double>[];
+/// The cycles behind the current one, and the two questions the burn-down asks
+/// them.
+///
+/// Bundled rather than passed as eight parameters: every question needs the same
+/// three things, and the budget's own rules (which records it counts) come with
+/// them.
+class _CycleHistory {
+  final Budget budget;
 
-  var reference = _dayBefore(cycle.start);
-  for (var i = 0; i < historyCycles; i++) {
-    if (reference.isBefore(_dayStart(budget.startDate))) break;
-    final past = budget.currentCycle(reference);
-    if (!past.end.isBefore(past.start)) {
-      final total = budgetProgressAmount(
-        budget,
-        matchingBudgetRecords(budget, records, past),
-        walletCurrencyMap,
-      );
+  /// The budget's amounts, indexed by day once: every past cycle is then two
+  /// lookups instead of a pass over the records.
+  final _DailyTotals totals;
+
+  const _CycleHistory({required this.budget, required this.totals});
+
+  /// Median of how much was still missing at this point of the previous cycles,
+  /// or null when fewer than two of them have anything in them.
+  _Remainder? remainderAt({
+    required BudgetCycle cycle,
+    required int elapsedDays,
+    required double spentByNow,
+  }) {
+    final remainders = <double>[];
+    final cumulatives = <double>[];
+
+    var reference = _dayBefore(cycle.start);
+    for (var i = 0; i < _historyCycles; i++) {
+      if (reference.isBefore(_dayStart(budget.startDate))) break;
+      final past = budget.currentCycle(reference);
+      reference = _dayBefore(past.start);
+
+      final total = _totalOf(past);
       // A cycle with nothing in it is not evidence: it is a budget that did not
       // exist yet, or a filter that never matched. Counting it would project a
       // zero remainder for every new budget.
-      if (total == 0) {
-        reference = _dayBefore(past.start);
-        continue;
-      }
-      final upToNow = budgetProgressAmount(
-        budget,
-        matchingBudgetRecords(
-          budget,
-          records,
-          BudgetCycle(past.start, _nthDayOf(past, elapsedDays)),
-        ),
-        walletCurrencyMap,
+      if (total == 0) continue;
+
+      final upToThen = _totalOf(
+        BudgetCycle(past.start, _nthDayOf(past, elapsedDays)),
       );
       // An expense budget can only grow, so a past cycle that ended below its
       // running total is noise. A saving budget is a net: expenses still to come
       // legitimately make the remainder negative.
-      final remainder = total - upToNow;
+      final remainder = total - upToThen;
       remainders.add(
         budget.budgetType == BudgetType.saving
             ? remainder
@@ -240,55 +308,43 @@ _Remainder? _remainderFromPreviousCycles({
       );
       // The same point of previous cycles, used to see whether this cycle is
       // running above or below its usual pace.
-      cumulatives.add(upToNow.abs());
+      cumulatives.add(upToThen.abs());
     }
-    reference = _dayBefore(past.start);
+
+    // One past cycle says nothing about the spread; two is the minimum for a
+    // median to mean anything.
+    if (remainders.length < 2) return null;
+
+    return _Remainder(
+      _medianOf(remainders),
+      BudgetProjectionMethod.previousCycles,
+      paceScale: _paceScale(spentByNow: spentByNow, cumulatives: cumulatives),
+    );
   }
 
-  // One past cycle says nothing about the spread; two is the minimum for a
-  // median to mean anything.
-  if (remainders.length < 2) return null;
+  double _totalOf(BudgetCycle cycle) => totals.between(cycle.start, cycle.end);
 
-  remainders.sort();
-  final middle = remainders.length ~/ 2;
-  final median = remainders.length.isOdd
-      ? remainders[middle]
-      : (remainders[middle - 1] + remainders[middle]) / 2;
+  /// How much above or below its usual pace this cycle is running, applied to
+  /// the remainder with [_levelWeight].
+  ///
+  /// Only for expense budgets: a saving budget's running total is a difference
+  /// that can sit near zero, and a ratio against it would explode. Their timing
+  /// noise cannot be repaired by scaling a remainder anyway.
+  double _paceScale({
+    required double spentByNow,
+    required List<double> cumulatives,
+  }) {
+    if (budget.budgetType == BudgetType.saving) return 1.0;
 
-  return _Remainder(
-    median,
-    BudgetProjectionMethod.previousCycles,
-    paceScale: _paceScale(
-      budget: budget,
-      spentByNow: spentByNow,
-      cumulatives: cumulatives,
-      levelWeight: levelWeight,
-    ),
-  );
-}
+    final typical = _medianOf(cumulatives);
+    // Nothing had ever been spent at this point of previous cycles: there is no
+    // pace to compare against, and any ratio would be an artefact of the first
+    // purchase of this cycle.
+    if (typical <= 0) return 1.0;
 
-/// How much above or below its usual pace this cycle is running, applied to the
-/// remainder with [_levelWeight].
-///
-/// Only for expense budgets: a saving budget's running total is a difference
-/// that can sit near zero, and a ratio against it would explode. Their timing
-/// noise cannot be repaired by scaling a remainder anyway.
-double _paceScale({
-  required Budget budget,
-  required double spentByNow,
-  required List<double> cumulatives,
-  required double levelWeight,
-}) {
-  if (budget.budgetType == BudgetType.saving) return 1.0;
-
-  final typical = _medianOf(cumulatives);
-  // Nothing had ever been spent at this point of previous cycles: there is no
-  // pace to compare against, and any ratio would be an artefact of the first
-  // purchase of this cycle.
-  if (typical <= 0) return 1.0;
-
-  final ratio = (spentByNow / typical).clamp(_minLevelRatio, _maxLevelRatio);
-  return 1 + levelWeight * (ratio - 1);
+    final ratio = (spentByNow / typical).clamp(_minLevelRatio, _maxLevelRatio);
+    return 1 + _levelWeight * (ratio - 1);
+  }
 }
 
 double _medianOf(List<double> values) {
@@ -301,20 +357,27 @@ double _medianOf(List<double> values) {
 }
 
 /// Straight line from the elapsed part, for budgets without enough history.
-_Remainder? _remainderFromStraightLine({
-  required double spent,
+_Remainder? _straightLineRemainder({
+  required double spentByNow,
   required int elapsedDays,
   required int daysLeft,
 }) {
   if (elapsedDays < _minElapsedDaysForStraightLine) return null;
   return _Remainder(
-    spent / elapsedDays * daysLeft,
+    spentByNow / elapsedDays * daysLeft,
     BudgetProjectionMethod.straightLine,
   );
 }
 
 DateTime _dayStart(DateTime value) =>
     DateTime(value.year, value.month, value.day);
+
+/// Days since the epoch, counted on the calendar rather than in elapsed hours, so
+/// a daylight-saving change cannot put two records of the same day apart.
+int _dayNumber(DateTime value) {
+  final midnight = DateTime.utc(value.year, value.month, value.day);
+  return midnight.millisecondsSinceEpoch ~/ Duration.millisecondsPerDay;
+}
 
 DateTime _dayBefore(DateTime value) =>
     DateTime(value.year, value.month, value.day - 1);
@@ -334,10 +397,10 @@ DateTime _nthDayOf(BudgetCycle cycle, int n) {
 ///
 /// Compared in UTC so that a daylight-saving change cannot turn a day into
 /// `inDays == 0` and silently shift the elapsed count.
-int _daysInclusive(DateTime from, DateTime to) =>
-    _daysBetween(from, to) + 1;
+int _daysInclusive(DateTime from, DateTime to) => _daysBetween(from, to) + 1;
 
-int _daysBetween(DateTime from, DateTime to) =>
-    DateTime.utc(to.year, to.month, to.day)
-        .difference(DateTime.utc(from.year, from.month, from.day))
-        .inDays;
+int _daysBetween(DateTime from, DateTime to) => DateTime.utc(
+  to.year,
+  to.month,
+  to.day,
+).difference(DateTime.utc(from.year, from.month, from.day)).inDays;

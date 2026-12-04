@@ -129,6 +129,7 @@ class BudgetsPageState extends State<BudgetsPage> {
   List<Budget> _budgets = [];
   List<Record> _records = [];
   Map<int, String?> _walletCurrencyMap = {};
+
   /// Projection of the current cycle, per budget id, recomputed when the data
   /// changes rather than on every build.
   Map<int, BudgetProjection?> _projections = {};
@@ -225,8 +226,11 @@ class BudgetsPageState extends State<BudgetsPage> {
 
   double _budgetProgress(Budget budget, BudgetCycle cycle) {
     final matchingRecords = matchingBudgetRecords(budget, _records, cycle);
-    final total =
-        budgetProgressAmount(budget, matchingRecords, _walletCurrencyMap);
+    final total = budgetProgressAmount(
+      budget,
+      matchingRecords,
+      _walletCurrencyMap,
+    );
     return budget.targetAmount == 0 ? 0 : total / budget.targetAmount;
   }
 
@@ -295,15 +299,12 @@ class BudgetsPageState extends State<BudgetsPage> {
                 ],
               ),
               const SizedBox(height: 14),
-              if (projection != null)
-                BudgetProgressBar(projection: projection, color: color)
-              else
-                LinearProgressIndicator(
-                  value: ratio.clamp(0, 1),
-                  minHeight: 8,
-                  color: color,
-                  borderRadius: BorderRadius.circular(8),
-                ),
+              BudgetProgressBar(
+                spent: budget.targetAmount * ratio,
+                target: budget.targetAmount,
+                forecast: projection,
+                color: color,
+              ),
             ],
           ),
         ),
@@ -400,10 +401,10 @@ class BudgetsPageState extends State<BudgetsPage> {
                       heroTag: null,
                       onPressed: ServiceConfig.isPremium
                           ? () => _createBudget(
-                                DefaultTabController.of(fabContext).index == 0
-                                    ? BudgetType.expense
-                                    : BudgetType.saving,
-                              )
+                              DefaultTabController.of(fabContext).index == 0
+                                  ? BudgetType.expense
+                                  : BudgetType.saving,
+                            )
                           : () async {
                               await Navigator.push(
                                 context,
@@ -618,8 +619,7 @@ class _BudgetDetailPageState extends State<BudgetDetailPage> {
   }
 
   double _currentAmount() {
-    return budgetProgressAmount(
-        _budget, _currentRecords(), _walletCurrencyMap);
+    return budgetProgressAmount(_budget, _currentRecords(), _walletCurrencyMap);
   }
 
   Future<void> _editBudget() async {
@@ -849,7 +849,9 @@ class _BudgetDetailPageState extends State<BudgetDetailPage> {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Text(
-                      getCurrencyValueString(amount),
+                      // The same shape as the counts under the bar below: one
+                      // screen, one format.
+                      formatDefaultCurrencyAmount(amount),
                       style: TextStyle(
                         fontSize: 28,
                         fontWeight: FontWeight.bold,
@@ -867,20 +869,14 @@ class _BudgetDetailPageState extends State<BudgetDetailPage> {
                   ],
                 ),
                 const SizedBox(height: 10),
-                if (_projection != null)
-                  BudgetProgressBar(
-                    projection: _projection!,
-                    color: color,
-                    // The header above already prints the share next to the sum.
-                    withShare: false,
-                  )
-                else
-                  LinearProgressIndicator(
-                    value: ratio.clamp(0, 1),
-                    minHeight: 9,
-                    color: color,
-                    borderRadius: BorderRadius.circular(9),
-                  ),
+                BudgetProgressBar(
+                  spent: amount,
+                  target: _budget.targetAmount,
+                  forecast: _projection,
+                  color: color,
+                  // The header above already prints the share next to the sum.
+                  withShare: false,
+                ),
                 const SizedBox(height: 8),
               ],
             ),
