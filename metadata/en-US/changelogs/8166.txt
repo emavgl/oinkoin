@@ -1,0 +1,6 @@
+Budgets now show where the cycle is heading: today's total and the budget below the progress bar, the projected total above it, and the stretch still to come hatched between them, with a dashed mark where the estimate lands.
+
+The projection follows the budget's own rules — dates, categories, tags, wallets, transfer sides — and adapts as records arrive and the cycle nears its end.
+
+The statistics page opened from a budget no longer shows a second forecast.
+
