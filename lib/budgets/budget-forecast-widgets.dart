@@ -68,10 +68,16 @@ class BudgetProgressBar extends StatelessWidget {
   final BudgetProjection projection;
   final Color color;
 
+  /// Whether the share of the budget spent rides along with today's sum. Off
+  /// where the screen already prints it next to the sum, as the detail header
+  /// does, so the two do not say it twice.
+  final bool withShare;
+
   const BudgetProgressBar({
     super.key,
     required this.projection,
     required this.color,
+    this.withShare = true,
   });
 
   @override
@@ -121,7 +127,10 @@ class BudgetProgressBar extends StatelessWidget {
         final below = _layOut([
           _Mark(
             x: xOf(projection.spent),
-            text: _money(projection.spent),
+            // The share of the budget spent, next to the sum it describes.
+            text: withShare
+                ? "${_money(projection.spent)} (${_percent(projection)}%)"
+                : _money(projection.spent),
             style: spentStyle,
           ),
           _Mark(
@@ -176,6 +185,9 @@ class BudgetProgressBar extends StatelessWidget {
       },
     );
   }
+
+  String _percent(BudgetProjection projection) =>
+      (projection.spentShare * 100).round().toString();
 
   String _money(double value) {
     final currency = getDefaultCurrency();

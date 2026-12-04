@@ -88,13 +88,14 @@ void main() {
       (tester) async {
     await pumpAndRender(tester, const MaterialApp(home: BudgetsPage()));
 
-    expect(find.text('0%'), findsOneWidget);
+    // The share rides with the sum it describes, under the bar.
+    expect(find.textContaining('(0%)'), findsOneWidget);
 
     await tester.runAsync(addTwoMatchingExpenses);
     await settleWithRealAsync(tester);
 
-    expect(find.text('50%'), findsOneWidget);
-    expect(find.text('0%'), findsNothing);
+    expect(find.textContaining('(50%)'), findsOneWidget);
+    expect(find.textContaining('(0%)'), findsNothing);
   });
 
   testWidgets('kept-alive budget detail page refreshes when expenses are added',

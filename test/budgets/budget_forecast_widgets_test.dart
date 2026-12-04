@@ -95,6 +95,7 @@ Future<void> _pump(
   WidgetTester tester,
   BudgetProjection projection, {
   double width = 200,
+  bool withShare = true,
 }) async {
   // The default surface is 800 px wide: widen it, or the bar is squeezed and the
   // widths below mean nothing.
@@ -111,6 +112,7 @@ Future<void> _pump(
             child: BudgetProgressBar(
               projection: projection,
               color: const Color(0xFFFF0000),
+              withShare: withShare,
             ),
           ),
         ),
@@ -189,6 +191,18 @@ void main() {
         reason: 'spent past the budget is in the error colour');
     expect(pixels.striped(170, 193), isTrue,
         reason: 'and the estimate is striped after it');
+  });
+
+  testWidgets('the share of the budget rides with the sum, unless asked not to',
+      (tester) async {
+    await _pump(tester, _projection(spent: 300, projected: 900), width: 1600);
+    expect(find.textContaining('(25%)'), findsOneWidget,
+        reason: '300 of 1200 is a quarter');
+
+    await _pump(tester, _projection(spent: 300, projected: 900),
+        width: 1600, withShare: false);
+    expect(find.textContaining('%'), findsNothing,
+        reason: 'the header already prints it next to the sum');
   });
 
   testWidgets('the projection sits above the bar, today and the budget below',

@@ -304,12 +304,6 @@ class BudgetsPageState extends State<BudgetsPage> {
                   color: color,
                   borderRadius: BorderRadius.circular(8),
                 ),
-              const SizedBox(height: 6),
-              Align(
-                alignment: Alignment.centerRight,
-                child: Text('${(ratio * 100).round()}%'),
-              ),
-
             ],
           ),
         ),
@@ -874,7 +868,12 @@ class _BudgetDetailPageState extends State<BudgetDetailPage> {
                 ),
                 const SizedBox(height: 10),
                 if (_projection != null)
-                  BudgetProgressBar(projection: _projection!, color: color)
+                  BudgetProgressBar(
+                    projection: _projection!,
+                    color: color,
+                    // The header above already prints the share next to the sum.
+                    withShare: false,
+                  )
                 else
                   LinearProgressIndicator(
                     value: ratio.clamp(0, 1),
