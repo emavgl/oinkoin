@@ -8,6 +8,8 @@ import 'package:piggybank/helpers/date_picker_utils.dart';
 import 'package:piggybank/helpers/datetime-utility-functions.dart';
 import 'package:piggybank/i18n.dart';
 import 'package:piggybank/models/budget-type.dart';
+import 'package:piggybank/budgets/budget-forecast.dart';
+import 'package:piggybank/budgets/budget-forecast-widgets.dart';
 import 'package:piggybank/models/budget.dart';
 import 'package:piggybank/models/category-type.dart';
 import 'package:piggybank/models/category.dart';
@@ -127,6 +129,9 @@ class BudgetsPageState extends State<BudgetsPage> {
   List<Budget> _budgets = [];
   List<Record> _records = [];
   Map<int, String?> _walletCurrencyMap = {};
+  /// Projection of the current cycle, per budget id, recomputed when the data
+  /// changes rather than on every build.
+  Map<int, BudgetProjection?> _projections = {};
   bool _showArchived = false;
   bool _loading = true;
 
@@ -156,10 +161,23 @@ class BudgetsPageState extends State<BudgetsPage> {
         .toList();
     final wallets = await _database.getAllWallets(profileId: profileId);
     if (!mounted) return;
+    final walletCurrencyMap = buildWalletCurrencyMap(wallets);
+    final now = DateTime.now();
+    final projections = <int, BudgetProjection?>{
+      for (final budget in budgets)
+        if (budget.id != null)
+          budget.id!: projectBudget(
+            budget: budget,
+            records: records,
+            now: now,
+            walletCurrencyMap: walletCurrencyMap,
+          ),
+    };
     setState(() {
       _budgets = budgets;
       _records = records;
-      _walletCurrencyMap = buildWalletCurrencyMap(wallets);
+      _walletCurrencyMap = walletCurrencyMap;
+      _projections = projections;
       _loading = false;
     });
   }
@@ -227,6 +245,7 @@ class BudgetsPageState extends State<BudgetsPage> {
   Widget _buildBudgetCard(Budget budget) {
     final cycle = budget.currentCycle();
     final ratio = _budgetProgress(budget, cycle);
+    final projection = _projections[budget.id];
     final color = budget.budgetType == BudgetType.expense
         ? Colors.red[600]!
         : Colors.green[600]!;
@@ -281,12 +300,15 @@ class BudgetsPageState extends State<BudgetsPage> {
                 ],
               ),
               const SizedBox(height: 14),
-              LinearProgressIndicator(
-                value: ratio.clamp(0, 1),
-                minHeight: 8,
-                color: color,
-                borderRadius: BorderRadius.circular(8),
-              ),
+              if (projection != null)
+                BudgetProgressBar(projection: projection, color: color)
+              else
+                LinearProgressIndicator(
+                  value: ratio.clamp(0, 1),
+                  minHeight: 8,
+                  color: color,
+                  borderRadius: BorderRadius.circular(8),
+                ),
               const SizedBox(height: 8),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -295,6 +317,10 @@ class BudgetsPageState extends State<BudgetsPage> {
                   Text('${(ratio * 100).round()}%'),
                 ],
               ),
+              if (projection != null) ...[
+                const SizedBox(height: 6),
+                BudgetForecastLine(projection: projection, tint: color),
+              ],
             ],
           ),
         ),
@@ -451,7 +477,21 @@ class _BudgetDetailPageState extends State<BudgetDetailPage> {
   Map<int, Wallet> _walletMap = {};
   late Budget _budget;
   DateTime _periodReferenceDate = DateTime.now();
+  BudgetProjection? _projection;
   bool _loading = true;
+
+  /// The forecast belongs to the current cycle: a past cycle is a fact, and a
+  /// future one has no elapsed days to extrapolate from.
+  void _refreshProjection() {
+    _projection = _selectedCycle.start == _latestCycle.start
+        ? projectBudget(
+            budget: _budget,
+            records: _records,
+            now: DateTime.now(),
+            walletCurrencyMap: _walletCurrencyMap,
+          )
+        : null;
+  }
 
   @override
   void initState() {
@@ -505,6 +545,7 @@ class _BudgetDetailPageState extends State<BudgetDetailPage> {
       };
       _loading = false;
     });
+    _refreshProjection();
   }
 
   BudgetCycle get _selectedCycle => _budget.currentCycle(_periodReferenceDate);
@@ -535,7 +576,10 @@ class _BudgetDetailPageState extends State<BudgetDetailPage> {
         ? _selectedCycle.start.subtract(const Duration(days: 1))
         : _selectedCycle.end.add(const Duration(days: 1));
     final nextCycle = _budget.currentCycle(reference);
-    setState(() => _periodReferenceDate = nextCycle.start);
+    setState(() {
+      _periodReferenceDate = nextCycle.start;
+      _refreshProjection();
+    });
   }
 
   DateTime _clampDate(DateTime value, DateTime min, DateTime max) {
@@ -732,6 +776,11 @@ class _BudgetDetailPageState extends State<BudgetDetailPage> {
           walletCurrencyMap: _walletCurrencyMap,
           walletMap: _walletMap,
           forecastHistory: forecastHistory,
+          // The chart keeps its own calendar forecast out of a budget: this page
+          // answers "where does the cycle end" with the burn-down, and a second
+          // number from a calendar model would only contradict it — and be wrong
+          // for a cycle that does not start on the first of the month.
+          showForecast: false,
         ),
       ),
     );
@@ -846,12 +895,19 @@ class _BudgetDetailPageState extends State<BudgetDetailPage> {
                   ],
                 ),
                 const SizedBox(height: 10),
-                LinearProgressIndicator(
-                  value: ratio.clamp(0, 1),
-                  minHeight: 9,
-                  color: color,
-                  borderRadius: BorderRadius.circular(9),
-                ),
+                if (_projection != null)
+                  BudgetProgressBar(projection: _projection!, color: color)
+                else
+                  LinearProgressIndicator(
+                    value: ratio.clamp(0, 1),
+                    minHeight: 9,
+                    color: color,
+                    borderRadius: BorderRadius.circular(9),
+                  ),
+                if (_projection != null) ...[
+                  const SizedBox(height: 6),
+                  BudgetForecastLine(projection: _projection!, tint: color),
+                ],
                 const SizedBox(height: 8),
               ],
             ),

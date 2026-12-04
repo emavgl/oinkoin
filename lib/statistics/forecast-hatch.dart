@@ -2,7 +2,6 @@ import 'dart:math';
 
 import 'package:community_charts_common/community_charts_common.dart'
     as common;
-import 'package:flutter/foundation.dart' show visibleForTesting;
 
 /// Diagonal stripes over an estimated bar segment.
 ///
@@ -59,8 +58,7 @@ class ForecastHatchDecorator extends common.BarRendererDecorator<String> {
 ///
 /// Kept as a pure function so the geometry (which is the part that can be
 /// wrong: stripes outside the bar, zero-length lines) is unit-testable without
-/// a canvas.
-@visibleForTesting
+/// a canvas, and so the budget progress bar can draw the same stripes.
 List<(Point<num>, Point<num>)> forecastHatchSegments(
   Rectangle<int> bounds,
   double spacing,

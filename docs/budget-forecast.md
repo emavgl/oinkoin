@@ -150,6 +150,28 @@ Hence the recommendation: the budget screen answers "where does this cycle end"
 with the burn-down, and the statistics page keeps its own forecast for what it is
 good at — the shape of the period, week by week.
 
+## In the interface
+
+The **budget card** and the **detail header** show:
+
+```
+1.100 € / 1.200 €       (recorded, unchanged)
+[=========▓▓▓▓▓▓]       solid up to today, striped to where the cycle ends
+Forecast: 1.160 €       red and bold when the cycle is heading past the target
+```
+
+The stripes are the ones the charts use, so "estimated" means the same thing in
+the whole app, and the line says `Forecast`, the word already translated for the
+statistics. No new strings: the warning is the colour.
+
+The forecast appears **only for the current cycle** — a past cycle is a fact, a
+future one has no elapsed days to extrapolate from.
+
+The forecast is also **removed from the statistics page opened from a budget**
+(`showForecast: false`). Two forecasts for the same cycle disagreed, and the
+calendar one is the weaker of the two: it is only correct for cycles that line up
+with the calendar, and it cannot see the budget's own rules.
+
 ## Where it plugs in
 
 `lib/budgets/budget-forecast.dart` — pure Dart, no Flutter, no widgets:
