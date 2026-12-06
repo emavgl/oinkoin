@@ -1,3 +1,4 @@
+import 'package:piggybank/components/floating-bar/floating-bar-body.dart';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -116,7 +117,10 @@ class _CsvImportPageState extends State<CsvImportPage> {
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
+              padding: withBottomBarClearance(
+                context,
+                const EdgeInsets.all(16),
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [

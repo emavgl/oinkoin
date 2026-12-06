@@ -171,7 +171,9 @@ main() async {
     ServiceConfig.initWalletsEnabled();
     ServiceConfig.initBudgetsEnabled();
     ServiceConfig.initShowHomepageImage();
-    ServiceConfig.initNavigationBarAnimationsEnabled();
+    ServiceConfig.initNavigationBarHapticsEnabled();
+    ServiceConfig.initFloatingBottomBar();
+    ServiceConfig.initBottomBarLabelsMode();
     ServiceConfig.initPrivacyMode();
     // Keep the automatic database copy fresh: every database write
     // schedules a best-effort snapshot (only when the switch is on).

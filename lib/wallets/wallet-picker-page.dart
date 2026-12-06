@@ -1,3 +1,4 @@
+import 'package:piggybank/components/floating-bar/floating-bar-body.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:piggybank/components/wallet_icon_square.dart';
@@ -220,6 +221,9 @@ class _WalletPickerPageState extends State<WalletPickerPage> {
                     if (widget.multiSelect) const Divider(height: 1),
                     Expanded(
                       child: ListView.separated(
+                        padding: EdgeInsets.only(
+                          bottom: bottomBarClearance(context),
+                        ),
                         separatorBuilder: (_, __) => Divider(thickness: 0.5),
                         itemCount: visibleWallets.length,
                         itemBuilder: (context, i) {

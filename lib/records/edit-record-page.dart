@@ -1,5 +1,6 @@
 // file: edit-record-page.dart
 
+import 'package:piggybank/components/floating-bar/floating-bar-body.dart';
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_typeahead/flutter_typeahead.dart';
@@ -1846,7 +1847,10 @@ class EditRecordPageState extends State<EditRecordPage> {
       body: ValueListenableBuilder<double>(
         valueListenable: inAppKeyboardHeight,
         builder: (context, kbHeight, _) => SingleChildScrollView(
-          padding: EdgeInsets.only(bottom: kbHeight),
+          padding: EdgeInsets.only(
+            bottom:
+                kbHeight + bottomBarClearance(context) + bottomBarFabSpace,
+          ),
           child: _getForm(),
         ),
       ),

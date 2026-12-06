@@ -1,3 +1,4 @@
+import 'package:piggybank/components/floating-bar/floating-bar-body.dart';
 import 'package:flutter/material.dart';
 import 'package:piggybank/i18n.dart';
 import 'package:piggybank/models/record.dart';
@@ -411,7 +412,7 @@ class StatisticsTabPageState extends State<StatisticsTabPage> {
           onListBackCallback: widget.onListBackCallback,
           walletCurrencyMap: widget.walletCurrencyMap,
         ));
-        slivers.add(const SliverToBoxAdapter(child: SizedBox(height: 75)));
+        slivers.add(const SliverToBoxAdapter(child: BottomBarSpacer(extra: bottomBarFabSpace)));
       }
     }
 

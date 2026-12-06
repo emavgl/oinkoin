@@ -1,3 +1,4 @@
+import 'package:piggybank/components/floating-bar/floating-bar-body.dart';
 import 'package:flutter/material.dart';
 import 'package:piggybank/components/icon_color_picker_section.dart';
 import 'package:piggybank/i18n.dart';
@@ -130,6 +131,9 @@ class _CustomizeTransferIconPageState
       appBar: _getAppBar(),
       resizeToAvoidBottomInset: false,
       body: SingleChildScrollView(
+        padding: EdgeInsets.only(
+          bottom: bottomBarClearance(context) + bottomBarFabSpace,
+        ),
         child: Column(
           children: [
             _getPageSeparatorLabel("Name".i18n),

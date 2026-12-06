@@ -1,3 +1,4 @@
+import 'package:piggybank/components/floating-bar/floating-bar-body.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:piggybank/helpers/records-utility-functions.dart';
@@ -357,7 +358,10 @@ class PatternsPageViewState extends State<PatternsPageView> {
                     ],
                   )
                 : ListView.builder(
-                    padding: const EdgeInsets.all(6.0),
+                    padding: withBottomBarClearance(
+                      context,
+                      const EdgeInsets.all(6.0),
+                    ),
                     itemCount: _groupPatternsByPeriod().length,
                     itemBuilder: (context, index) {
                       var groupedPatterns = _groupPatternsByPeriod();

@@ -20,8 +20,7 @@ void main() {
     await prefs.setBool(PreferencesKeys.privacyMode, true);
     await prefs.setBool(PreferencesKeys.privacyModeHidden, true);
     await prefs.setBool(PreferencesKeys.privacyModeOnStart, true);
-    await prefs.setBool(
-        PreferencesKeys.enableNavigationBarAnimations, false);
+    await prefs.setBool(PreferencesKeys.enableFloatingBottomBar, false);
     await prefs.setInt(
         PreferencesKeys.transferIconCodePoint,
         CategoryIcons.pro_category_icons.first.codePoint);
@@ -45,7 +44,7 @@ void main() {
     expect(exported[PreferencesKeys.privacyMode], isTrue);
     expect(exported[PreferencesKeys.privacyModeHidden], isTrue);
     expect(exported[PreferencesKeys.privacyModeOnStart], isTrue);
-    expect(exported[PreferencesKeys.enableNavigationBarAnimations], isFalse);
+    expect(exported[PreferencesKeys.enableFloatingBottomBar], isFalse);
     expect(exported[PreferencesKeys.transferIconCodePoint],
         CategoryIcons.pro_category_icons.first.codePoint);
     expect(exported.containsKey(PreferencesKeys.backupPassword), isFalse);
@@ -80,7 +79,7 @@ void main() {
       PreferencesKeys.themeColor: 1,
       PreferencesKeys.showWalletBarOnHomepage: false,
       PreferencesKeys.budgetsEnabled: true,
-      PreferencesKeys.enableNavigationBarAnimations: true,
+      PreferencesKeys.enableFloatingBottomBar: true,
       PreferencesKeys.transferIconEmoji: '🔄',
       PreferencesKeys.privacyMode: true,
       PreferencesKeys.privacyModeHidden: true,
@@ -98,7 +97,7 @@ void main() {
     expect(prefs.getInt(PreferencesKeys.themeColor), 1);
     expect(prefs.getBool(PreferencesKeys.showWalletBarOnHomepage), isFalse);
     expect(prefs.getBool(PreferencesKeys.budgetsEnabled), isTrue);
-    expect(prefs.getBool(PreferencesKeys.enableNavigationBarAnimations), isTrue);
+    expect(prefs.getBool(PreferencesKeys.enableFloatingBottomBar), isTrue);
     expect(prefs.getString(PreferencesKeys.transferIconEmoji), '🔄');
     expect(prefs.getBool(PreferencesKeys.privacyMode), isTrue);
     expect(prefs.getBool(PreferencesKeys.privacyModeHidden), isTrue);
@@ -112,7 +111,7 @@ void main() {
     expect(prefs.containsKey(PreferencesKeys.transferIconColor), isFalse);
     expect(prefs.containsKey(PreferencesKeys.defaultCurrency), isFalse);
     expect(
-      prefs.containsKey(PreferencesKeys.enableNavigationBarAnimations),
+      prefs.containsKey(PreferencesKeys.enableFloatingBottomBar),
       isTrue,
     );
   });
@@ -123,7 +122,7 @@ void main() {
       PreferencesKeys.currencyConversionRates: '{"USD_EUR": 0.9}',
       PreferencesKeys.showFutureRecords: 'not-a-bool',
       PreferencesKeys.restoreAmountOnDelete: false,
-      PreferencesKeys.enableNavigationBarAnimations: 'not-a-bool',
+      PreferencesKeys.enableFloatingBottomBar: 'not-a-bool',
     });
 
     expect(prefs.containsKey(PreferencesKeys.userCurrencies), isFalse);
@@ -132,7 +131,7 @@ void main() {
     expect(prefs.containsKey(PreferencesKeys.showFutureRecords), isFalse);
     expect(prefs.getBool(PreferencesKeys.restoreAmountOnDelete), isFalse);
     expect(
-      prefs.containsKey(PreferencesKeys.enableNavigationBarAnimations),
+      prefs.containsKey(PreferencesKeys.enableFloatingBottomBar),
       isFalse,
     );
   });

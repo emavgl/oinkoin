@@ -1,3 +1,4 @@
+import 'package:piggybank/components/floating-bar/floating-bar-body.dart';
 import 'package:flutter/material.dart';
 import 'package:piggybank/i18n.dart';
 import 'package:piggybank/models/profile.dart';
@@ -142,6 +143,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
       appBar: _buildAppBar(),
       resizeToAvoidBottomInset: false,
       body: SingleChildScrollView(
+        padding: EdgeInsets.only(
+          bottom: bottomBarClearance(context) + bottomBarFabSpace,
+        ),
         child: Form(
           key: _formKey,
           child: Column(

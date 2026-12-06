@@ -1,3 +1,4 @@
+import 'package:piggybank/components/floating-bar/floating-bar-body.dart';
 import 'package:flutter/material.dart';
 import 'package:piggybank/components/amount_input_field.dart';
 import 'package:piggybank/helpers/amount-input-utils.dart';
@@ -135,7 +136,10 @@ class _AddCurrencyPageState extends State<AddCurrencyPage> {
       body: Form(
         key: _formKey,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
+          padding: withBottomBarClearance(
+            context,
+            const EdgeInsets.fromLTRB(16, 16, 16, 16 + bottomBarFabSpace),
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

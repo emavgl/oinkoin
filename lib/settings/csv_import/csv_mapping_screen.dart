@@ -1,3 +1,4 @@
+import 'package:piggybank/components/floating-bar/floating-bar-body.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -453,7 +454,10 @@ class _CsvMappingScreenState extends State<CsvMappingScreen> {
               children: [
                 Expanded(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(16),
+                    padding: withBottomBarClearance(
+                      context,
+                      const EdgeInsets.all(16),
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [

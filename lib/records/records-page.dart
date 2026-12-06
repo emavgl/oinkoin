@@ -1,3 +1,4 @@
+import 'package:piggybank/components/floating-bar/floating-bar-body.dart';
 import 'dart:core';
 
 import 'package:app_review_dialog/app_review_dialog.dart';
@@ -291,7 +292,9 @@ class TabRecordsState extends State<TabRecords> {
                 }
               });
             }
-            return true;
+            // Keep bubbling: the shell listens for the scroll direction to
+            // collapse the floating bar.
+            return false;
           },
           child: CustomScrollView(
             slivers: _buildSlivers(),
@@ -350,9 +353,8 @@ class TabRecordsState extends State<TabRecords> {
         onDateTapped: (date) =>
             _controller.navigateToAddNewRecord(context, initialDate: date),
       ),
-      const SliverToBoxAdapter(
-        child: SizedBox(height: 75),
-      ),
+      // 75 keeps the last record clear of the speed dial.
+      const SliverToBoxAdapter(child: BottomBarSpacer(extra: bottomBarFabSpace)),
     ];
   }
 

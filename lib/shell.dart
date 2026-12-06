@@ -1,10 +1,20 @@
 import 'dart:io';
-import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_floating_bottom_bar/flutter_floating_bottom_bar.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:piggybank/comms/announcement-dialog.dart';
+import 'package:piggybank/components/animated-navigation-icon.dart';
+import 'package:piggybank/components/classic-navigation-bar.dart';
+import 'package:piggybank/components/floating-bar/floating-bottom-navigation-bar.dart';
+import 'package:piggybank/components/floating-bar/floating-bar-body.dart';
+import 'package:piggybank/components/floating-bar/floating-bar-items.dart';
+import 'package:piggybank/components/floating-bar/floating-bar-tuning.dart';
+import 'package:piggybank/components/tab-destination.dart';
+import 'package:piggybank/components/tab-route-tracker.dart';
+import 'package:piggybank/debug/floating-bar-playground.dart';
 import 'package:piggybank/helpers/amount-input-utils.dart';
 import 'package:piggybank/i18n.dart';
 import 'package:piggybank/records/records-page.dart';
@@ -25,9 +35,74 @@ class Shell extends StatefulWidget {
   ShellState createState() => ShellState();
 }
 
-class ShellState extends State<Shell> {
+class ShellState extends State<Shell> with WidgetsBindingObserver {
   static const MethodChannel _widgetActionChannel =
       MethodChannel('oinkoin/widget_action');
+
+  /// Drives the bar hide/show for the in-app numeric keypad.
+  final BottomBarController _bottomBarController = BottomBarController();
+
+  /// Base look of the floating bottom bar. The blur, opacity, corner radius
+  /// and edge margin come from the settings on top of it, and the playground
+  /// (long-press any tab outside release builds) can change all of them live.
+  FloatingBarTuning _bottomBarTuning = FloatingBarTuning.oneUiMatte;
+
+  /// [_bottomBarTuning] with the shape the user picked in the settings.
+  FloatingBarTuning get _barTuning => _bottomBarTuning.copyWith(
+        blur: ServiceConfig.bottomBarBlur.toDouble(),
+        fillOpacity: ServiceConfig.bottomBarFillOpacity / 100,
+        radius: ServiceConfig.bottomBarRadius.toDouble(),
+        offset: ServiceConfig.bottomBarEdgeMargin.toDouble(),
+      );
+
+  /// Whether the bar drops its labels (like Revolut's dock). Driven by the
+  /// scroll direction of the visible page.
+  final ValueNotifier<bool> _barCompact = ValueNotifier<bool>(false);
+
+  /// Whether the floating bar has to stay out of the way: a keyboard is up, or
+  /// the current tab is showing a page on top of its root. The bar is the tab
+  /// bar, so it belongs to the tab roots; forms, lists of settings and editors
+  /// get the full height.
+  final ValueNotifier<bool> _barHidden = ValueNotifier<bool>(false);
+
+  bool _systemKeyboardOpen = false;
+
+  /// One per tab navigator, counting the full-screen pages pushed on it.
+  late final List<TabRouteTracker> _tabRoutes = <TabRouteTracker>[
+    for (int i = 0; i < 5; i++) TabRouteTracker(_updateBarVisibility),
+  ];
+
+  /// Set on the bar controller to undo its own show-on-scroll while typing.
+  VoidCallback? _keyboardHideGuard;
+
+  @override
+  void didChangeMetrics() {
+    super.didChangeMetrics();
+    if (!mounted) return;
+    final bool open = (View.maybeOf(context)?.viewInsets.bottom ?? 0) > 0;
+    if (open == _systemKeyboardOpen) return;
+    _systemKeyboardOpen = open;
+    _syncBottomBarVisibility();
+  }
+
+  /// Rebuilds the shell when a navigation bar setting changes, so switching
+  /// between the floating and the classic bar, the label mode or the haptics
+  /// takes effect immediately.
+  void _listenToNavBarSettings() {
+    for (final Listenable listenable in <Listenable>[
+      ServiceConfig.floatingBottomBarNotifier,
+      ServiceConfig.bottomBarLabelsModeNotifier,
+      ServiceConfig.bottomBarStyleNotifier,
+      ServiceConfig.bottomBarStyleNotifier,
+      ServiceConfig.navigationBarHapticsEnabledNotifier,
+    ]) {
+      listenable.addListener(_onNavBarSettingsChanged);
+    }
+  }
+
+  void _onNavBarSettingsChanged() {
+    if (mounted) setState(() {});
+  }
 
   /// Singleton-like access for external refresh calls (e.g., quick actions).
   static ShellState? _instance;
@@ -90,12 +165,121 @@ class ShellState extends State<Shell> {
     super.initState();
     _instance = this;
     authFuture = _authenticate();
+    // The in-app numeric keypad is drawn in an overlay above the shell, so the
+    // floating bar hides itself while that keypad is open instead of sitting
+    // behind it.
+    inAppKeyboardOpen.addListener(_syncBottomBarVisibility);
+    // The bar's own scroll handling shows it again when a list scrolls up or
+    // settles at its start; while a keyboard is up it has to stay away.
+    _keyboardHideGuard = keepBottomBarHiddenWhile(
+      _bottomBarController,
+      () => _barHidden.value,
+    );
+    floatingBarKeepVisible.addListener(_updateBarVisibility);
+    WidgetsBinding.instance.addObserver(this);
+    _listenToNavBarSettings();
   }
 
   @override
   void dispose() {
+    inAppKeyboardOpen.removeListener(_syncBottomBarVisibility);
+    floatingBarKeepVisible.removeListener(_updateBarVisibility);
+    if (_keyboardHideGuard != null) {
+      _bottomBarController.visibility.removeListener(_keyboardHideGuard!);
+    }
+    WidgetsBinding.instance.removeObserver(this);
+    _barHidden.dispose();
+    for (final Listenable listenable in <Listenable>[
+      ServiceConfig.floatingBottomBarNotifier,
+      ServiceConfig.bottomBarLabelsModeNotifier,
+      ServiceConfig.navigationBarHapticsEnabledNotifier,
+    ]) {
+      listenable.removeListener(_onNavBarSettingsChanged);
+    }
+    _barCompact.dispose();
+    _bottomBarController.dispose();
     if (_instance == this) _instance = null;
     super.dispose();
+  }
+
+  /// Opens the floating bar variant panel. Debug and profile builds only, so
+  /// a release build keeps a plain long-press.
+  void _openBottomBarPlayground(int _) {
+    if (kReleaseMode) return;
+    showFloatingBarPlayground(
+      context,
+      tuning: _barTuning,
+      onChanged: (tuning) {
+        if (!mounted) return;
+        setState(() => _bottomBarTuning = tuning);
+        // The four knobs the settings also expose are written back, so what
+        // the playground shows survives a restart.
+        ServiceConfig.setBottomBarBlur(tuning.blur.round());
+        ServiceConfig.setBottomBarFillOpacity(
+          (tuning.fillOpacity * 100).round(),
+        );
+        ServiceConfig.setBottomBarRadius(tuning.radius.round());
+        ServiceConfig.setBottomBarEdgeMargin(tuning.offset.round());
+      },
+    );
+  }
+
+  /// Drops the labels while the page scrolls down, and brings them back only
+  /// when it scrolls up again. Standing still, reaching either end of the list
+  /// and flinging all leave the bar as it is, like Revolut's dock.
+  bool _handleShellScroll(ScrollNotification notification) {
+    if (FloatingBarLabels.fromIndex(
+          ServiceConfig.bottomBarLabelsModeNotifier.value,
+        ) !=
+        FloatingBarLabels.automatic) {
+      return false;
+    }
+    if (notification is! ScrollUpdateNotification) return false;
+    if (notification.metrics.axis != Axis.vertical) return false;
+    final double delta = notification.scrollDelta ?? 0;
+    if (delta == 0) return false;
+    _setBarCompact(delta > 0);
+    return false;
+  }
+
+  void _setBarCompact(bool compact) {
+    if (_barCompact.value == compact) return;
+    _barCompact.value = compact;
+  }
+
+  /// Keeps [_barHidden] in step with the keyboard and the current tab.
+  ///
+  /// Everything that can change the answer (a keyboard opening or closing, a
+  /// page pushed or popped, a settings change) funnels through here, so there
+  /// is one place to reason about when the bar is on screen.
+  void _syncBottomBarVisibility() => _updateBarVisibility();
+
+  /// Whether the tab the user is looking at is showing a page on top of its
+  /// root.
+  bool get _currentTabHasSubPage =>
+      _tabRoutes[_currentIndex].hasSubPage && !floatingBarKeepVisible.value;
+
+  /// Puts the bar away while a keyboard is up or the current tab is deeper than
+  /// its root, and back otherwise.
+  ///
+  /// Safe to call from a layout or navigation callback: it only touches the
+  /// notifier and moves the bar on the next frame.
+  void _updateBarVisibility() {
+    if (!mounted) return;
+    final bool hide =
+        inAppKeyboardOpen.value ||
+        _systemKeyboardOpen ||
+        _currentTabHasSubPage;
+    if (_barHidden.value != hide) _barHidden.value = hide;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (hide) {
+        _bottomBarController.hide();
+      } else {
+        _bottomBarController.show();
+      }
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   /// Shows the pending startup announcement dialog (if any) once the main UI
@@ -192,99 +376,60 @@ class ShellState extends State<Shell> {
     return indexes[safeVisualIndex];
   }
 
-  List<Widget> _buildDestinations(
+  /// The tabs the floating bar shows, in the same order as the tab navigators,
+  /// skipping the ones whose feature is disabled.
+  List<TabDestination> _bottomBarDestinations(
     bool walletsEnabled,
     bool budgetsEnabled,
-    bool animationsEnabled,
   ) {
-    Widget navigationIcon({
-      required int logicalIndex,
-      required String semanticsIdentifier,
-      required IconData iconData,
-      required IconData selectedIconData,
-      required _NavigationIconMotion motion,
-    }) {
-      final isSelected = _currentIndex == logicalIndex;
-      return Semantics(
-        identifier: isSelected
-            ? '$semanticsIdentifier-selected'
-            : semanticsIdentifier,
-        child: _AnimatedNavigationIcon(
-          key: ValueKey<String>(semanticsIdentifier),
-          isSelected: isSelected,
-          icon: iconData,
-          selectedIcon: selectedIconData,
-          motion: motion,
-          animationsEnabled: animationsEnabled,
-        ),
-      );
-    }
-
-    final destinations = <Widget>[
-      NavigationDestination(
-        label: "Home".i18n,
-        icon: navigationIcon(
-          logicalIndex: 0,
-          semanticsIdentifier: 'home-tab',
-          iconData: Icons.home_outlined,
-          selectedIconData: Icons.home,
-          motion: _NavigationIconMotion.bounce,
-        ),
+    return <TabDestination>[
+      const TabDestination(
+        logicalIndex: 0,
+        semanticsIdentifier: 'home-tab',
+        label: "Home",
+        icon: Icons.home_outlined,
+        selectedIcon: Icons.home,
+        motion: NavigationIconMotion.bounce,
       ),
-    ];
-    if (walletsEnabled) {
-      destinations.add(
-        NavigationDestination(
-          label: "Wallets".i18n,
-          icon: navigationIcon(
-            logicalIndex: 1,
-            semanticsIdentifier: 'wallets-tab',
-            iconData: Icons.account_balance_wallet_outlined,
-            selectedIconData: Icons.account_balance_wallet,
-            motion: _NavigationIconMotion.mirror,
-          ),
+      if (walletsEnabled)
+        const TabDestination(
+          logicalIndex: 1,
+          semanticsIdentifier: 'wallets-tab',
+          label: "Wallets",
+          icon: Icons.account_balance_wallet_outlined,
+          selectedIcon: Icons.account_balance_wallet,
+          motion: NavigationIconMotion.mirror,
         ),
-      );
-    }
-    destinations.addAll([
-      NavigationDestination(
-        label: "Categories".i18n,
-        icon: navigationIcon(
-          logicalIndex: 2,
-          semanticsIdentifier: 'categories-tab',
-          iconData: Icons.category_outlined,
-          selectedIconData: Icons.category,
-          motion: _NavigationIconMotion.rotateAndStay,
-        ),
+      const TabDestination(
+        logicalIndex: 2,
+        semanticsIdentifier: 'categories-tab',
+        label: "Categories",
+        icon: Icons.category_outlined,
+        selectedIcon: Icons.category,
+        motion: NavigationIconMotion.rotateAndStay,
       ),
       if (budgetsEnabled)
-        NavigationDestination(
-          label: "Budgets".i18n,
-          icon: navigationIcon(
-            logicalIndex: 3,
-            semanticsIdentifier: 'budgets-tab',
-            iconData: Icons.savings_outlined,
-            selectedIconData: Icons.savings,
-            motion: _NavigationIconMotion.mirror,
-          ),
+        const TabDestination(
+          logicalIndex: 3,
+          semanticsIdentifier: 'budgets-tab',
+          label: "Budgets",
+          icon: Icons.savings_outlined,
+          selectedIcon: Icons.savings,
+          motion: NavigationIconMotion.mirror,
         ),
-      NavigationDestination(
-        label: "Settings".i18n,
-        icon: navigationIcon(
-          logicalIndex: 4,
-          semanticsIdentifier: 'settings-tab',
-          iconData: Icons.settings_outlined,
-          selectedIconData: Icons.settings,
-          motion: _NavigationIconMotion.rotate,
-        ),
+      const TabDestination(
+        logicalIndex: 4,
+        semanticsIdentifier: 'settings-tab',
+        label: "Settings",
+        icon: Icons.settings_outlined,
+        selectedIcon: Icons.settings,
+        motion: NavigationIconMotion.rotate,
       ),
-    ]);
-    return destinations;
+    ];
   }
 
   @override
   Widget build(BuildContext context) {
-    print("Shell build called");
     return FutureBuilder<bool>(
       future: authFuture,
       builder: (context, snapshot) {
@@ -339,25 +484,7 @@ class ShellState extends State<Shell> {
           return;
         }
 
-        // Get the current tab's navigator
-        NavigatorState? currentNavigator;
-        switch (_currentIndex) {
-          case 0:
-            currentNavigator = _homeNavigatorKey.currentState;
-            break;
-          case 1:
-            currentNavigator = _walletsNavigatorKey.currentState;
-            break;
-          case 2:
-            currentNavigator = _categoriesNavigatorKey.currentState;
-            break;
-          case 3:
-            currentNavigator = _budgetsNavigatorKey.currentState;
-            break;
-          case 4:
-            currentNavigator = _settingsNavigatorKey.currentState;
-            break;
-        }
+        final NavigatorState? currentNavigator = _currentNavigator;
 
         // Check if the current tab's navigator can pop.
         // Use maybePop so inner PopScopes (e.g., in-app keyboard) can intercept first.
@@ -383,297 +510,181 @@ class ShellState extends State<Shell> {
           SystemNavigator.pop();
         }
       },
-      child: Scaffold(
-        body: SafeArea(
-          // In landscape the system navigation bar (3-button mode) sits on the
-          // side of the screen. Pad horizontally so body content never extends
-          // behind it. The top inset is handled by each page's app bar and the
-          // bottom inset by the NavigationBar below.
-          top: false,
-          bottom: false,
-          child: Stack(
-            children: <Widget>[
-              Offstage(
-                offstage: _currentIndex != 0,
-                child: TickerMode(
-                  enabled: _currentIndex == 0,
-                  child: Navigator(
-                    key: _homeNavigatorKey,
-                    onGenerateRoute: (settings) {
-                      return MaterialPageRoute(
-                        builder: (_) => TabRecords(key: _tabRecordsKey),
-                      );
-                    },
-                  ),
-                ),
-              ),
-              Offstage(
-                offstage: _currentIndex != 1,
-                child: TickerMode(
-                  enabled: _currentIndex == 1,
-                  child: Navigator(
-                    key: _walletsNavigatorKey,
-                    onGenerateRoute: (settings) {
-                      return MaterialPageRoute(
-                        builder: (_) => WalletsTabPage(key: _tabWalletsKey),
-                      );
-                    },
-                  ),
-                ),
-              ),
-              Offstage(
-                offstage: _currentIndex != 2,
-                child: TickerMode(
-                  enabled: _currentIndex == 2,
-                  child: Navigator(
-                    key: _categoriesNavigatorKey,
-                    onGenerateRoute: (settings) {
-                      return MaterialPageRoute(
-                        builder: (_) => TabCategories(key: _tabCategoriesKey),
-                      );
-                    },
-                  ),
-                ),
-              ),
-              Offstage(
-                offstage: _currentIndex != 3,
-                child: TickerMode(
-                  enabled: _currentIndex == 3,
-                  child: Navigator(
-                    key: _budgetsNavigatorKey,
-                    onGenerateRoute: (settings) {
-                      return MaterialPageRoute(
-                        builder: (_) => BudgetsPage(key: _tabBudgetsKey),
-                      );
-                    },
-                  ),
-                ),
-              ),
-              Offstage(
-                offstage: _currentIndex != 4,
-                child: TickerMode(
-                  enabled: _currentIndex == 4,
-                  child: Navigator(
-                    key: _settingsNavigatorKey,
-                    onGenerateRoute: (settings) {
-                      return MaterialPageRoute(builder: (_) => TabSettings());
-                    },
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        bottomNavigationBar: ValueListenableBuilder<bool>(
-          valueListenable: ServiceConfig.walletsEnabledNotifier,
-          builder: (context, walletsEnabled, _) {
-            return ValueListenableBuilder<bool>(
-              valueListenable: ServiceConfig.budgetsEnabledNotifier,
-              builder: (context, budgetsEnabled, _) {
-                // Defensively reset to the Home tab if the currently selected
-                // tab no longer exists after a feature is disabled.
-                if ((!walletsEnabled && _currentIndex == 1) ||
-                    (!budgetsEnabled && _currentIndex == 3)) {
-                  WidgetsBinding.instance.addPostFrameCallback((_) {
-                    if (mounted) setState(() => _currentIndex = 0);
-                  });
-                }
-                return ValueListenableBuilder<bool>(
-                  valueListenable:
-                      ServiceConfig.navigationBarAnimationsEnabledNotifier,
-                  builder: (context, animationsEnabled, _) {
-                    return ValueListenableBuilder<bool>(
-                      valueListenable: inAppKeyboardOpen,
-                  builder: (context, isOpen, child) => AnimatedSize(
-                    duration: const Duration(milliseconds: 250),
-                    curve: Curves.easeOut,
-                    // Collapse the nav bar but keep a spacer equal to the system
-                    // navigation bar inset so the Scaffold body never extends behind it.
-                    child: isOpen
-                        ? SizedBox(
-                            height: MediaQuery.paddingOf(context).bottom)
-                        : child!,
-                  ),
-                      child: NavigationBar(
-                    animationDuration: animationsEnabled
-                        ? const Duration(milliseconds: 220)
-                        : null,
-                    selectedIndex: _visualIndex(
-                        _currentIndex, walletsEnabled, budgetsEnabled),
-                    labelBehavior:
-                        NavigationDestinationLabelBehavior.alwaysShow,
-                    // One point smaller than labelSmall (11sp) for extra
-                    // margin so longer localized labels don't wrap.
-                    labelTextStyle: WidgetStatePropertyAll<TextStyle?>(
-                      Theme.of(context).textTheme.labelSmall?.copyWith(
-                        fontSize: 10,
-                      ),
+      child: ValueListenableBuilder<bool>(
+        valueListenable: ServiceConfig.walletsEnabledNotifier,
+        builder: (context, walletsEnabled, _) {
+          return ValueListenableBuilder<bool>(
+            valueListenable: ServiceConfig.budgetsEnabledNotifier,
+            builder: (context, budgetsEnabled, _) {
+              // Defensively reset to the Home tab if the currently selected
+              // tab no longer exists after a feature is disabled.
+              if ((!walletsEnabled && _currentIndex == 1) ||
+                  (!budgetsEnabled && _currentIndex == 3)) {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted) setState(() => _currentIndex = 0);
+                });
+              }
+
+              final List<TabDestination> destinations =
+                  _bottomBarDestinations(walletsEnabled, budgetsEnabled);
+              // Rebuilt on every settings change (see _listenToNavBarSettings).
+              final bool floatingBar =
+                  ServiceConfig.floatingBottomBarNotifier.value;
+              final FloatingBarLabels labelsMode =
+                  FloatingBarLabels.fromIndex(
+                    ServiceConfig.bottomBarLabelsModeNotifier.value,
+                  );
+
+              if (!floatingBar) {
+                return Scaffold(
+                  // The classic bar already reserves its own space, so pages
+                  // get no bottom clearance to add on top of it.
+                  body: MediaQuery(
+                    data: MediaQuery.of(
+                      context,
+                    ).copyWith(padding: MediaQuery.of(context).padding.copyWith(bottom: 0)),
+                    child: SafeArea(
+                      // In landscape the system navigation bar (3-button mode)
+                      // sits on the side of the screen. Pad horizontally so
+                      // body content never extends behind it.
+                      top: false,
+                      bottom: false,
+                      child: _buildTabStack(),
                     ),
-                    onDestinationSelected: (int visualIndex) async {
-                      setState(() {
-                        _currentIndex = _logicalIndex(
-                            visualIndex, walletsEnabled, budgetsEnabled);
-                      });
-                      // refresh data whenever changing the tab
-                      if (_currentIndex == 0) {
-                        await _tabRecordsKey.currentState?.onTabChange();
-                      }
-                      if (_currentIndex == 1) {
-                        await _tabWalletsKey.currentState?.onTabChange();
-                      }
-                      if (_currentIndex == 2) {
-                        await _tabCategoriesKey.currentState?.onTabChange();
-                      }
-                      if (_currentIndex == 3) {
-                        await _tabBudgetsKey.currentState?.onTabChange();
-                      }
-                    },
-                    destinations: _buildDestinations(
+                  ),
+                  bottomNavigationBar: ClassicNavigationBar(
+                    destinations: destinations,
+                    selectedIndex: _visualIndex(
+                      _currentIndex,
                       walletsEnabled,
                       budgetsEnabled,
-                      animationsEnabled,
                     ),
-                      ),
-                    );
-                  },
+                    onSelected: (visualIndex) => _selectDestination(
+                      visualIndex,
+                      walletsEnabled,
+                      budgetsEnabled,
+                    ),
+                    theme: themeData,
+                  ),
                 );
-              },
-            );
-          },
+              }
+
+              return Scaffold(
+                body: ValueListenableBuilder<bool>(
+                  valueListenable: _barCompact,
+                  builder: (context, scrolledDown, _) =>
+                      ValueListenableBuilder<bool>(
+                        valueListenable: _barHidden,
+                        builder: (context, hidden, _) =>
+                            FloatingBottomNavigationBar(
+                              controller: _bottomBarController,
+                              body: _buildTabStack(),
+                              destinations: destinations,
+                              selectedIndex: _visualIndex(
+                                _currentIndex,
+                                walletsEnabled,
+                                budgetsEnabled,
+                              ),
+                              onSelected: (visualIndex) => _selectDestination(
+                                visualIndex,
+                                walletsEnabled,
+                                budgetsEnabled,
+                              ),
+                              onLongPressed: _openBottomBarPlayground,
+                              onScroll: _handleShellScroll,
+                              compact: labelsMode.hidesLabels(
+                                scrolledDown: scrolledDown,
+                              ),
+                              insetHidden: hidden,
+                              tuning: _barTuning,
+                              theme: themeData,
+                              hapticsEnabled: ServiceConfig
+                                  .navigationBarHapticsEnabledNotifier
+                                  .value,
+                            ),
+                      ),
+                ),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+
+  /// The navigator of the tab the user is looking at.
+  NavigatorState? get _currentNavigator {
+    final GlobalKey<NavigatorState> key = switch (_currentIndex) {
+      1 => _walletsNavigatorKey,
+      2 => _categoriesNavigatorKey,
+      3 => _budgetsNavigatorKey,
+      4 => _settingsNavigatorKey,
+      _ => _homeNavigatorKey,
+    };
+    return key.currentState;
+  }
+
+  /// The five tab navigators, kept alive so each tab keeps its scroll and
+  /// navigation state. Only the current one is painted and ticked, and each one
+  /// reports its route depth so the floating bar knows when to step aside.
+  Widget _buildTabStack() {
+    return Stack(
+      children: <Widget>[
+        _tab(0, _homeNavigatorKey, TabRecords(key: _tabRecordsKey)),
+        _tab(1, _walletsNavigatorKey, WalletsTabPage(key: _tabWalletsKey)),
+        _tab(2, _categoriesNavigatorKey, TabCategories(key: _tabCategoriesKey)),
+        _tab(3, _budgetsNavigatorKey, BudgetsPage(key: _tabBudgetsKey)),
+        _tab(4, _settingsNavigatorKey, TabSettings()),
+      ],
+    );
+  }
+
+  /// One tab of [_buildTabStack].
+  Widget _tab(int index, GlobalKey<NavigatorState> navigatorKey, Widget page) {
+    return Offstage(
+      offstage: _currentIndex != index,
+      child: TickerMode(
+        enabled: _currentIndex == index,
+        child: Navigator(
+          key: navigatorKey,
+          observers: <NavigatorObserver>[_tabRoutes[index]],
+          onGenerateRoute: (settings) =>
+              MaterialPageRoute(builder: (_) => page),
         ),
       ),
     );
   }
+
+  /// Switches the visible tab, refreshes its data and expands the floating
+  /// bar, so a freshly opened tab starts with its labels.
+  Future<void> _selectDestination(
+    int visualIndex,
+    bool walletsEnabled,
+    bool budgetsEnabled,
+  ) async {
+    setState(() {
+      _currentIndex = _logicalIndex(
+        visualIndex,
+        walletsEnabled,
+        budgetsEnabled,
+      );
+    });
+    _setBarCompact(false);
+    _updateBarVisibility();
+    // refresh data whenever changing the tab
+    if (_currentIndex == 0) {
+      await _tabRecordsKey.currentState?.onTabChange();
+    }
+    if (_currentIndex == 1) {
+      await _tabWalletsKey.currentState?.onTabChange();
+    }
+    if (_currentIndex == 2) {
+      await _tabCategoriesKey.currentState?.onTabChange();
+    }
+    if (_currentIndex == 3) {
+      await _tabBudgetsKey.currentState?.onTabChange();
+    }
+  }
 }
 
-/// Defines the selection motion for a navigation icon.
-enum _NavigationIconMotion { bounce, rotate, mirror, rotateAndStay }
 
-/// Animates an outlined-to-filled icon with a per-destination transition.
-class _AnimatedNavigationIcon extends StatefulWidget {
-  const _AnimatedNavigationIcon({
-    super.key,
-    required this.isSelected,
-    required this.icon,
-    required this.selectedIcon,
-    required this.motion,
-    required this.animationsEnabled,
-  });
-
-  final bool isSelected;
-  final IconData icon;
-  final IconData selectedIcon;
-  final _NavigationIconMotion motion;
-  final bool animationsEnabled;
-
-  @override
-  State<_AnimatedNavigationIcon> createState() =>
-      _AnimatedNavigationIconState();
-}
-
-class _AnimatedNavigationIconState extends State<_AnimatedNavigationIcon>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      duration: const Duration(milliseconds: 240),
-      reverseDuration: const Duration(milliseconds: 170),
-      value: widget.isSelected ? 1.0 : 0.0,
-      vsync: this,
-    );
-  }
-
-  @override
-  void didUpdateWidget(covariant _AnimatedNavigationIcon oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.isSelected == widget.isSelected) return;
-
-    if (widget.isSelected) {
-      _controller.forward(from: 0.0);
-    } else {
-      _controller.reverse(from: 1.0);
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  double _rotationTurns(double progress) {
-    switch (widget.motion) {
-      case _NavigationIconMotion.bounce:
-        return 0.0;
-      case _NavigationIconMotion.rotate:
-        // Settings/Home rotate briefly and settle back to their original angle.
-        return 0.09 * math.sin(progress * math.pi);
-      case _NavigationIconMotion.mirror:
-        return 0.0;
-      case _NavigationIconMotion.rotateAndStay:
-        // Categories remain at a quarter turn while selected.
-        return 0.25 * progress;
-    }
-  }
-
-  double _horizontalScale(double progress) {
-    if (widget.motion == _NavigationIconMotion.mirror) {
-      // A scaleX transition through zero creates a left-to-right mirror flip.
-      return 1.0 - (2.0 * progress);
-    }
-    return 1.0;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (!widget.animationsEnabled) {
-      return Icon(widget.isSelected ? widget.selectedIcon : widget.icon);
-    }
-
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, child) {
-        final progress = _controller.value;
-        final selectionOpacity = Curves.easeIn.transform(progress);
-        final selectedScale =
-            0.88 + 0.12 * Curves.easeOutBack.transform(progress);
-        final rotation = _rotationTurns(progress) * 2 * math.pi;
-        final horizontalScale = _horizontalScale(progress);
-        final keepsRotation =
-            widget.motion == _NavigationIconMotion.rotateAndStay;
-        final unselectedRotation = keepsRotation ? rotation : -rotation;
-
-        return Stack(
-          alignment: Alignment.center,
-          children: [
-            Opacity(
-              opacity: 1.0 - selectionOpacity,
-              child: Transform.rotate(
-                angle: unselectedRotation,
-                child: Transform.scale(
-                  scaleX: horizontalScale,
-                  scaleY: 1.0 - 0.06 * progress,
-                  child: Icon(widget.icon),
-                ),
-              ),
-            ),
-            Opacity(
-              opacity: selectionOpacity,
-              child: Transform.rotate(
-                angle: rotation,
-                child: Transform.scale(
-                  scaleX: horizontalScale,
-                  scaleY: selectedScale,
-                  child: Icon(widget.selectedIcon),
-                ),
-              ),
-            ),
-          ],
-        );
-      },
-    );
-  }
-}

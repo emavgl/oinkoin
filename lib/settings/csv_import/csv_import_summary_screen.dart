@@ -1,3 +1,4 @@
+import 'package:piggybank/components/floating-bar/floating-bar-body.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:piggybank/i18n.dart';
@@ -136,7 +137,10 @@ class _CsvImportSummaryScreenState extends State<CsvImportSummaryScreen> {
               ),
             )
           : SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
+              padding: withBottomBarClearance(
+                context,
+                const EdgeInsets.all(16),
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [

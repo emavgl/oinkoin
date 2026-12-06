@@ -1,3 +1,4 @@
+import 'package:piggybank/components/floating-bar/floating-bar-body.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -390,6 +391,9 @@ class _CurrenciesPageState extends State<CurrenciesPage> {
 
   Widget _buildBody() {
     return SingleChildScrollView(
+      padding: EdgeInsets.only(
+        bottom: bottomBarClearance(context) + bottomBarFabSpace,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

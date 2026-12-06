@@ -24,7 +24,7 @@ void main() {
     // Reset the notifier to its cold-start default so each test simulates a
     // fresh app launch.
     ServiceConfig.walletsEnabledNotifier.value = true;
-    ServiceConfig.navigationBarAnimationsEnabledNotifier.value = true;
+    ServiceConfig.navigationBarHapticsEnabledNotifier.value = true;
   });
 
   test('initWalletsEnabled syncs the notifier to false when the persisted '
@@ -60,27 +60,27 @@ void main() {
     },
   );
 
-  test('navigation bar animations default to enabled', () {
-    ServiceConfig.initNavigationBarAnimationsEnabled();
+  test('navigation bar haptics default to enabled', () {
+    ServiceConfig.initNavigationBarHapticsEnabled();
 
-    expect(ServiceConfig.navigationBarAnimationsEnabled, isTrue);
+    expect(ServiceConfig.navigationBarHapticsEnabled, isTrue);
     expect(
-      ServiceConfig.navigationBarAnimationsEnabledNotifier.value,
+      ServiceConfig.navigationBarHapticsEnabledNotifier.value,
       isTrue,
     );
   });
 
-  test('navigation bar animation setting updates the persisted preference', () {
-    ServiceConfig.setNavigationBarAnimationsEnabled(false);
+  test('navigation bar haptics setting updates the persisted preference', () {
+    ServiceConfig.setNavigationBarHapticsEnabled(false);
 
-    expect(ServiceConfig.navigationBarAnimationsEnabled, isFalse);
+    expect(ServiceConfig.navigationBarHapticsEnabled, isFalse);
     expect(
-      ServiceConfig.navigationBarAnimationsEnabledNotifier.value,
+      ServiceConfig.navigationBarHapticsEnabledNotifier.value,
       isFalse,
     );
     expect(
       ServiceConfig.sharedPreferences!
-          .getBool(PreferencesKeys.enableNavigationBarAnimations),
+          .getBool(PreferencesKeys.enableNavigationBarHaptics),
       isFalse,
     );
   });

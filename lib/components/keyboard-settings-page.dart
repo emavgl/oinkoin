@@ -1,3 +1,4 @@
+import 'package:piggybank/components/floating-bar/floating-bar-body.dart';
 import 'package:flutter/material.dart';
 import 'package:piggybank/i18n.dart';
 import 'package:piggybank/services/service-config.dart';
@@ -142,6 +143,7 @@ class _KeyboardSettingsPageState extends State<KeyboardSettingsPage> {
     return Scaffold(
       appBar: AppBar(title: Text('Keyboard Settings'.i18n)),
       body: SingleChildScrollView(
+        padding: EdgeInsets.only(bottom: bottomBarClearance(context)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

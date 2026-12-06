@@ -1,3 +1,4 @@
+import 'package:piggybank/components/floating-bar/floating-bar-body.dart';
 import 'package:flutter/material.dart';
 import 'package:piggybank/helpers/list-utility-functions.dart';
 import 'package:piggybank/i18n.dart';
@@ -346,6 +347,9 @@ class ProfilesPageState extends State<ProfilesPage> {
               ],
             ),
       body: ReorderableListView.builder(
+        padding: EdgeInsets.only(
+          bottom: bottomBarClearance(context) + bottomBarFabSpace,
+        ),
         buildDefaultDragHandles: false,
         itemCount: displayedProfiles.length,
         onReorderItem: _onReorder,

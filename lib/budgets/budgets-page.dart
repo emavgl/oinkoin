@@ -1,3 +1,4 @@
+import 'package:piggybank/components/floating-bar/floating-bar-body.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -333,7 +334,10 @@ class BudgetsPageState extends State<BudgetsPage> {
     return RefreshIndicator(
       onRefresh: _loadData,
       child: ListView.builder(
-        padding: const EdgeInsets.only(top: 8, bottom: 88),
+        padding: withBottomBarClearance(
+          context,
+          const EdgeInsets.only(top: 8, bottom: 88),
+        ),
         itemCount: budgets.length,
         itemBuilder: (context, index) => _buildBudgetCard(budgets[index]),
       ),
@@ -971,7 +975,7 @@ class _BudgetDetailPageState extends State<BudgetDetailPage> {
                     walletCurrencyMap: _walletCurrencyMap,
                     onListBackCallback: _loadData,
                   ),
-                const SliverToBoxAdapter(child: SizedBox(height: 75)),
+                const SliverToBoxAdapter(child: BottomBarSpacer(extra: bottomBarFabSpace)),
               ],
             ),
     );
@@ -1367,7 +1371,10 @@ class _CreateBudgetPageState extends State<CreateBudgetPage> {
     return Form(
       key: type == BudgetType.expense ? _expenseFormKey : _savingFormKey,
       child: ListView(
-        padding: const EdgeInsets.only(bottom: 24),
+        padding: withBottomBarClearance(
+          context,
+          const EdgeInsets.only(bottom: 24),
+        ),
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),

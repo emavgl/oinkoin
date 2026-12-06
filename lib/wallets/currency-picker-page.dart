@@ -1,3 +1,4 @@
+import 'package:piggybank/components/floating-bar/floating-bar-body.dart';
 import 'package:flutter/material.dart';
 import 'package:piggybank/i18n.dart';
 import 'package:piggybank/models/currency.dart';
@@ -278,6 +279,10 @@ class _CurrencyPickerPageState extends State<CurrencyPickerPage> {
                     ),
                   )
                 : ListView.builder(
+                    padding: EdgeInsets.only(
+                      bottom:
+                          bottomBarClearance(context) + bottomBarFabSpace,
+                    ),
                     itemCount: filtered.length,
                     itemBuilder: (context, index) {
                       final code = filtered[index];

@@ -1,3 +1,4 @@
+import 'package:piggybank/components/floating-bar/floating-bar-body.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:piggybank/helpers/banner-image-service.dart';
@@ -120,7 +121,7 @@ class _MonthlyBannerPageState extends State<MonthlyBannerPage> {
     return Scaffold(
       appBar: AppBar(title: Text("Monthly banner".i18n)),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: withBottomBarClearance(context, const EdgeInsets.all(16)),
         children: [
           Text(
             "Tap a month to choose its banner image. Long-press to preview."

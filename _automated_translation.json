@@ -7,8 +7,8 @@
       "verified": "Context researched and documented",
       "skip": "Should not be translated (brand names, technical terms, or intentionally English)"
     },
-    "last_updated": "2026-12-03",
-    "total_keys": 625
+    "last_updated": "2026-12-04",
+    "total_keys": 633
   },
   "keys": {
     " and all its records, wallets and recurrent patterns?": {
@@ -438,16 +438,6 @@
       "component": "Feature list bullet point",
       "meaning": "Indicates that the listed Pro features are only examples and that the app includes additional Pro functionality",
       "notes": "Keep concise and preserve the ellipsis",
-      "status": "verified"
-    },
-    "Animate navigation bar": {
-      "key": "Animate navigation bar",
-      "context": "Toggle for enabling the custom animated icons when selecting bottom navigation destinations",
-      "file": "lib/settings/customization-page.dart",
-      "page": "Settings > Customization > Appearance",
-      "component": "SwitchCustomizationItem",
-      "meaning": "Controls whether Home, Wallets, Categories, Budgets, and Settings navigation icons use their custom selection animations",
-      "notes": "Enabled by default. When disabled, icons switch between outlined and filled states without the custom motion.",
       "status": "verified"
     },
     "Announcements": {
@@ -3832,16 +3822,6 @@
       "meaning": "Header above installed budget instances",
       "notes": "Lists live launcher instances."
     },
-    "Play animations when selecting navigation tabs": {
-      "key": "Play animations when selecting navigation tabs",
-      "context": "Explanatory subtitle for the navigation bar animation toggle",
-      "file": "lib/settings/customization-page.dart",
-      "page": "Settings > Customization > Appearance",
-      "component": "SwitchCustomizationItem subtitle",
-      "meaning": "Explains that the switch controls motion played when the user selects a bottom navigation tab",
-      "notes": "Keep concise and action-oriented.",
-      "status": "verified"
-    },
     "Please enter a budget name.": {
       "key": "Please enter a budget name.",
       "context": "Validation message for an empty budget name field",
@@ -6282,6 +6262,106 @@
       "component": "Text representation",
       "meaning": "The underscore character (_) used in strings",
       "notes": "Used for customizing string separators - translate as the actual character name",
+      "status": "verified"
+    },
+    "Haptic feedback": {
+      "key": "Haptic feedback",
+      "context": "Toggle for the tactile feedback (short vibration) played when a tab of the floating bottom bar is tapped",
+      "file": "lib/settings/customization-page.dart",
+      "page": "Settings > Customization > Appearance",
+      "component": "SwitchCustomizationItem",
+      "meaning": "Controls whether tapping a tab in the bottom navigation bar makes the phone vibrate briefly",
+      "notes": "Enabled by default. Use the platform term for haptic/tactile feedback (e.g. 'Feedback aptico', 'Haptisches Feedback', 'Retour haptique'). It is a short selection click, not a notification vibration.",
+      "status": "verified"
+    },
+    "Vibrate briefly when tapping a navigation tab": {
+      "key": "Vibrate briefly when tapping a navigation tab",
+      "context": "Subtitle of the 'Haptic feedback' switch in the customization page, explaining what the setting does",
+      "file": "lib/settings/customization-page.dart",
+      "page": "Settings > Customization > Appearance",
+      "component": "SwitchCustomizationItem subtitle",
+      "meaning": "Describes a short vibration when the user taps a bottom navigation tab",
+      "notes": "Keep 'navigation tab' consistent with the existing translations of 'Animate navigation bar' / 'Play animations when selecting navigation tabs' in each locale (e.g. 'scheda', 'separador', 'Gezinme çubuğu', '导航标签').",
+      "status": "verified"
+    },
+    "Floating bar shape": {
+      "key": "Floating bar shape",
+      "context": "Group of sliders tuning the floating bottom bar's look",
+      "file": "lib/settings/customization-page.dart",
+      "page": "Settings > Customization > Appearance",
+      "component": "SliderCustomizationItem group",
+      "meaning": "Section title for the blur, opacity, corner radius and edge margin sliders",
+      "notes": "Only relevant while the floating bar is on; the sliders are greyed out otherwise. Shape, not colour.",
+      "status": "verified"
+    },
+    "Tune the blur, opacity, corner radius and edge margin of the floating bar": {
+      "key": "Tune the blur, opacity, corner radius and edge margin of the floating bar",
+      "context": "Subtitle of the 'Floating bar shape' sliders",
+      "file": "lib/settings/customization-page.dart",
+      "page": "Settings > Customization > Appearance",
+      "component": "SliderCustomizationItem group subtitle",
+      "meaning": "Explains what the four sliders under it change",
+      "notes": "Keep the four nouns consistent with the individual slider labels in the same locale.",
+      "status": "verified"
+    },
+    "Blur": {
+      "key": "Blur",
+      "context": "Slider label: gaussian blur of the content behind the floating bar",
+      "file": "lib/settings/customization-page.dart",
+      "page": "Settings > Customization > Appearance",
+      "component": "SliderCustomizationItem title",
+      "meaning": "How strongly the bar blurs what scrolls under it",
+      "notes": "Single word where possible; the same term used for image blur.",
+      "status": "verified"
+    },
+    "Opacity": {
+      "key": "Opacity",
+      "context": "Slider label: opacity of the floating bar's fill, shown as a percentage",
+      "file": "lib/settings/customization-page.dart",
+      "page": "Settings > Customization > Appearance",
+      "component": "SliderCustomizationItem title",
+      "meaning": "How see-through the bar's glass is",
+      "notes": "Value is displayed as '40%'. Not about the whole widget's alpha.",
+      "status": "verified"
+    },
+    "Corner radius": {
+      "key": "Corner radius",
+      "context": "Slider label: corner radius of the floating bar",
+      "file": "lib/settings/customization-page.dart",
+      "page": "Settings > Customization > Appearance",
+      "component": "SliderCustomizationItem title",
+      "meaning": "How rounded the bar's corners are; high values make a capsule",
+      "notes": "Numerical UI term; use the same wording as in design tools.",
+      "status": "verified"
+    },
+    "Edge margin": {
+      "key": "Edge margin",
+      "context": "Slider label: distance between the floating bar and the screen edges",
+      "file": "lib/settings/customization-page.dart",
+      "page": "Settings > Customization > Appearance",
+      "component": "SliderCustomizationItem title",
+      "meaning": "How far the bar floats from the left, right and bottom edges",
+      "notes": "Not a page margin; it is the gap around the floating bar.",
+      "status": "verified"
+    },
+    "Restore defaults": {
+      "key": "Restore defaults",
+      "context": "Button in the app bar of the floating bottom bar settings page; it puts every setting on that page back to its default (bar enabled, labels automatic, blur 10, opacity 40%, radius 32, edge margin 18)",
+      "file": "lib/settings/floating-bottom-bar-page.dart",
+      "page": "Settings > Customization > Floating bottom bar",
+      "component": "AppBar IconButton tooltip",
+      "meaning": "Reset this page's options to their factory values",
+      "notes": "Scope is this page only, not the whole app; keep it shorter than 'Restore all the default configurations' which resets everything.",
+      "status": "verified"
+    },
+    "Sample movements, only to see the floating bar over some content": {
+      "key": "Sample movements, only to see the floating bar over some content",
+      "context": "Heading above three made-up record rows at the bottom of the floating bottom bar settings page",
+      "file": "lib/settings/floating-bottom-bar-page.dart",
+      "page": "Settings > Customization > Floating bottom bar",
+      "component": "Text above the sample rows",
+      "meaning": "Tells the user those rows are fake and only there to show the floating bar over some content",
+      "notes": "They are not the user's data: keep 'sample/example' explicit. The rows only appear while the floating bar is enabled.",
       "status": "verified"
     }
   }

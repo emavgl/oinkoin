@@ -20,6 +20,7 @@ import 'package:piggybank/settings/constants/preferences-options.dart';
 import 'package:piggybank/settings/monthly-banner-page.dart';
 import 'package:piggybank/settings/preferences-utils.dart';
 import 'package:piggybank/settings/style.dart';
+import 'package:piggybank/settings/floating-bottom-bar-page.dart';
 import 'package:piggybank/settings/switch-customization-item.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -521,15 +522,22 @@ class CustomizationPageState extends State<CustomizationPage> {
       ),
       _CustomizationOption(
         section: "Appearance",
-        title: "Animate navigation bar",
-        subtitle: "Play animations when selecting navigation tabs",
-        builder: () => SwitchCustomizationItem(
-          title: "Animate navigation bar".i18n,
-          subtitle: "Play animations when selecting navigation tabs".i18n,
-          switchValue: ServiceConfig.navigationBarAnimationsEnabled,
-          sharedConfigKey: PreferencesKeys.enableNavigationBarAnimations,
-          onChanged: (value) =>
-              ServiceConfig.setNavigationBarAnimationsEnabled(value),
+        title: "Floating bottom bar",
+        subtitle: "Use the floating bar instead of the classic navigation bar",
+        builder: () => Builder(
+          builder: (context) => ClickableCustomizationItem(
+            title: "Floating bottom bar".i18n,
+            subtitle:
+                "Use the floating bar instead of the classic navigation bar"
+                    .i18n,
+            enabled: true,
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => FloatingBottomBarPage(),
+              ),
+            ),
+          ),
         ),
       ),
       _CustomizationOption(

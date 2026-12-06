@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'database/database-interface.dart';
 import 'database/sqlite-database.dart';
 import '../settings/constants/preferences-keys.dart';
+import '../settings/preferences-utils.dart';
 
 class ServiceConfig {
   /// ServiceConfig is a class that contains all the services
@@ -109,25 +110,108 @@ class ServiceConfig {
   static bool get showHomepageImage =>
       sharedPreferences?.getBool(PreferencesKeys.showHomepageImage) ?? true;
 
-  static final ValueNotifier<bool> navigationBarAnimationsEnabledNotifier =
+  static final ValueNotifier<bool> navigationBarHapticsEnabledNotifier =
       ValueNotifier(true);
 
-  static bool get navigationBarAnimationsEnabled =>
-      sharedPreferences
-          ?.getBool(PreferencesKeys.enableNavigationBarAnimations) ??
+  static bool get navigationBarHapticsEnabled =>
+      sharedPreferences?.getBool(PreferencesKeys.enableNavigationBarHaptics) ??
       true;
 
-  static void setNavigationBarAnimationsEnabled(bool value) {
+  static void setNavigationBarHapticsEnabled(bool value) {
     sharedPreferences?.setBool(
-      PreferencesKeys.enableNavigationBarAnimations,
+      PreferencesKeys.enableNavigationBarHaptics,
       value,
     );
-    navigationBarAnimationsEnabledNotifier.value = value;
+    navigationBarHapticsEnabledNotifier.value = value;
   }
 
-  static void initNavigationBarAnimationsEnabled() {
-    navigationBarAnimationsEnabledNotifier.value =
-        navigationBarAnimationsEnabled;
+  static void initNavigationBarHapticsEnabled() {
+    navigationBarHapticsEnabledNotifier.value = navigationBarHapticsEnabled;
+  }
+
+  /// Whether the bottom navigation bar floats over the pages, or is the
+  /// classic Material navigation bar docked below them.
+  static final ValueNotifier<bool> floatingBottomBarNotifier =
+      ValueNotifier<bool>(true);
+
+  static bool get floatingBottomBar =>
+      sharedPreferences?.getBool(PreferencesKeys.enableFloatingBottomBar) ??
+      true;
+
+  static void setFloatingBottomBar(bool value) {
+    sharedPreferences?.setBool(PreferencesKeys.enableFloatingBottomBar, value);
+    floatingBottomBarNotifier.value = value;
+  }
+
+  static void initFloatingBottomBar() {
+    floatingBottomBarNotifier.value = floatingBottomBar;
+  }
+
+  /// When the floating bar hides its labels: 0 automatic (follows the scroll
+  /// direction), 1 always shown, 2 always hidden.
+  static final ValueNotifier<int> bottomBarLabelsModeNotifier =
+      ValueNotifier<int>(0);
+
+  static int get bottomBarLabelsMode =>
+      sharedPreferences?.getInt(PreferencesKeys.bottomBarLabelsMode) ?? 0;
+
+  static void setBottomBarLabelsMode(int value) {
+    sharedPreferences?.setInt(PreferencesKeys.bottomBarLabelsMode, value);
+    bottomBarLabelsModeNotifier.value = value;
+  }
+
+  static void initBottomBarLabelsMode() {
+    bottomBarLabelsModeNotifier.value = bottomBarLabelsMode;
+  }
+
+  /// Bumped whenever one of the floating bar's shape preferences changes, so
+  /// listeners can rebuild without tracking four notifiers.
+  static final ValueNotifier<int> bottomBarStyleNotifier = ValueNotifier<int>(
+    0,
+  );
+
+  static int get bottomBarBlur =>
+      PreferencesUtils.getOrDefault<int>(
+        sharedPreferences!,
+        PreferencesKeys.bottomBarBlur,
+      )!;
+
+  static int get bottomBarFillOpacity =>
+      PreferencesUtils.getOrDefault<int>(
+        sharedPreferences!,
+        PreferencesKeys.bottomBarFillOpacity,
+      )!;
+
+  static int get bottomBarRadius =>
+      PreferencesUtils.getOrDefault<int>(
+        sharedPreferences!,
+        PreferencesKeys.bottomBarRadius,
+      )!;
+
+  static int get bottomBarEdgeMargin =>
+      PreferencesUtils.getOrDefault<int>(
+        sharedPreferences!,
+        PreferencesKeys.bottomBarEdgeMargin,
+      )!;
+
+  static void setBottomBarBlur(int value) {
+    sharedPreferences?.setInt(PreferencesKeys.bottomBarBlur, value);
+    bottomBarStyleNotifier.value++;
+  }
+
+  static void setBottomBarFillOpacity(int value) {
+    sharedPreferences?.setInt(PreferencesKeys.bottomBarFillOpacity, value);
+    bottomBarStyleNotifier.value++;
+  }
+
+  static void setBottomBarRadius(int value) {
+    sharedPreferences?.setInt(PreferencesKeys.bottomBarRadius, value);
+    bottomBarStyleNotifier.value++;
+  }
+
+  static void setBottomBarEdgeMargin(int value) {
+    sharedPreferences?.setInt(PreferencesKeys.bottomBarEdgeMargin, value);
+    bottomBarStyleNotifier.value++;
   }
 
   static void setShowHomepageImage(bool value) {

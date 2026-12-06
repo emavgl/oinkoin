@@ -1,3 +1,4 @@
+import 'package:piggybank/components/floating-bar/floating-bar-body.dart';
 import 'package:flutter/material.dart';
 import 'package:piggybank/helpers/records-utility-functions.dart';
 import 'package:piggybank/i18n.dart';
@@ -660,7 +661,8 @@ class WalletsTabPageState extends State<WalletsTabPage> {
                         child: Text("Show all wallets".i18n),
                       ),
                     ),
-                  const SizedBox(height: 75),
+                  // 75 keeps the last wallet clear of the FAB.
+                  const BottomBarSpacer(extra: bottomBarFabSpace),
                 ],
               ),
             ),

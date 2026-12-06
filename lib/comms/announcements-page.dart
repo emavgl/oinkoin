@@ -1,3 +1,4 @@
+import 'package:piggybank/components/floating-bar/floating-bar-body.dart';
 import 'package:flutter/material.dart';
 import 'package:piggybank/comms/communication-detail-page.dart';
 import 'package:piggybank/i18n.dart';
@@ -29,6 +30,7 @@ class AnnouncementsPage extends StatelessWidget {
           }
           final comms = snapshot.data!;
           return ListView.separated(
+            padding: EdgeInsets.only(bottom: bottomBarClearance(context)),
             itemCount: comms.length,
             separatorBuilder: (_, __) => const Divider(height: 1),
             itemBuilder: (context, index) {

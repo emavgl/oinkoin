@@ -1,3 +1,4 @@
+import 'package:piggybank/components/floating-bar/floating-bar-body.dart';
 import 'package:flutter/material.dart';
 import 'package:piggybank/services/logger.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -519,6 +520,9 @@ class _EditWalletPageState extends State<EditWalletPage> {
       appBar: _getAppBar(),
       resizeToAvoidBottomInset: false,
       body: SingleChildScrollView(
+        padding: EdgeInsets.only(
+          bottom: bottomBarClearance(context) + bottomBarFabSpace,
+        ),
         child: Form(
           key: _formKey,
           child: Column(

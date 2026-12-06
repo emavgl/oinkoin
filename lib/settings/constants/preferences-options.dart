@@ -210,6 +210,13 @@ class PreferencesOptions {
         "Black".i18n: 2,
       };
 
+  /// When the floating bottom bar hides its labels.
+  static Map<String, int> get bottomBarLabelsMode => {
+        "Auto".i18n: 0,
+        "Always shown".i18n: 1,
+        "Always hidden".i18n: 2,
+      };
+
   static Map<String, int> get walletBalanceMode => {
         "Always the latest value".i18n: 0,
         "Value at the end of the time interval".i18n: 1,

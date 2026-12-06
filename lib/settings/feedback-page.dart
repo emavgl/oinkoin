@@ -1,3 +1,4 @@
+import 'package:piggybank/components/floating-bar/floating-bar-body.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -133,6 +134,7 @@ class FeedbackPage extends StatelessWidget {
         title: Text("Support".i18n),
       ),
       body: SingleChildScrollView(
+        padding: EdgeInsets.only(bottom: bottomBarClearance(context)),
         child: Align(
           alignment: Alignment.center,
           child: Column(

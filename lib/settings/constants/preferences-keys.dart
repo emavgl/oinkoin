@@ -73,8 +73,15 @@ class PreferencesKeys {
   // Appearance
   static const colorizeAmounts = 'colorizeAmounts';
   static const showHomepageImage = 'showHomepageImage';
-  static const enableNavigationBarAnimations =
-      'enableNavigationBarAnimations';
+  static const enableNavigationBarHaptics = 'enableNavigationBarHaptics';
+  static const enableFloatingBottomBar = 'enableFloatingBottomBar';
+  static const bottomBarLabelsMode = 'bottomBarLabelsMode';
+
+  // Floating bottom bar shape. Fill opacity is a percentage.
+  static const bottomBarBlur = 'bottomBarBlur';
+  static const bottomBarFillOpacity = 'bottomBarFillOpacity';
+  static const bottomBarRadius = 'bottomBarRadius';
+  static const bottomBarEdgeMargin = 'bottomBarEdgeMargin';
 
   // Privacy mode arms hiding of monetary amounts (eye button and
   // tap-to-hide). Display-only, safe to carry over via portable backup.

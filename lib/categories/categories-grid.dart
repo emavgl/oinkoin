@@ -1,3 +1,4 @@
+import 'package:piggybank/components/floating-bar/floating-bar-body.dart';
 import 'package:flutter/material.dart';
 import 'package:piggybank/models/category.dart';
 import 'package:piggybank/records/edit-record-page.dart';
@@ -136,7 +137,10 @@ class CategoriesGridState extends State<CategoriesGrid> {
         return enableManualSorting;
       },
       childAspectRatio: (itemWidth / itemHeight),
-      padding: EdgeInsets.only(top: 10),
+      padding: withBottomBarClearance(
+        context,
+        const EdgeInsets.only(top: 10, bottom: 20),
+      ),
       crossAxisSpacing: 5.0,
       mainAxisSpacing: 5.0,
       maxCrossAxisExtent: size.width / 4,
@@ -155,6 +159,7 @@ class CategoriesGridState extends State<CategoriesGrid> {
     return LayoutBuilder(
       builder: (context, constraints) {
         return SingleChildScrollView(
+          padding: EdgeInsets.only(bottom: bottomBarClearance(context)),
           child: ConstrainedBox(
             constraints: BoxConstraints(
               minHeight: constraints.maxHeight - 20,

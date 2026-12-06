@@ -1,3 +1,4 @@
+import 'package:piggybank/components/floating-bar/floating-bar-body.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:piggybank/i18n.dart';
@@ -47,7 +48,10 @@ class CommunicationDetailPage extends StatelessWidget {
             return Center(child: Text('Could not load this announcement'.i18n));
           }
           return SingleChildScrollView(
-            padding: const EdgeInsets.all(16.0),
+            padding: withBottomBarClearance(
+              context,
+              const EdgeInsets.all(16.0),
+            ),
             child: MarkdownBody(
               data: snapshot.data!,
               onTapLink: (text, href, title) {

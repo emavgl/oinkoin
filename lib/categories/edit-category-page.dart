@@ -1,3 +1,4 @@
+import 'package:piggybank/components/floating-bar/floating-bar-body.dart';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:piggybank/components/icon_color_picker_section.dart';
@@ -300,6 +301,9 @@ class EditCategoryPageState extends State<EditCategoryPage> {
       appBar: _getAppBar() as PreferredSizeWidget?,
       resizeToAvoidBottomInset: false,
       body: SingleChildScrollView(
+        padding: EdgeInsets.only(
+          bottom: bottomBarClearance(context) + bottomBarFabSpace,
+        ),
         child: Column(
           children: <Widget>[
             _getPreviewAndTitleCard(),

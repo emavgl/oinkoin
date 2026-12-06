@@ -1,3 +1,4 @@
+import 'package:piggybank/components/floating-bar/floating-bar-body.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -153,6 +154,7 @@ class _CurrencyConversionRatesPageState
       ..sort();
 
     return SingleChildScrollView(
+      padding: EdgeInsets.only(bottom: bottomBarClearance(context)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

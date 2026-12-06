@@ -65,7 +65,14 @@ class PreferencesDefaultValues {
         true, // Default to show currency symbols
     PreferencesKeys.colorizeAmounts: false, // Default to disabled
     PreferencesKeys.showHomepageImage: true, // Default to enabled
-    PreferencesKeys.enableNavigationBarAnimations: true,
+    PreferencesKeys.enableNavigationBarHaptics: true,
+    PreferencesKeys.enableFloatingBottomBar: true,
+    // 0 = automatic (labels follow the scroll direction)
+    PreferencesKeys.bottomBarLabelsMode: 0,
+    PreferencesKeys.bottomBarBlur: 15,
+    PreferencesKeys.bottomBarFillOpacity: 40,
+    PreferencesKeys.bottomBarRadius: 32,
+    PreferencesKeys.bottomBarEdgeMargin: 18,
     PreferencesKeys.privacyMode: false, // Default to feature disarmed
     PreferencesKeys.privacyModeHidden: false, // Default to visible amounts
     PreferencesKeys.privacyModeOnStart:

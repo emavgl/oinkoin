@@ -1,3 +1,4 @@
+import 'package:piggybank/components/floating-bar/floating-bar-body.dart';
 import 'package:flutter/material.dart';
 import 'package:piggybank/i18n.dart';
 import 'package:piggybank/models/currency.dart';
@@ -84,7 +85,10 @@ class _AddCustomCurrencyPageState extends State<AddCustomCurrencyPage> {
       body: Form(
         key: _formKey,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
+          padding: withBottomBarClearance(
+            context,
+            const EdgeInsets.fromLTRB(16, 16, 16, 16 + bottomBarFabSpace),
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

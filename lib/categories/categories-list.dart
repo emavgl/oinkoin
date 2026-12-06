@@ -1,3 +1,4 @@
+import 'package:piggybank/components/floating-bar/floating-bar-body.dart';
 import 'package:flutter/material.dart';
 import 'package:piggybank/models/category.dart';
 import 'package:piggybank/categories/edit-category-page.dart';
@@ -30,7 +31,11 @@ class CategoriesListState extends State<CategoriesList> {
     return ListView.separated(
       separatorBuilder: (context, index) => Divider(thickness: 0.5),
       itemCount: widget.categories.length,
-      padding: const EdgeInsets.all(6.0),
+      // The page has an "add category" button: keep the last row above it.
+      padding: withBottomBarClearance(
+        context,
+        const EdgeInsets.fromLTRB(6, 6, 6, 6 + bottomBarFabSpace),
+      ),
       itemBuilder: /*1*/ (context, i) {
         return _buildCategory(widget.categories[i]!);
       },

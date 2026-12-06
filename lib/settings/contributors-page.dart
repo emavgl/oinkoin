@@ -1,3 +1,4 @@
+import 'package:piggybank/components/floating-bar/floating-bar-body.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -46,7 +47,10 @@ class ContributorsPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text('Contributors'.i18n)),
       body: ListView(
-        padding: const EdgeInsets.symmetric(vertical: 16),
+        padding: withBottomBarClearance(
+          context,
+          const EdgeInsets.symmetric(vertical: 16),
+        ),
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
