@@ -66,8 +66,8 @@ class FloatingBottomBarPageState extends State<FloatingBottomBarPage> {
     _read();
   }
 
-  /// Pulls the current values back in, so the "restore defaults" button and
-  /// the playground both land here too.
+  /// Pulls the current values back in, so the "restore defaults" button lands
+  /// here too.
   void _read() {
     if (!mounted) return;
     setState(() {

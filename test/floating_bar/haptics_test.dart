@@ -55,8 +55,7 @@ void main() {
                 colorScheme: theme.colorScheme,
                 selectedIndex: index,
                 onSelected: (i) => setState(() => index = i),
-                onLongPressed: (_) {},
-                children: const [
+                  children: const [
                   BottomBarItem(
                     label: Text('Home'),
                     icon: Icon(Icons.home_outlined),

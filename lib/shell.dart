@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_floating_bottom_bar/flutter_floating_bottom_bar.dart';
@@ -14,7 +13,6 @@ import 'package:piggybank/components/floating-bar/floating-bar-items.dart';
 import 'package:piggybank/components/floating-bar/floating-bar-tuning.dart';
 import 'package:piggybank/components/tab-destination.dart';
 import 'package:piggybank/components/tab-route-tracker.dart';
-import 'package:piggybank/debug/floating-bar-playground.dart';
 import 'package:piggybank/helpers/amount-input-utils.dart';
 import 'package:piggybank/i18n.dart';
 import 'package:piggybank/records/records-page.dart';
@@ -43,9 +41,8 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
   final BottomBarController _bottomBarController = BottomBarController();
 
   /// Base look of the floating bottom bar. The blur, opacity, corner radius
-  /// and edge margin come from the settings on top of it, and the playground
-  /// (long-press any tab outside release builds) can change all of them live.
-  FloatingBarTuning _bottomBarTuning = FloatingBarTuning.oneUiMatte;
+  /// and edge margin come from the settings on top of it.
+  final FloatingBarTuning _bottomBarTuning = FloatingBarTuning.oneUiMatte;
 
   /// [_bottomBarTuning] with the shape the user picked in the settings.
   FloatingBarTuning get _barTuning => _bottomBarTuning.copyWith(
@@ -55,8 +52,8 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
         offset: ServiceConfig.bottomBarEdgeMargin.toDouble(),
       );
 
-  /// Whether the bar drops its labels (like Revolut's dock). Driven by the
-  /// scroll direction of the visible page.
+  /// Whether the bar drops its labels and shows the compact shape. Driven by
+  /// the scroll direction of the visible page.
   final ValueNotifier<bool> _barCompact = ValueNotifier<bool>(false);
 
   /// Whether the floating bar has to stay out of the way: a keyboard is up, or
@@ -202,31 +199,9 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
     super.dispose();
   }
 
-  /// Opens the floating bar variant panel. Debug and profile builds only, so
-  /// a release build keeps a plain long-press.
-  void _openBottomBarPlayground(int _) {
-    if (kReleaseMode) return;
-    showFloatingBarPlayground(
-      context,
-      tuning: _barTuning,
-      onChanged: (tuning) {
-        if (!mounted) return;
-        setState(() => _bottomBarTuning = tuning);
-        // The four knobs the settings also expose are written back, so what
-        // the playground shows survives a restart.
-        ServiceConfig.setBottomBarBlur(tuning.blur.round());
-        ServiceConfig.setBottomBarFillOpacity(
-          (tuning.fillOpacity * 100).round(),
-        );
-        ServiceConfig.setBottomBarRadius(tuning.radius.round());
-        ServiceConfig.setBottomBarEdgeMargin(tuning.offset.round());
-      },
-    );
-  }
-
   /// Drops the labels while the page scrolls down, and brings them back only
   /// when it scrolls up again. Standing still, reaching either end of the list
-  /// and flinging all leave the bar as it is, like Revolut's dock.
+  /// and flinging all leave the bar as it is.
   bool _handleShellScroll(ScrollNotification notification) {
     if (FloatingBarLabels.fromIndex(
           ServiceConfig.bottomBarLabelsModeNotifier.value,
@@ -590,7 +565,6 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
                                 walletsEnabled,
                                 budgetsEnabled,
                               ),
-                              onLongPressed: _openBottomBarPlayground,
                               onScroll: _handleShellScroll,
                               compact: labelsMode.hidesLabels(
                                 scrolledDown: scrolledDown,

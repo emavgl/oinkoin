@@ -148,11 +148,10 @@ const EdgeInsets _itemPadding = EdgeInsets.symmetric(
 
 /// Air the selection pill keeps from the item's own box, on every side.
 ///
-/// Revolut's proportions: the pill is the item's height minus this air above
-/// and below, and twice the distance from the bar's edge to the item's centre
-/// minus this air across, so it fills the item and stays symmetric in both
-/// directions. Kept small enough that a full-width label still clears the
-/// capsule's edges.
+/// The pill is the item's height minus this air above and below, and twice the
+/// distance from the bar's edge to the item's centre minus this air across, so
+/// it fills the item and stays symmetric in both directions. Kept small enough
+/// that a full-width label still clears the capsule's edges.
 const double _pillAir = 2;
 
 /// Widest slot the pill is sized against, so a tablet bar does not end up with
@@ -223,7 +222,6 @@ Widget floatingBarItems({
   required List<Widget> children,
   required int selectedIndex,
   required ValueChanged<int> onSelected,
-  required ValueChanged<int> onLongPressed,
   required FloatingBarTuning tuning,
   required ColorScheme colorScheme,
   required bool compact,
@@ -239,7 +237,6 @@ Widget floatingBarItems({
       return BottomBarItems(
         selectedIndex: selectedIndex,
         onSelected: onSelected,
-        onLongPressed: onLongPressed,
         // The labels are always in the tree: each one folds itself away when
         // the bar collapses, so the items animate instead of being swapped.
         labelBehavior: BottomBarLabelBehavior.alwaysShow,

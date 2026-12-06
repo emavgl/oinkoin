@@ -29,7 +29,6 @@ void main() {
           colorScheme: ThemeData(useMaterial3: true).colorScheme,
           selectedIndex: 0,
           onSelected: (_) {},
-          onLongPressed: (_) {},
           children: const [
             BottomBarItem(label: Text('Home'), icon: Icon(Icons.home)),
           ],

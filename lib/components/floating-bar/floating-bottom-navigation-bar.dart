@@ -21,7 +21,6 @@ class FloatingBottomNavigationBar extends StatelessWidget {
     required this.destinations,
     required this.selectedIndex,
     required this.onSelected,
-    required this.onLongPressed,
     required this.onScroll,
     required this.compact,
     required this.insetHidden,
@@ -44,9 +43,6 @@ class FloatingBottomNavigationBar extends StatelessWidget {
 
   /// Called with the index in [destinations] of the tab that was tapped.
   final ValueChanged<int> onSelected;
-
-  /// Called with the same index on a long press (the debug panel).
-  final ValueChanged<int> onLongPressed;
 
   /// Sees the pages' scroll notifications; returns false so the bar can see
   /// them too.
@@ -102,7 +98,6 @@ class FloatingBottomNavigationBar extends StatelessWidget {
         colorScheme: theme.colorScheme,
         selectedIndex: selectedIndex,
         onSelected: onSelected,
-        onLongPressed: onLongPressed,
         children: <Widget>[
           for (int i = 0; i < destinations.length; i++)
             _item(destinations[i], isSelected: i == selectedIndex),
