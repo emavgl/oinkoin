@@ -1,0 +1,4 @@
+Tag filters now support AND, OR, NOT and NOT ALL. Choose how the selected tags combine, and whether categories and tags combine with AND or OR. The same filter is available in Records and in budget creation, and budgets remember their choice.
+
+The filter dialog now uses consistent dropdowns, shows a live expression preview, and its labels and preview are fully translated.
+

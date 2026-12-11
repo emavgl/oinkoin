@@ -1,6 +1,4 @@
-The navigation bar floats over the pages now: a matte glass surface with a pill behind the current tab, labels that fold away while you scroll down, and a light vibration on every tab tap.
+Tag filters now support AND, OR, NOT and NOT ALL. Choose how the selected tags combine, and whether categories and tags combine with AND or OR. The same filter is available in Records and in budget creation, and budgets remember their choice.
 
-You pick its shape: Settings > Customization > Floating bottom bar sets blur, opacity, corner radius and edge margin, or brings back the classic bar.
-
-It steps aside on the pages you open from a tab and while a keyboard is up, and pages keep clear of it and of your phone's navigation buttons.
+The filter dialog now uses consistent dropdowns, shows a live expression preview, and its labels and preview are fully translated.
 
