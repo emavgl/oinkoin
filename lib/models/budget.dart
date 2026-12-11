@@ -4,6 +4,7 @@ import 'package:piggybank/models/budget-type.dart';
 import 'package:piggybank/models/category-type.dart';
 import 'package:piggybank/models/model.dart';
 import 'package:piggybank/models/recurrent-period.dart';
+import 'package:piggybank/models/tag-logic.dart';
 import 'package:piggybank/services/service-config.dart';
 
 class Budget extends Model {
@@ -17,10 +18,22 @@ class Budget extends Model {
   int? customIntervalValue;
   CustomIntervalUnit? customIntervalUnit;
   List<String> categoryNames;
+
+  /// Tags selected by the tag condition.
   List<String> tags;
+
+  /// Operator for [tags]: AND, OR, NOT or NOT ALL.
+  TagLogic tagLogic;
+
+  /// Tags excluded by the previous single-group NOT filter. Kept only so
+  /// existing budgets and backups keep their original meaning.
+  List<String> legacyExcludedTags;
+
+  /// Operator for [legacyExcludedTags].
+  TagLogic legacyExcludedTagLogic;
+
   List<int> walletIds;
   bool categoryTagOrLogic;
-  bool tagOrLogic;
   bool isArchived;
   int? profileId;
   String timeZoneName;
@@ -37,14 +50,17 @@ class Budget extends Model {
     this.customIntervalUnit,
     List<String>? categoryNames,
     List<String>? tags,
+    this.tagLogic = TagLogic.and,
+    List<String>? legacyExcludedTags,
+    this.legacyExcludedTagLogic = TagLogic.not,
     List<int>? walletIds,
-    this.categoryTagOrLogic = true,
-    this.tagOrLogic = false,
+    this.categoryTagOrLogic = false,
     this.isArchived = false,
     this.profileId,
     String? timeZoneName,
   })  : categoryNames = categoryNames ?? [],
         tags = tags ?? [],
+        legacyExcludedTags = legacyExcludedTags ?? [],
         walletIds = walletIds ?? [],
         timeZoneName = timeZoneName ?? ServiceConfig.localTimezone;
 
@@ -53,6 +69,81 @@ class Budget extends Model {
   CategoryType get recordCategoryType => budgetType == BudgetType.expense
       ? CategoryType.expense
       : CategoryType.income;
+
+  static List<String> _decodeStringList(Object? value) {
+    if (value == null) return [];
+    if (value is String) {
+      try {
+        final decoded = jsonDecode(value);
+        if (decoded is List) return decoded.whereType<String>().toList();
+      } catch (_) {
+        // Fall back to the legacy comma-separated representation.
+        return value
+            .split(',')
+            .map((item) => item.trim())
+            .where((item) => item.isNotEmpty)
+            .toList();
+      }
+    }
+    if (value is List) return value.whereType<String>().toList();
+    return [];
+  }
+
+  static List<int> _decodeIntList(Object? value) {
+    if (value == null) return [];
+    Object? decoded = value;
+    if (value is String) {
+      try {
+        decoded = jsonDecode(value);
+      } catch (_) {
+        decoded = null;
+      }
+    }
+    if (decoded is List) {
+      return decoded.whereType<num>().map((item) => item.toInt()).toList();
+    }
+    return [];
+  }
+
+  /// Decodes the current tag filter and migrates the single-group NOT format
+  /// used by early builds into the legacy exclusion fields.
+  static ({
+    List<String> tags,
+    TagLogic tagLogic,
+    List<String> legacyExcludedTags,
+    TagLogic legacyExcludedTagLogic,
+  }) _decodeTagFilter(Map<String, dynamic> map) {
+    final storedTagLogic =
+        TagLogic.fromStoredValue(map['tag_or_logic'] as int?);
+    var tags = _decodeStringList(map['tags']);
+    var legacyExcludedTags = _decodeStringList(map['excluded_tags']);
+    var legacyExcludedTagLogic =
+        TagLogic.fromStoredValue(map['excluded_tag_logic'] as int?);
+
+    // The first NOT implementation stored a single excluded group in `tags`
+    // plus a NOT/NOT ALL value in `tag_or_logic`, and had no separate
+    // `excluded_tags` key. In those backups that value means "excluded tags",
+    // so move the group into the legacy exclusion fields. The current format
+    // always writes `excluded_tags` and uses NOT/NOT ALL as the tag operator.
+    final hasTagGroupsFormat = map.containsKey('excluded_tags');
+    final isLegacyExclusion =
+        !hasTagGroupsFormat && !storedTagLogic.isAndOr;
+    if (isLegacyExclusion) {
+      legacyExcludedTags = {...legacyExcludedTags, ...tags}.toList();
+      legacyExcludedTagLogic = storedTagLogic;
+      tags = [];
+    }
+    final tagLogic = isLegacyExclusion ? TagLogic.and : storedTagLogic;
+    if (!legacyExcludedTagLogic.isNotOrNotAll) {
+      legacyExcludedTagLogic = TagLogic.not;
+    }
+    return (
+      tags: tags,
+      tagLogic: tagLogic,
+      legacyExcludedTags: legacyExcludedTags,
+      legacyExcludedTagLogic: legacyExcludedTagLogic,
+    );
+  }
 
   Map<String, dynamic> toMap() {
     return {
@@ -67,9 +158,14 @@ class Budget extends Model {
       'custom_interval_unit': customIntervalUnit?.index,
       'category_names': jsonEncode(categoryNames),
       'tags': jsonEncode(tags),
+      'excluded_tags': jsonEncode(legacyExcludedTags),
       'wallet_ids': jsonEncode(walletIds),
       'category_tag_or_logic': categoryTagOrLogic ? 1 : 0,
-      'tag_or_logic': tagOrLogic ? 1 : 0,
+      // Tag operator: 0 = AND, 1 = OR, 2 = NOT, 3 = NOT ALL.
+      'tag_or_logic': tagLogic.index,
+      'excluded_tag_logic': legacyExcludedTagLogic.isNotOrNotAll
+          ? legacyExcludedTagLogic.index
+          : TagLogic.not.index,
       'is_archived': isArchived ? 1 : 0,
       'profile_id': profileId,
       'timezone': timeZoneName,
@@ -77,45 +173,12 @@ class Budget extends Model {
   }
 
   static Budget fromMap(Map<String, dynamic> map) {
-    List<String> decodeStringList(Object? value) {
-      if (value == null) return [];
-      if (value is String) {
-        try {
-          final decoded = jsonDecode(value);
-          if (decoded is List) return decoded.whereType<String>().toList();
-        } catch (_) {
-          // Fall back to the legacy comma-separated representation.
-          return value
-              .split(',')
-              .map((item) => item.trim())
-              .where((item) => item.isNotEmpty)
-              .toList();
-        }
-      }
-      if (value is List) return value.whereType<String>().toList();
-      return [];
-    }
-
-    List<int> decodeIntList(Object? value) {
-      if (value == null) return [];
-      Object? decoded = value;
-      if (value is String) {
-        try {
-          decoded = jsonDecode(value);
-        } catch (_) {
-          decoded = null;
-        }
-      }
-      if (decoded is List) {
-        return decoded.whereType<num>().map((item) => item.toInt()).toList();
-      }
-      return [];
-    }
-
     final startMillis = map['start_date'] as int;
     final endMillis = map['end_date'] as int?;
     final recurrentIndex = map['recurrent_period'] as int?;
     final customUnitIndex = map['custom_interval_unit'] as int?;
+
+    final tagFilter = _decodeTagFilter(map);
 
     return Budget(
       id: map['id'] as int?,
@@ -135,11 +198,13 @@ class Budget extends Model {
       customIntervalUnit: customUnitIndex == null
           ? null
           : CustomIntervalUnit.values[customUnitIndex],
-      categoryNames: decodeStringList(map['category_names']),
-      tags: decodeStringList(map['tags']),
-      walletIds: decodeIntList(map['wallet_ids']),
-      categoryTagOrLogic: (map['category_tag_or_logic'] as int? ?? 1) == 1,
-      tagOrLogic: (map['tag_or_logic'] as int? ?? 0) == 1,
+      categoryNames: _decodeStringList(map['category_names']),
+      tags: tagFilter.tags,
+      legacyExcludedTags: tagFilter.legacyExcludedTags,
+      walletIds: _decodeIntList(map['wallet_ids']),
+      categoryTagOrLogic: (map['category_tag_or_logic'] as int? ?? 0) == 1,
+      tagLogic: tagFilter.tagLogic,
+      legacyExcludedTagLogic: tagFilter.legacyExcludedTagLogic,
       isArchived: (map['is_archived'] as int? ?? 0) == 1,
       profileId: map['profile_id'] as int?,
       timeZoneName: map['timezone'] as String?,

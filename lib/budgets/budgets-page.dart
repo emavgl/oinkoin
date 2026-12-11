@@ -16,6 +16,7 @@ import 'package:piggybank/models/category-type.dart';
 import 'package:piggybank/models/category.dart';
 import 'package:piggybank/models/recurrent-period.dart';
 import 'package:piggybank/models/record.dart';
+import 'package:piggybank/models/tag-logic.dart';
 import 'package:piggybank/models/wallet.dart';
 import 'package:piggybank/premium/splash-screen.dart';
 import 'package:piggybank/premium/util-widgets.dart';
@@ -1015,8 +1016,8 @@ class _CreateBudgetPageState extends State<CreateBudgetPage> {
   Set<String> _selectedTags = {};
   Set<int> _selectedWalletIds = {};
   List<Wallet> _selectedWallets = [];
-  bool _categoryTagOrLogic = true;
-  bool _tagOrLogic = false;
+  bool _categoryTagOrLogic = false;
+  TagLogic _tagLogic = TagLogic.and;
   Set<String> _allTags = {};
   bool _saving = false;
 
@@ -1049,7 +1050,7 @@ class _CreateBudgetPageState extends State<CreateBudgetPage> {
       _selectedTags = budget.tags.toSet();
       _selectedWalletIds = budget.walletIds.toSet();
       _categoryTagOrLogic = budget.categoryTagOrLogic;
-      _tagOrLogic = budget.tagOrLogic;
+      _tagLogic = budget.tagLogic;
     }
     _amountExpressionResolver = AmountExpressionResolver(_amountController);
     _loadFilterOptions();
@@ -1221,16 +1222,16 @@ class _CreateBudgetPageState extends State<CreateBudgetPage> {
         currentlySelectedCategories: selectedCategories,
         currentlySelectedTags: _selectedTags.toList(),
         currentCategoryTagOrLogic: _categoryTagOrLogic,
-        currentTagsOrLogic: _tagOrLogic,
-        onApplyFilters: (categories, tags, categoryOr, tagOr) {
+        currentTagLogic: _tagLogic,
+        onApplyFilters: (categories, tags, categoryTagOrLogic, tagLogic) {
           setState(() {
             _selectedCategoryNames = categories
                 .whereType<Category>()
                 .map((category) => category.name!)
                 .toSet();
             _selectedTags = tags.toSet();
-            _categoryTagOrLogic = categoryOr;
-            _tagOrLogic = tagOr;
+            _categoryTagOrLogic = categoryTagOrLogic;
+            _tagLogic = tagLogic;
           });
         },
       ),
@@ -1328,7 +1329,7 @@ class _CreateBudgetPageState extends State<CreateBudgetPage> {
           ? _selectedWalletIds.toList()
           : [],
       categoryTagOrLogic: _categoryTagOrLogic,
-      tagOrLogic: _tagOrLogic,
+      tagLogic: _tagLogic,
       isArchived: widget.budget?.isArchived ?? false,
       profileId:
           widget.budget?.profileId ?? ProfileService.instance.activeProfileId,

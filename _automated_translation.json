@@ -7,8 +7,8 @@
       "verified": "Context researched and documented",
       "skip": "Should not be translated (brand names, technical terms, or intentionally English)"
     },
-    "last_updated": "2026-12-04",
-    "total_keys": 633
+    "last_updated": "2026-12-11",
+    "total_keys": 635
   },
   "keys": {
     " and all its records, wallets and recurrent patterns?": {
@@ -763,6 +763,26 @@
       "notes": "Keep %s as a placeholder for the date; date itself is formatted separately via DateFormat.yMMMd and is not part of this translated string.",
       "status": "verified"
     },
+    "Between Categories and Tags": {
+      "key": "Between Categories and Tags",
+      "context": "Filter Logic label: whether categories and tags combine with AND or OR",
+      "file": "lib/records/components/filter_modal_content.dart",
+      "page": "Records / Budgets > Filters > Filter Logic",
+      "component": "Toggle row label",
+      "meaning": "The logical connector between the category filter and the tag filter",
+      "notes": "Keep it parallel with Between Tags. It describes the relation between two filter groups.",
+      "status": "verified"
+    },
+    "Between Tags": {
+      "key": "Between Tags",
+      "context": "Filter Logic label: how the selected tags are combined",
+      "file": "lib/records/components/filter_modal_content.dart",
+      "page": "Records / Budgets > Filters > Filter Logic",
+      "component": "Dropdown row label",
+      "meaning": "The operator applied between the selected tags: AND, OR, NOT or NOT ALL",
+      "notes": "Keep it parallel with Between Categories and Tags. The dropdown values are logic tokens.",
+      "status": "verified"
+    },
     "Black": {
       "key": "Black",
       "context": "Color name option shared by the keyboard background, button and text color dropdowns, and the theme style dropdown",
@@ -921,16 +941,6 @@
       "meaning": "Option to anchor the category icon grid to the bottom of the screen for thumb reach",
       "notes": "Paired with the longer description below it",
       "status": "verified"
-    },
-    "Categories vs Tags": {
-      "key": "Categories vs Tags",
-      "context": null,
-      "file": null,
-      "page": null,
-      "component": null,
-      "meaning": null,
-      "notes": null,
-      "status": "pending"
     },
     "Category": {
       "key": "Category",
@@ -5126,6 +5136,16 @@
       "component": "switch subtitle",
       "meaning": "Help text under 'Use wallets' describing what enabling wallets does",
       "notes": "",
+      "status": "verified"
+    },
+    "Showing records matching: %s": {
+      "key": "Showing records matching: %s",
+      "context": "Prefix of the live filter expression preview at the bottom of the filter dialog",
+      "file": "lib/records/components/filter_modal_content.dart",
+      "page": "Records / Budgets > Filters > Filter Logic",
+      "component": "RichText explanation",
+      "meaning": "Introduces the generated boolean expression, e.g. Showing records matching: (Food) AND NOT (tag1 AND tag2)",
+      "notes": "Keep the %s placeholder exactly: the generated filter expression is inserted there. AND/OR/NOT tokens inside the expression are logic keywords and stay as-is.",
       "status": "verified"
     },
     "Skipped (duplicates)": {

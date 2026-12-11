@@ -111,27 +111,55 @@ bool _isInBudgetCycle(Record record, BudgetCycle cycle) {
   return !recordDate.isBefore(cycle.start) && !recordDate.isAfter(cycleEnd);
 }
 
-/// Whether [record] satisfies [budget]'s category and tag filters.
-///
-/// Transfers have no real category, but they can carry a category and tags as
-/// labels; the same filter semantics apply to them.
-bool _matchesBudgetCategoriesAndTags(Budget budget, Record record) {
-  final hasCategories = budget.categoryNames.isNotEmpty;
-  final hasTags = budget.tags.isNotEmpty;
-  final matchesCategories =
-      !hasCategories || budget.categoryNames.contains(record.category?.name);
-  final matchesTags =
-      !hasTags ||
-      (budget.tagOrLogic
-          ? budget.tags.any(record.tags.contains)
-          : budget.tags.every(record.tags.contains));
-
+/// Combines the category and tag filter results using the connector selected
+/// by the user. When only one filter is active, that filter decides on its own.
+bool combineCategoryAndTagFilters({
+  required bool hasCategories,
+  required bool hasTags,
+  required bool matchesCategories,
+  required bool matchesTags,
+  required bool categoryTagOrLogic,
+}) {
   if (hasCategories && hasTags) {
-    return budget.categoryTagOrLogic
+    return categoryTagOrLogic
         ? matchesCategories || matchesTags
         : matchesCategories && matchesTags;
   }
   return matchesCategories && matchesTags;
+}
+
+/// Whether [record] satisfies [budget]'s category and tag filters.
+///
+/// Category names are ORed. Selected tags follow [Budget.tagLogic]
+/// (AND/OR/NOT/NOT ALL). Excluded tags from the earlier NOT filter are still
+/// honoured for budgets saved before the current tag filter. Transfers have no
+/// real category, but they can carry a category and tags as labels; the same
+/// filter semantics apply to them.
+bool _matchesBudgetCategoriesAndTags(Budget budget, Record record) {
+  final hasCategories = budget.categoryNames.isNotEmpty;
+  final hasSelectedTags = budget.tags.isNotEmpty;
+  final hasExcludedTags = budget.legacyExcludedTags.isNotEmpty;
+  final hasTags = hasSelectedTags || hasExcludedTags;
+  final matchesCategories =
+      !hasCategories || budget.categoryNames.contains(record.category?.name);
+
+  final matchesSelectedTags = hasSelectedTags
+      ? budget.tagLogic.matches(record.tags, budget.tags)
+      : true;
+  final matchesExcludedTags = !hasExcludedTags ||
+      budget.legacyExcludedTagLogic.matches(
+        record.tags,
+        budget.legacyExcludedTags,
+      );
+  final matchesTags = matchesSelectedTags && matchesExcludedTags;
+
+  return combineCategoryAndTagFilters(
+    hasCategories: hasCategories,
+    hasTags: hasTags,
+    matchesCategories: matchesCategories,
+    matchesTags: matchesTags,
+    categoryTagOrLogic: budget.categoryTagOrLogic,
+  );
 }
 
 /// Signed amount [record] contributes to [budget]'s progress.

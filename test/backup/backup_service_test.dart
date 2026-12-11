@@ -15,6 +15,7 @@ import 'package:piggybank/models/record-tag-association.dart';
 import 'package:piggybank/models/record.dart';
 import 'package:piggybank/models/recurrent-period.dart';
 import 'package:piggybank/models/recurrent-record-pattern.dart';
+import 'package:piggybank/models/tag-logic.dart';
 import 'package:piggybank/models/wallet.dart';
 import 'package:piggybank/services/backup-service.dart';
 import 'package:piggybank/services/database/database-interface.dart';
@@ -131,9 +132,11 @@ void main() {
         recurrentPeriod: RecurrentPeriod.EveryMonth,
         categoryNames: ['Food'],
         tags: ['planned', 'home'],
+        legacyExcludedTags: ['surprise'],
         walletIds: [10],
         categoryTagOrLogic: false,
-        tagOrLogic: true,
+        tagLogic: TagLogic.or,
+        legacyExcludedTagLogic: TagLogic.notAll,
         isArchived: true,
         profileId: 7,
       ),
@@ -431,6 +434,12 @@ void main() {
       expect(backupBudget['is_archived'], 1);
       expect(jsonDecode(backupBudget['category_names'] as String), ['Food']);
       expect(jsonDecode(backupBudget['tags'] as String), ['planned', 'home']);
+      expect(backupBudget['tag_or_logic'], TagLogic.or.index);
+      expect(
+        jsonDecode(backupBudget['excluded_tags'] as String),
+        ['surprise'],
+      );
+      expect(backupBudget['excluded_tag_logic'], TagLogic.notAll.index);
       expect(
         backupBudget['recurrent_period'],
         RecurrentPeriod.EveryMonth.index,
@@ -454,9 +463,11 @@ void main() {
       expect(imported.recurrentPeriod, RecurrentPeriod.EveryMonth);
       expect(imported.categoryNames, ['Food']);
       expect(imported.tags, ['planned', 'home']);
+      expect(imported.tagLogic, TagLogic.or);
+      expect(imported.legacyExcludedTags, ['surprise']);
+      expect(imported.legacyExcludedTagLogic, TagLogic.notAll);
       expect(imported.walletIds, [300]);
       expect(imported.categoryTagOrLogic, isFalse);
-      expect(imported.tagOrLogic, isTrue);
       expect(imported.isArchived, isTrue);
       expect(imported.profileId, 200);
 

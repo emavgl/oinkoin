@@ -2,24 +2,26 @@ import 'package:flutter/material.dart';
 import 'package:piggybank/components/tag_chip.dart';
 import 'package:piggybank/i18n.dart';
 import 'package:piggybank/models/category.dart';
+import 'package:piggybank/models/tag-logic.dart';
 
 import '../../models/category-type.dart';
+
+typedef FilterApplyCallback = void Function(
+  List<Category?> selectedCategories,
+  List<String> selectedTags,
+  bool categoryTagOrLogic,
+  TagLogic tagLogic,
+);
 
 class FilterModalContent extends StatefulWidget {
   final List<Category?> categories;
   final List<String> tags;
-  final Function(
-    List<Category?> selectedCategories,
-    List<String> selectedTags,
-    bool categoryTagORLogic,
-    bool tagORLogic,
-  )
-  onApplyFilters;
+  final FilterApplyCallback onApplyFilters;
 
   final List<Category?> currentlySelectedCategories;
   final List<String> currentlySelectedTags;
   final bool currentCategoryTagOrLogic;
-  final bool currentTagsOrLogic;
+  final TagLogic currentTagLogic;
 
   const FilterModalContent({
     Key? key,
@@ -29,7 +31,7 @@ class FilterModalContent extends StatefulWidget {
     required this.currentlySelectedCategories,
     required this.currentlySelectedTags,
     required this.currentCategoryTagOrLogic,
-    required this.currentTagsOrLogic,
+    required this.currentTagLogic,
   }) : super(key: key);
 
   @override
@@ -43,8 +45,10 @@ class _FilterModalContentState extends State<FilterModalContent> {
   List<Category?> _selectedCategories = [];
   List<String> _selectedTags = [];
 
-  bool _categoryTagORLogic = true;
-  bool _tagORLogic = false;
+  bool _categoryTagOrLogic = false;
+  TagLogic _tagLogic = TagLogic.and;
+
+  static const double _logicDropdownWidth = 112;
 
   final ScrollController _scrollController = ScrollController();
   bool _categoriesExpanded = true;
@@ -64,10 +68,10 @@ class _FilterModalContentState extends State<FilterModalContent> {
     _selectedCategories = List.from(widget.currentlySelectedCategories);
     _selectedTags = List.from(widget.currentlySelectedTags);
 
-    _categoryTagORLogic = widget.currentCategoryTagOrLogic;
-    _tagORLogic = widget.currentTagsOrLogic;
-    _tagsExpanded = _selectedTags.isNotEmpty;
-    _logicExpanded = _selectedCategories.isNotEmpty && _selectedTags.isNotEmpty;
+    _categoryTagOrLogic = widget.currentCategoryTagOrLogic;
+    _tagLogic = widget.currentTagLogic;
+    _tagsExpanded = _hasTags;
+    _logicExpanded = _hasTags;
   }
 
   @override
@@ -77,14 +81,16 @@ class _FilterModalContentState extends State<FilterModalContent> {
   }
 
   bool get _hasSelections =>
-      _selectedCategories.isNotEmpty || _selectedTags.isNotEmpty;
+      _selectedCategories.isNotEmpty || _hasTags;
+
+  bool get _hasTags => _selectedTags.isNotEmpty;
 
   void _onApplyFilters() {
     widget.onApplyFilters(
       _selectedCategories,
       _selectedTags,
-      _categoryTagORLogic,
-      _tagORLogic,
+      _categoryTagOrLogic,
+      _tagLogic,
     );
     Navigator.pop(context);
   }
@@ -93,8 +99,8 @@ class _FilterModalContentState extends State<FilterModalContent> {
     setState(() {
       _selectedCategories = [];
       _selectedTags = [];
-      _categoryTagORLogic = true;
-      _tagORLogic = false;
+      _categoryTagOrLogic = false;
+      _tagLogic = TagLogic.and;
       _categoriesExpanded = true;
       _tagsExpanded = false;
       _logicExpanded = false;
@@ -114,7 +120,7 @@ class _FilterModalContentState extends State<FilterModalContent> {
       } else {
         _selectedCategories.remove(category);
       }
-      if (_selectedCategories.isNotEmpty && _selectedTags.isNotEmpty) {
+      if (_hasTags) {
         _logicExpanded = true;
       }
     });
@@ -127,9 +133,7 @@ class _FilterModalContentState extends State<FilterModalContent> {
       } else {
         _selectedTags.remove(tag);
       }
-      if (_selectedCategories.isNotEmpty && _selectedTags.isNotEmpty) {
-        _logicExpanded = true;
-      }
+      _logicExpanded = _hasTags;
     });
   }
 
@@ -138,9 +142,6 @@ class _FilterModalContentState extends State<FilterModalContent> {
         categories.every(_selectedCategories.contains);
   }
 
-  bool get _allTagsSelected =>
-      _tagsToShow.isNotEmpty && _tagsToShow.every(_selectedTags.contains);
-
   void _toggleAllCategories(List<Category?> categories) {
     setState(() {
       if (_allCategoriesSelected(categories)) {
@@ -148,21 +149,23 @@ class _FilterModalContentState extends State<FilterModalContent> {
       } else {
         _selectedCategories = {..._selectedCategories, ...categories}.toList();
       }
-      if (_selectedTags.isNotEmpty) {
+      if (_hasTags) {
         _logicExpanded = true;
       }
     });
   }
 
+  bool get _allTagsSelected =>
+      _tagsToShow.isNotEmpty && _tagsToShow.every(_selectedTags.contains);
+
   void _toggleAllTags() {
     setState(() {
       if (_allTagsSelected) {
         _selectedTags = [];
-        _logicExpanded = false;
       } else {
         _selectedTags = _tagsToShow.toList();
-        _logicExpanded = true;
       }
+      _logicExpanded = _hasTags;
     });
   }
 
@@ -172,6 +175,7 @@ class _FilterModalContentState extends State<FilterModalContent> {
     required bool expanded,
     required VoidCallback onTap,
     VoidCallback? onToggleAll,
+    Key? toggleAllKey,
     bool allSelected = false,
     int count = 0,
   }) {
@@ -198,6 +202,7 @@ class _FilterModalContentState extends State<FilterModalContent> {
               ),
               if (onToggleAll != null)
                 IconButton(
+                  key: toggleAllKey,
                   onPressed: onToggleAll,
                   tooltip: 'Select all'.i18n,
                   icon: Icon(allSelected ? Icons.deselect : Icons.select_all),
@@ -352,73 +357,120 @@ class _FilterModalContentState extends State<FilterModalContent> {
       );
     }
 
+    final tags = _tagsToShow.toList()
+      ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
       child: Wrap(
         spacing: 8,
         runSpacing: 4,
-        children: _tagsToShow.map((tag) {
-          return TagChip(
-            labelText: tag,
-            isSelected: _selectedTags.contains(tag),
-            onSelected: (selected) => _toggleTag(tag, selected),
-            color: Theme.of(context).colorScheme.surfaceContainerHighest
-                .withValues(alpha: 0.5),
-            selectedColor: Theme.of(context).colorScheme.primaryContainer
-                .withValues(alpha: 0.4),
-          );
-        }).toList(),
+        children: [
+          for (final tag in tags)
+            TagChip(
+              key: ValueKey('filter-tag-$tag'),
+              labelText: tag,
+              isSelected: _selectedTags.contains(tag),
+              onSelected: (selected) => _toggleTag(tag, selected),
+            ),
+        ],
       ),
     );
   }
 
-  Widget _buildLogicToggle({
+  Widget _buildDropdownRow<T>({
+    Key? key,
+    required IconData icon,
     required String title,
-    required bool value,
-    required ValueChanged<bool> onChanged,
+    required T value,
+    required List<T> options,
+    required String Function(T) label,
+    required ValueChanged<T> onChanged,
   }) {
     final colorScheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.only(left: 4, right: 4, bottom: 10),
       child: Row(
         children: [
+          Icon(icon, size: 18, color: colorScheme.primary),
+          const SizedBox(width: 8),
           Expanded(
             child: Text(
               title,
               style: TextStyle(color: colorScheme.onSurfaceVariant),
             ),
           ),
-          ToggleButtons(
-            isSelected: [!value, value],
-            onPressed: (index) => onChanged(index == 1),
-            borderRadius: BorderRadius.circular(8),
-            constraints: const BoxConstraints(minWidth: 44, minHeight: 36),
-            children: const [Text('AND'), Text('OR')],
+          SizedBox(
+            width: _logicDropdownWidth,
+            child: DropdownButtonHideUnderline(
+              child: DropdownButton<T>(
+                key: key,
+                value: value,
+                isDense: true,
+                isExpanded: true,
+                borderRadius: BorderRadius.circular(8),
+                items: [
+                  for (final option in options)
+                    DropdownMenuItem(
+                      value: option,
+                      child: Text(label(option)),
+                    ),
+                ],
+                onChanged: (selected) {
+                  if (selected != null) onChanged(selected);
+                },
+              ),
+            ),
           ),
         ],
       ),
     );
   }
 
+  String _tagLogicLabel(TagLogic logic) => switch (logic) {
+        TagLogic.and => 'AND',
+        TagLogic.or => 'OR',
+        TagLogic.not => 'NOT',
+        TagLogic.notAll => 'NOT ALL',
+      };
+
+  Widget _buildTagLogicDropdown() {
+    return _buildDropdownRow<TagLogic>(
+      key: const ValueKey('filter-tag-logic'),
+      icon: Icons.local_offer_outlined,
+      title: 'Between Tags'.i18n,
+      value: _tagLogic,
+      options: TagLogic.values,
+      label: _tagLogicLabel,
+      onChanged: (logic) => setState(() => _tagLogic = logic),
+    );
+  }
+
+  Widget _buildCategoryTagLogicDropdown() {
+    // false = AND, true = OR, matching category_tag_or_logic in storage.
+    return _buildDropdownRow<bool>(
+      key: const ValueKey('filter-category-tag-logic'),
+      icon: Icons.category_outlined,
+      title: 'Between Categories and Tags'.i18n,
+      value: _categoryTagOrLogic,
+      options: const [false, true],
+      label: (orLogic) => orLogic ? 'OR' : 'AND',
+      onChanged: (orLogic) =>
+          setState(() => _categoryTagOrLogic = orLogic),
+    );
+  }
+
   Widget _buildLogicOptions() {
-    if (_selectedTags.isEmpty) return const SizedBox.shrink();
+    if (!_hasTags) return const SizedBox.shrink();
 
     return Padding(
       padding: const EdgeInsets.only(top: 2, bottom: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildLogicToggle(
-            title: 'Filter by Tags'.i18n,
-            value: _tagORLogic,
-            onChanged: (value) => setState(() => _tagORLogic = value),
-          ),
+          _buildTagLogicDropdown(),
           if (_selectedCategories.isNotEmpty)
-            _buildLogicToggle(
-              title: 'Categories vs Tags'.i18n,
-              value: _categoryTagORLogic,
-              onChanged: (value) => setState(() => _categoryTagORLogic = value),
-            ),
+            _buildCategoryTagLogicDropdown(),
           _buildLogicExplanation(),
         ],
       ),
@@ -426,31 +478,46 @@ class _FilterModalContentState extends State<FilterModalContent> {
   }
 
   Widget _buildLogicExplanation() {
-    final parts = <String>[];
-
+    String? categoryPart;
     if (_selectedCategories.isNotEmpty) {
       final categories = _selectedCategories
           .map((category) => '**${category?.name ?? ''}**')
           .join(' OR ');
-      parts.add('($categories)');
+      categoryPart = '($categories)';
     }
 
+    String? tagOperatorPart;
     if (_selectedTags.isNotEmpty) {
-      final connector = _tagORLogic ? ' OR ' : ' AND ';
-      final tags = _selectedTags.map((tag) => '**$tag**').join(connector);
-      parts.add('($tags)');
+      final connector =
+          _tagLogic == TagLogic.or || _tagLogic == TagLogic.not
+              ? ' OR '
+              : ' AND ';
+      final tags =
+          _selectedTags.map((tag) => '**$tag**').join(connector);
+      tagOperatorPart =
+          _tagLogic == TagLogic.not || _tagLogic == TagLogic.notAll
+              ? 'NOT ($tags)'
+              : '($tags)';
     }
 
-    final explanation = switch (parts.length) {
-      2 => parts.join(_categoryTagORLogic ? ' OR ' : ' AND '),
-      1 => parts.first,
-      _ => '',
-    };
+    final tagPart = tagOperatorPart;
+
+    String explanation = '';
+    if (categoryPart != null && tagPart != null) {
+      explanation =
+          '$categoryPart ${_categoryTagOrLogic ? 'OR' : 'AND'} $tagPart';
+    } else if (categoryPart != null) {
+      explanation = categoryPart;
+    } else if (tagPart != null) {
+      explanation = tagPart;
+    }
 
     return RichText(
       text: TextSpan(
         style: TextStyle(fontSize: 12, color: Colors.grey[600]),
-        children: _parseMarkdownText('Showing records matching: $explanation'),
+        children: _parseMarkdownText(
+          'Showing records matching: %s'.i18n.fill([explanation]),
+        ),
       ),
     );
   }
@@ -547,12 +614,13 @@ class _FilterModalContentState extends State<FilterModalContent> {
                       expanded: _tagsExpanded,
                       count: _selectedTags.length,
                       onToggleAll: _toggleAllTags,
+                      toggleAllKey: const ValueKey('filter-special-select-all'),
                       allSelected: _allTagsSelected,
                       onTap: () =>
                           setState(() => _tagsExpanded = !_tagsExpanded),
                     ),
                     if (_tagsExpanded) _buildTagOptions(),
-                    if (_selectedTags.isNotEmpty) ...[
+                    if (_hasTags) ...[
                       Divider(color: colorScheme.outlineVariant),
                       _buildSectionHeader(
                         title: 'Filter Logic'.i18n,

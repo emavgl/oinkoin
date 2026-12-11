@@ -50,7 +50,7 @@ class SqliteDatabase implements DatabaseInterface {
 
   SqliteDatabase._privateConstructor();
   static final SqliteDatabase instance = SqliteDatabase._privateConstructor();
-  static int get version => 35;
+  static int get version => 37;
   static Database? _db;
 
   static const String databaseFileName = 'movements.db';

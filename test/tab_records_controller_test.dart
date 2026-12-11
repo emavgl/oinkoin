@@ -7,6 +7,7 @@ import 'package:piggybank/models/category.dart';
 import 'package:piggybank/models/record.dart';
 import 'package:piggybank/models/recurrent-period.dart';
 import 'package:piggybank/models/recurrent-record-pattern.dart';
+import 'package:piggybank/models/tag-logic.dart';
 import 'package:piggybank/models/wallet.dart';
 import 'package:piggybank/records/controllers/tab_records_controller.dart';
 import 'package:piggybank/services/database/database-interface.dart';
@@ -994,5 +995,73 @@ void main() {
       // An internal transfer must not change the "All accounts" total.
       expect(controller.totalWalletsBalance, closeTo(0.0, 0.001));
     });
+  });
+
+  group('tag filter logic', () {
+    Record taggedRecord(String title, Set<String> tags) => Record(
+          -10.0,
+          title,
+          testCategory,
+          DateTime.utc(2026, 1, 15),
+          timeZoneName: 'UTC',
+          tags: tags,
+        );
+
+    setUp(() {
+      controller.records = [
+        taggedRecord('Bike', {'leisure'}),
+        taggedRecord('Groceries', {'routine'}),
+        taggedRecord('Both', {'leisure', 'routine'}),
+        taggedRecord('Coffee', {}),
+      ];
+    });
+
+    test('AND requires every selected tag', () {
+      controller.selectedTags = ['leisure', 'routine'];
+
+      controller.filterRecords();
+
+      expect(
+        controller.filteredRecords.map((record) => record?.title),
+        ['Both'],
+      );
+    });
+
+    test('OR matches any selected tag', () {
+      controller.selectedTags = ['leisure', 'routine'];
+      controller.tagLogic = TagLogic.or;
+
+      controller.filterRecords();
+
+      expect(
+        controller.filteredRecords.map((record) => record?.title),
+        ['Bike', 'Groceries', 'Both'],
+      );
+    });
+
+    test('NOT matches records carrying none of the tags', () {
+      controller.selectedTags = ['leisure'];
+      controller.tagLogic = TagLogic.not;
+
+      controller.filterRecords();
+
+      expect(
+        controller.filteredRecords.map((record) => record?.title),
+        ['Groceries', 'Coffee'],
+      );
+    });
+
+    test('NOT ALL matches records missing at least one tag', () {
+      controller.selectedTags = ['leisure', 'routine'];
+      controller.tagLogic = TagLogic.notAll;
+
+      controller.filterRecords();
+
+      expect(
+        controller.filteredRecords.map((record) => record?.title),
+        ['Bike', 'Groceries', 'Coffee'],
+      );
+    });
+
   });
 }

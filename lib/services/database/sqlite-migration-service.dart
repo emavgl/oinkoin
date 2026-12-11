@@ -82,6 +82,8 @@ class SqliteMigrationService {
     batch.execute(query);
   }
 
+  /// Creates the budgets table. `excluded_tags` and `excluded_tag_logic` are
+  /// legacy columns kept for databases written by early tag-filter builds.
   static void _createBudgetsTable(Batch batch) {
     String query = """
       CREATE TABLE IF NOT EXISTS budgets (
@@ -96,9 +98,11 @@ class SqliteMigrationService {
               custom_interval_unit INTEGER,
               category_names TEXT NOT NULL DEFAULT '[]',
               tags TEXT NOT NULL DEFAULT '[]',
+              excluded_tags TEXT NOT NULL DEFAULT '[]',
               wallet_ids TEXT NOT NULL DEFAULT '[]',
-              category_tag_or_logic INTEGER NOT NULL DEFAULT 1,
+              category_tag_or_logic INTEGER NOT NULL DEFAULT 0,
               tag_or_logic INTEGER NOT NULL DEFAULT 0,
+              excluded_tag_logic INTEGER NOT NULL DEFAULT 2,
               is_archived INTEGER NOT NULL DEFAULT 0,
               profile_id INTEGER,
               timezone TEXT
@@ -658,6 +662,21 @@ class SqliteMigrationService {
     }
   }
 
+  /// The short-lived two-group tag filter stored excluded tags separately.
+  /// Budgets saved with the original single group in NOT/NOT ALL mode keep
+  /// their meaning by moving those tags into the legacy exclusion columns.
+  static Future<void> _migrateTo36(Database db) async {
+    await safeAlterTable(db,
+        "ALTER TABLE budgets ADD COLUMN excluded_tags TEXT NOT NULL DEFAULT '[]';");
+    await safeAlterTable(db,
+        "ALTER TABLE budgets ADD COLUMN excluded_tag_logic INTEGER NOT NULL DEFAULT 2;");
+    await db.rawUpdate(
+        "UPDATE budgets SET excluded_tags = tags, excluded_tag_logic = tag_or_logic, tags = '[]', tag_or_logic = 0 WHERE tag_or_logic IN (2, 3)");
+  }
+
+  // Version 37 is intentionally a no-op: it was used during development for
+  // a reserved untagged column that is no longer part of the schema. Keeping
+  // the version prevents existing installs from downgrading.
   static Map<int, Function(Database)?> migrationFunctions = {
     6: SqliteMigrationService._migrateTo6,
     7: SqliteMigrationService._migrateTo7,
@@ -688,6 +707,7 @@ class SqliteMigrationService {
     33: SqliteMigrationService._migrateTo33,
     34: SqliteMigrationService._migrateTo34,
     35: SqliteMigrationService._migrateTo35,
+    36: SqliteMigrationService._migrateTo36,
   };
 
   // Public Methods

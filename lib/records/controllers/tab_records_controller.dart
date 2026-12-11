@@ -15,6 +15,7 @@ import '../../helpers/records-utility-functions.dart';
 import '../../i18n.dart';
 import '../../models/category.dart';
 import '../../models/record.dart';
+import '../../models/tag-logic.dart';
 import '../../models/wallet.dart';
 import '../../premium/splash-screen.dart';
 import '../../wallets/wallet-picker-page.dart';
@@ -51,8 +52,8 @@ class TabRecordsController {
   // Filters state variable
   List<Category?> selectedCategories = [];
   List<String> selectedTags = [];
-  bool categoryTagOrLogic = true;
-  bool tagORLogic = false;
+  bool categoryTagOrLogic = false;
+  TagLogic tagLogic = TagLogic.and;
 
   // Wallet filter state
   List<Wallet> allWallets = [];
@@ -162,39 +163,19 @@ class TabRecordsController {
               matchesSmartSearch(record?.tags.join(" "), query);
         }
 
-        // Categories
-        bool matchesCategories = !hasCategories;
-        if (hasCategories) {
-          matchesCategories = selectedCategories.contains(record?.category);
-        }
+        final matchesCategories = !hasCategories ||
+            selectedCategories.contains(record?.category);
+        final matchesTags = !hasTags ||
+            (record != null &&
+                tagLogic.matches(record.tags, selectedTags));
 
-        // Tags
-        bool matchesTags = !hasTags;
-        if (hasTags && record?.tags != null) {
-          if (tagORLogic) {
-            // OR logic: any tag matches
-            matchesTags = selectedTags.any((tag) => record!.tags.contains(tag));
-          } else {
-            // AND logic: all tags must match
-            matchesTags =
-                selectedTags.every((tag) => record!.tags.contains(tag));
-          }
-        }
-
-        // Combine Categories + Tags depending on user choice
-        bool matchesCategoryTagCombo;
-        if (hasCategories && hasTags) {
-          if (categoryTagOrLogic) {
-            // OR between categories and tags
-            matchesCategoryTagCombo = matchesCategories || matchesTags;
-          } else {
-            // AND between categories and tags
-            matchesCategoryTagCombo = matchesCategories && matchesTags;
-          }
-        } else {
-          // If only one of them is active, just use that result
-          matchesCategoryTagCombo = matchesCategories && matchesTags;
-        }
+        final matchesCategoryTagCombo = combineCategoryAndTagFilters(
+          hasCategories: hasCategories,
+          hasTags: hasTags,
+          matchesCategories: matchesCategories,
+          matchesTags: matchesTags,
+          categoryTagOrLogic: categoryTagOrLogic,
+        );
 
         // Final check includes search
         return matchesSearch && matchesCategoryTagCombo;
@@ -779,13 +760,13 @@ class TabRecordsController {
           currentlySelectedCategories: selectedCategories,
           currentlySelectedTags: selectedTags,
           currentCategoryTagOrLogic: categoryTagOrLogic,
-          currentTagsOrLogic: tagORLogic,
+          currentTagLogic: tagLogic,
           onApplyFilters:
-              (selectedCategories, selectedTags, categoryOR, tagOR) {
+              (selectedCategories, selectedTags, categoryTagOrLogic, tagLogic) {
             this.selectedCategories = selectedCategories;
             this.selectedTags = selectedTags;
-            this.categoryTagOrLogic = categoryOR;
-            this.tagORLogic = tagOR;
+            this.categoryTagOrLogic = categoryTagOrLogic;
+            this.tagLogic = tagLogic;
             filterRecords();
           },
         );
