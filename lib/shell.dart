@@ -64,7 +64,8 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
 
   bool _systemKeyboardOpen = false;
 
-  /// One per tab navigator, counting the full-screen pages pushed on it.
+  /// One per tab navigator, tracking the full-screen pages and modal sheets
+  /// opened on it.
   late final List<TabRouteTracker> _tabRoutes = <TabRouteTracker>[
     for (int i = 0; i < 5; i++) TabRouteTracker(_updateBarVisibility),
   ];
@@ -222,20 +223,26 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
     _barCompact.value = compact;
   }
 
-  /// Keeps [_barHidden] in step with the keyboard and the current tab.
+  /// Keeps [_barHidden] in step with the keyboard, modal sheets and the current
+  /// tab.
   ///
   /// Everything that can change the answer (a keyboard opening or closing, a
-  /// page pushed or popped, a settings change) funnels through here, so there
-  /// is one place to reason about when the bar is on screen.
+  /// page pushed or popped, a modal sheet opening or closing, a settings
+  /// change) funnels through here, so there is one place to reason about when
+  /// the bar is on screen.
   void _syncBottomBarVisibility() => _updateBarVisibility();
 
-  /// Whether the tab the user is looking at is showing a page on top of its
-  /// root.
-  bool get _currentTabHasSubPage =>
-      _tabRoutes[_currentIndex].hasSubPage && !floatingBarKeepVisible.value;
+  /// Whether the current tab needs the bar out of the way: a page is open on
+  /// top of its root (unless the bar is being edited), or a modal bottom sheet
+  /// is covering the bottom edge.
+  bool get _currentTabHidesBar {
+    final TabRouteTracker tracker = _tabRoutes[_currentIndex];
+    return tracker.hasModalSheet ||
+        (tracker.hasSubPage && !floatingBarKeepVisible.value);
+  }
 
-  /// Puts the bar away while a keyboard is up or the current tab is deeper than
-  /// its root, and back otherwise.
+  /// Puts the bar away while a keyboard is up, a modal sheet is open or the
+  /// current tab is deeper than its root, and back otherwise.
   ///
   /// Safe to call from a layout or navigation callback: it only touches the
   /// notifier and moves the bar on the next frame.
@@ -244,7 +251,7 @@ class ShellState extends State<Shell> with WidgetsBindingObserver {
     final bool hide =
         inAppKeyboardOpen.value ||
         _systemKeyboardOpen ||
-        _currentTabHasSubPage;
+        _currentTabHidesBar;
     if (_barHidden.value != hide) _barHidden.value = hide;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
