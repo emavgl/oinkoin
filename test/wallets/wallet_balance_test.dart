@@ -1,4 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:piggybank/models/category-type.dart';
+import 'package:piggybank/models/category.dart';
+import 'package:piggybank/models/record.dart';
 import 'package:piggybank/models/wallet.dart';
 import 'package:piggybank/services/database/database-interface.dart';
 import 'package:piggybank/services/database/sqlite-database.dart';
@@ -53,6 +56,32 @@ void main() {
     final wallet = await db.getWalletById(walletId);
     // balance = (-30 + 50) + 100 = 120
     expect(wallet!.balance, closeTo(120.0, 0.001));
+  });
+
+  test('editing a record wallet moves the amount to the new wallet', () async {
+    DatabaseInterface db = ServiceConfig.database;
+    final w1 = await db.addWallet(Wallet('W1', initialAmount: 1000.0));
+    final w2 = await db.addWallet(Wallet('W2', initialAmount: 0.0));
+    final category =
+        Category('Wallet Move Test', categoryType: CategoryType.expense);
+    await db.addCategory(category);
+    final recordId = await db.addRecord(Record(
+      -25.0,
+      'Lunch',
+      category,
+      DateTime.utc(2026, 1, 15),
+      walletId: w1,
+    ));
+
+    expect((await db.getWalletById(w1))!.balance, closeTo(975.0, 0.001));
+    expect((await db.getWalletById(w2))!.balance, closeTo(0.0, 0.001));
+
+    final record = await db.getRecordById(recordId);
+    record!.walletId = w2;
+    await db.updateRecordById(recordId, record);
+
+    expect((await db.getWalletById(w1))!.balance, closeTo(1000.0, 0.001));
+    expect((await db.getWalletById(w2))!.balance, closeTo(-25.0, 0.001));
   });
 
   test('balance with no records equals initial_amount', () async {
