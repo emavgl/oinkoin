@@ -5,6 +5,7 @@ import 'package:community_charts_flutter/community_charts_flutter.dart'
     as charts;
 import 'package:piggybank/helpers/records-utility-functions.dart';
 import 'package:piggybank/i18n.dart';
+import 'package:piggybank/statistics/pie-chart-colors.dart';
 import 'package:piggybank/statistics/statistics-utils.dart';
 
 import '../services/service-config.dart';
@@ -47,7 +48,6 @@ class _WalletsPieChartState extends State<WalletsPieChart> {
   bool _animate = true;
   final Color otherWalletColor = Colors.blueGrey;
   late int walletCount;
-  late List<charts.Color> defaultColorsPalette;
 
   @override
   void initState() {
@@ -74,11 +74,6 @@ class _WalletsPieChartState extends State<WalletsPieChart> {
     walletCount = PreferencesUtils.getOrDefault<int>(
         ServiceConfig.sharedPreferences!,
         PreferencesKeys.statisticsPieChartNumberOfCategoriesToDisplay)!;
-    defaultColorsPalette =
-        charts.MaterialPalette.getOrderedPalettes(walletCount)
-            .map((palette) => palette.shadeDefault)
-            .toList();
-    defaultColorsPalette.add(charts.ColorUtil.fromDartColor(otherWalletColor));
 
     WalletChartData chartData = _prepareData(widget.records);
     _preparedData = chartData.data;
@@ -142,6 +137,8 @@ class _WalletsPieChartState extends State<WalletsPieChart> {
 
     List<LinearWalletRecord> data = [];
     List<charts.Color> colorsToUse = [];
+    final List<charts.Color> fallbackColors =
+        defaultPieChartColors(topWalletsAndValue.length);
 
     for (int i = 0; i < topWalletsAndValue.length; i++) {
       var walletAndValue = topWalletsAndValue[i];
@@ -153,7 +150,7 @@ class _WalletsPieChartState extends State<WalletsPieChart> {
       if (wallet?.color != null) {
         colorsToUse.add(charts.ColorUtil.fromDartColor(wallet!.color!));
       } else {
-        colorsToUse.add(defaultColorsPalette[i]);
+        colorsToUse.add(fallbackColors[i]);
       }
     }
 

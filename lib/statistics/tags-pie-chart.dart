@@ -3,6 +3,7 @@ import 'package:piggybank/models/record.dart';
 import 'package:community_charts_flutter/community_charts_flutter.dart'
     as charts;
 import 'package:piggybank/i18n.dart';
+import 'package:piggybank/statistics/pie-chart-colors.dart';
 import 'package:piggybank/statistics/statistics-utils.dart';
 
 import '../services/service-config.dart';
@@ -42,7 +43,6 @@ class _TagsPieChartState extends State<TagsPieChart> {
   bool _animate = true;
   final Color otherTagColor = Colors.blueGrey;
   late int tagCount;
-  late List<charts.Color> defaultColorsPalette;
 
   @override
   void initState() {
@@ -68,9 +68,6 @@ class _TagsPieChartState extends State<TagsPieChart> {
     tagCount = PreferencesUtils.getOrDefault<int>(
         ServiceConfig.sharedPreferences!,
         PreferencesKeys.statisticsPieChartNumberOfCategoriesToDisplay)!;
-    defaultColorsPalette = charts.MaterialPalette.getOrderedPalettes(tagCount)
-        .map((palette) => palette.shadeDefault).toList();
-    defaultColorsPalette.add(charts.ColorUtil.fromDartColor(otherTagColor));
 
     TagChartData chartData = _prepareData(widget.records);
     _preparedData = chartData.data;
@@ -131,14 +128,17 @@ class _TagsPieChartState extends State<TagsPieChart> {
     var topTagsAndValue = aggregatedTagsAndValues.sublist(0, limit);
 
     List<LinearTagRecord> data = [];
-    List<charts.Color> colorsToUse = [];    for (int i = 0; i < topTagsAndValue.length; i++) {
+    List<charts.Color> colorsToUse = [];
+    final List<charts.Color> topColors =
+        defaultPieChartColors(topTagsAndValue.length);
+    for (int i = 0; i < topTagsAndValue.length; i++) {
       var tagAndValue = topTagsAndValue[i];
       var percentage = (100 * tagAndValue.value.abs()) / totalSum;
       var lr = LinearTagRecord(tagAndValue.key, percentage);
 
 
       data.add(lr);
-      colorsToUse.add(defaultColorsPalette[i]);
+      colorsToUse.add(topColors[i]);
     }
 
     if (limit < aggregatedTagsAndValues.length) {

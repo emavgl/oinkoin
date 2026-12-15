@@ -4,6 +4,7 @@ import 'package:piggybank/models/record.dart';
 import 'package:community_charts_flutter/community_charts_flutter.dart'
     as charts;
 import 'package:piggybank/i18n.dart';
+import 'package:piggybank/statistics/pie-chart-colors.dart';
 import 'package:piggybank/statistics/statistics-utils.dart';
 
 import '../services/service-config.dart';
@@ -51,7 +52,6 @@ class _CategoriesPieChartState extends State<CategoriesPieChart> {
   final Color otherCategoryColor = Colors.blueGrey;
   final Color chartColorForCategoryWithoutBackgroundColor = Colors.grey;
   late int categoryCount;
-  late List<charts.Color> defaultColorsPalette;
 
   @override
   void initState() {
@@ -77,9 +77,6 @@ class _CategoriesPieChartState extends State<CategoriesPieChart> {
     categoryCount = PreferencesUtils.getOrDefault<int>(
         ServiceConfig.sharedPreferences!,
         PreferencesKeys.statisticsPieChartNumberOfCategoriesToDisplay)!;
-    defaultColorsPalette = charts.MaterialPalette.getOrderedPalettes(categoryCount)
-        .map((palette) => palette.shadeDefault).toList();
-    defaultColorsPalette.add(charts.ColorUtil.fromDartColor(otherCategoryColor));
 
     ChartData chartData = _prepareData(widget.records);
     _preparedData = chartData.data;
@@ -205,13 +202,18 @@ class _CategoriesPieChartState extends State<CategoriesPieChart> {
 
     linearRecords = data;
 
-    // Color palette to use
-    List<charts.Color> colorsToUse = [];
+    // Color palette to use. One color per datum either way.
+    final bool hasOthers = limit < aggregatedCategoriesAndValues.length;
+    List<charts.Color> colorsToUse;
     if (useCategoriesColor) {
       colorsToUse =
           linearRecordsColors.map((f) => charts.ColorUtil.fromDartColor(f)).toList();
     } else {
-      colorsToUse = defaultColorsPalette;
+      colorsToUse =
+          defaultPieChartColors(data.length - (hasOthers ? 1 : 0));
+      if (hasOthers) {
+        colorsToUse.add(charts.ColorUtil.fromDartColor(otherCategoryColor));
+      }
     }
 
     return ChartData(data, colorsToUse);
