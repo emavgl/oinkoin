@@ -1064,4 +1064,75 @@ void main() {
     });
 
   });
+
+  group('forecast history filters', () {
+    test('applies the active category filter', () async {
+      final salary = Category('Salary', categoryType: CategoryType.income);
+      final bonus = Category('Bonus', categoryType: CategoryType.income);
+      final now = DateTime.now().toUtc();
+      await database.addRecord(Record(
+        1200.0,
+        'salary',
+        salary,
+        now.subtract(const Duration(days: 40)),
+        timeZoneName: 'UTC',
+      ));
+      await database.addRecord(Record(
+        300.0,
+        'bonus',
+        bonus,
+        now.subtract(const Duration(days: 70)),
+        timeZoneName: 'UTC',
+      ));
+
+      controller.selectedCategories = [salary];
+
+      final history = await controller.loadForecastHistory();
+
+      expect(history.map((record) => record?.title), ['salary']);
+    });
+
+    test('applies the active tag and wallet filters', () async {
+      final walletA = await database.addWallet(Wallet('Wallet A'));
+      final walletB = await database.addWallet(Wallet('Wallet B'));
+      final now = DateTime.now().toUtc();
+      final category = Category('Filtered', categoryType: CategoryType.income);
+
+      await database.addRecord(Record(
+        100.0,
+        'matching',
+        category,
+        now.subtract(const Duration(days: 20)),
+        timeZoneName: 'UTC',
+        walletId: walletA,
+        tags: {'work'},
+      ));
+      await database.addRecord(Record(
+        200.0,
+        'wrong wallet',
+        category,
+        now.subtract(const Duration(days: 25)),
+        timeZoneName: 'UTC',
+        walletId: walletB,
+        tags: {'work'},
+      ));
+      await database.addRecord(Record(
+        300.0,
+        'wrong tag',
+        category,
+        now.subtract(const Duration(days: 30)),
+        timeZoneName: 'UTC',
+        walletId: walletA,
+        tags: {'personal'},
+      ));
+
+      controller.selectedWallets = [Wallet('Wallet A', id: walletA)];
+      controller.selectedTags = ['work'];
+      controller.tagLogic = TagLogic.and;
+
+      final history = await controller.loadForecastHistory();
+
+      expect(history.map((record) => record?.title), ['matching']);
+    });
+  });
 }

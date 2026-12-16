@@ -142,7 +142,11 @@ class TabRecordsController {
     onStateChanged();
   }
 
-  void filterRecords() {
+  /// Applies the active search, category, tag and wallet filters to [source].
+  ///
+  /// Shared by the visible records list and by the forecast history, so the
+  /// estimate is fitted on the same subset of records the statistics show.
+  List<Record?> _applyActiveFilters(List<Record?> source) {
     List<Record?> tempRecords;
 
     final hasSearch = _searchController.text.isNotEmpty;
@@ -150,11 +154,11 @@ class TabRecordsController {
     final hasTags = selectedTags.isNotEmpty;
 
     if (!hasSearch && !hasCategories && !hasTags) {
-      tempRecords = records;
+      tempRecords = source;
     } else {
       final query = _searchController.text.toLowerCase().trim();
 
-      tempRecords = records.where((record) {
+      tempRecords = source.where((record) {
         bool matchesSearch = !hasSearch;
         if (hasSearch) {
           matchesSearch = matchesSmartSearch(record?.title, query) ||
@@ -187,6 +191,12 @@ class TabRecordsController {
       final selectedIds = selectedWallets.map((w) => w.id).toSet();
       tempRecords = applyTransferAwareWalletFilter(tempRecords, selectedIds);
     }
+
+    return tempRecords;
+  }
+
+  void filterRecords() {
+    final tempRecords = _applyActiveFilters(records);
 
     if (!const DeepCollectionEquality().equals(filteredRecords, tempRecords)) {
       filteredRecords = tempRecords;
@@ -680,7 +690,7 @@ class TabRecordsController {
 
     // One year of history: enough for the seasonal layer and for the rolling
     // backtest the forecast engine uses to pick a model.
-    final forecastHistory = await _loadForecastHistory();
+    final forecastHistory = await loadForecastHistory();
     final showForecast = getShowStatisticsForecast();
 
     if (!context.mounted) return;
@@ -718,16 +728,19 @@ class TabRecordsController {
     }
   }
 
-  /// Records of the last year, used by the statistics forecast.
+  /// Records of the last year, used by the statistics forecast, with the same
+  /// active filters as [filteredRecords].
   ///
   /// Failures are not fatal: without history the chart simply falls back to
   /// what is inside the displayed range.
-  Future<List<Record?>> _loadForecastHistory() async {
+  @visibleForTesting
+  Future<List<Record?>> loadForecastHistory() async {
     try {
       final now = DateTime.now();
       final from = DateTime(now.year - 1, now.month, now.day);
-      return await getRecordsByInterval(_database, from, now,
+      final history = await getRecordsByInterval(_database, from, now,
           profileId: ProfileService.instance.activeProfileId);
+      return _applyActiveFilters(history);
     } catch (_) {
       return const [];
     }
