@@ -222,15 +222,14 @@ class TabRecordsDatePicker extends StatelessWidget {
     if (backgroundImageIndex != null) {
       controller.backgroundImageIndex = backgroundImageIndex;
     }
-    controller.updateCustomInterval(from, to, header);
+    await controller.updateCustomInterval(from, to, header);
     await controller.updateRecurrentRecordsAndFetchRecords();
     onDateSelected();
     Navigator.of(context, rootNavigator: true).pop();
   }
 
   Future<void> _resetToDefault(BuildContext context) async {
-    controller.customIntervalFrom = null;
-    controller.customIntervalTo = null;
+    await controller.resetHomepageInterval();
     controller.backgroundImageIndex = DateTime.now().month;
     await controller.updateRecurrentRecordsAndFetchRecords();
     controller.onStateChanged();

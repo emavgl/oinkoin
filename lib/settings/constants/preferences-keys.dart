@@ -66,6 +66,10 @@ class PreferencesKeys {
   static const homepageOverviewWidgetTimeInterval =
       'homepageOverviewWidgetTimeInterval';
   static const homepageRecordNotesVisible = 'homepageRecordNotesVisibleRows';
+  static const rememberLastTimePeriod = 'rememberLastTimePeriod';
+  static const lastTimePeriodFrom = 'lastTimePeriodFrom';
+  static const lastTimePeriodTo = 'lastTimePeriodTo';
+  static const lastTimePeriodHeader = 'lastTimePeriodHeader';
 
   // Lock
   static const enableAppLock = 'enableAppLock';
@@ -99,6 +103,12 @@ class PreferencesKeys {
   static const enableRecordNameSuggestions = 'enableRecordNameSuggestions';
   static const visualiseTagsInMainPage = 'visualiseTagsInMainPage';
   static const showWalletInRecordList = 'showWalletInRecordList';
+  static const showTimeInRecordList = 'showTimeInRecordList';
+  static const showCategoryInRecordList = 'showCategoryInRecordList';
+  static const recordSubtitleOrder = 'recordSubtitleOrder';
+  static const recordSubtitleSeparator = 'recordSubtitleSeparator';
+  static const recordSubtitleNoteOnNewLine = 'recordSubtitleNoteOnNewLine';
+  static const recordSubtitleNewLineFields = 'recordSubtitleNewLineFields';
   static const amountInputKeyboardType = 'amountInputKeyboardType';
   static const showFutureRecords = 'showFutureRecords';
 
@@ -108,6 +118,7 @@ class PreferencesKeys {
 
   // Wallets
   static const walletListSortOption = 'defaultWalletListSortOption';
+  static const rememberLastUsedWallet = 'rememberLastUsedWallet';
 
   // Profiles
   static const profileListSortOption = 'defaultProfileListSortOption';
@@ -133,6 +144,8 @@ class PreferencesKeys {
       'homePageWalletFilter_$profileId';
   static String walletsTabWalletFilter(int profileId) =>
       'walletsTabWalletFilter_$profileId';
+  static String lastUsedWalletId(int profileId) =>
+      'lastUsedWalletId_$profileId';
 
   // Currency
   static const defaultCurrency = 'defaultCurrency';

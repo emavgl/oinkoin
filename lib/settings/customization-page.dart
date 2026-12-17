@@ -19,6 +19,7 @@ import 'package:piggybank/settings/constants/preferences-keys.dart';
 import 'package:piggybank/settings/constants/preferences-options.dart';
 import 'package:piggybank/settings/monthly-banner-page.dart';
 import 'package:piggybank/settings/preferences-utils.dart';
+import 'package:piggybank/settings/record-subtitle-customization-item.dart';
 import 'package:piggybank/settings/style.dart';
 import 'package:piggybank/settings/floating-bottom-bar-page.dart';
 import 'package:piggybank/settings/switch-customization-item.dart';
@@ -264,10 +265,6 @@ class CustomizationPageState extends State<CustomizationPage> {
         PreferencesOptions.homepageOverviewWidgetTimeInterval,
         userDefinedHomepageOverviewIntervalEnumIndex);
 
-    var noteVisibleIndex = PreferencesUtils.getOrDefault<int>(
-        prefs, PreferencesKeys.homepageRecordNotesVisible)!;
-    homepageRecordNotesVisible = getKeyFromObject<int>(
-        PreferencesOptions.showNotesOnHomepage, noteVisibleIndex);
   }
 
   Future<void> fetchMiscPreferences() async {
@@ -370,7 +367,6 @@ class CustomizationPageState extends State<CustomizationPage> {
   late String dateFormatDropdownKey;
   late String homepageTimeIntervalValue;
   late String homepageOverviewWidgetTimeInterval;
-  late String homepageRecordNotesVisible;
   late String homepageRecordsMonthStartDay;
   late String decimalDigitsValueDropdownKey;
   late String decimalSeparatorDropdownKey;
@@ -752,6 +748,19 @@ class CustomizationPageState extends State<CustomizationPage> {
       ),
       _CustomizationOption(
         section: "Homepage settings",
+        title: "Remember last time period",
+        subtitle: "Restore the last selected period when the app starts",
+        builder: () => SwitchCustomizationItem(
+          title: "Remember last time period".i18n,
+          subtitle:
+              "Restore the last selected period when the app starts".i18n,
+          switchValue: PreferencesUtils.getOrDefault<bool>(
+              prefs, PreferencesKeys.rememberLastTimePeriod)!,
+          sharedConfigKey: PreferencesKeys.rememberLastTimePeriod,
+        ),
+      ),
+      _CustomizationOption(
+        section: "Homepage settings",
         title: "Custom starting day of the month",
         subtitle:
             "Define the starting day of the month for records that show in the app homepage",
@@ -779,26 +788,11 @@ class CustomizationPageState extends State<CustomizationPage> {
       ),
       _CustomizationOption(
         section: "Homepage settings",
-        title: "Show records' notes on the homepage",
-        subtitle: "Number of rows to display",
-        builder: () => DropdownCustomizationItem(
-          title: "Show records' notes on the homepage".i18n,
-          subtitle: "Number of rows to display".i18n,
-          dropdownValues: PreferencesOptions.showNotesOnHomepage,
-          selectedDropdownKey: homepageRecordNotesVisible,
-          sharedConfigKey: PreferencesKeys.homepageRecordNotesVisible,
-        ),
-      ),
-      _CustomizationOption(
-        section: "Homepage settings",
-        title: "Visualise tags in the main page",
-        subtitle: "Show or hide tags in the record list",
-        builder: () => SwitchCustomizationItem(
-          title: "Visualise tags in the main page".i18n,
-          subtitle: "Show or hide tags in the record list".i18n,
-          switchValue: PreferencesUtils.getOrDefault<bool>(
-              prefs, PreferencesKeys.visualiseTagsInMainPage)!,
-          sharedConfigKey: PreferencesKeys.visualiseTagsInMainPage,
+        title: "Record subtitle",
+        subtitle: "Choose what to show under each record",
+        builder: () => RecordSubtitleCustomizationItem(
+          title: "Record subtitle".i18n,
+          subtitle: "Choose what to show under each record".i18n,
         ),
       ),
       _CustomizationOption(
@@ -854,6 +848,25 @@ class CustomizationPageState extends State<CustomizationPage> {
       ),
       _CustomizationOption(
         section: "Wallets",
+        title: "Remember last used wallet for new records",
+        subtitle:
+            "Use the wallet from the last record; when disabled, the predefined wallet is used",
+        builder: () => ValueListenableBuilder<bool>(
+          valueListenable: ServiceConfig.walletsEnabledNotifier,
+          builder: (context, walletsEnabled, _) => SwitchCustomizationItem(
+            title: "Remember last used wallet for new records".i18n,
+            subtitle:
+                "Use the wallet from the last record; when disabled, the predefined wallet is used"
+                    .i18n,
+            switchValue: PreferencesUtils.getOrDefault<bool>(
+                prefs, PreferencesKeys.rememberLastUsedWallet)!,
+            sharedConfigKey: PreferencesKeys.rememberLastUsedWallet,
+            enabled: walletsEnabled,
+          ),
+        ),
+      ),
+      _CustomizationOption(
+        section: "Wallets",
         title: "Wallet balance",
         subtitle: "Select how wallet balances are calculated",
         builder: () => ValueListenableBuilder<bool>(
@@ -882,22 +895,6 @@ class CustomizationPageState extends State<CustomizationPage> {
             switchValue: PreferencesUtils.getOrDefault<bool>(
                 prefs, PreferencesKeys.showWalletBarOnHomepage)!,
             sharedConfigKey: PreferencesKeys.showWalletBarOnHomepage,
-            enabled: walletsEnabled,
-          ),
-        ),
-      ),
-      _CustomizationOption(
-        section: "Wallets",
-        title: "Visualise wallet name in the main page",
-        subtitle: "Show or hide wallet name in the record list",
-        builder: () => ValueListenableBuilder<bool>(
-          valueListenable: ServiceConfig.walletsEnabledNotifier,
-          builder: (context, walletsEnabled, _) => SwitchCustomizationItem(
-            title: "Visualise wallet name in the main page".i18n,
-            subtitle: "Show or hide wallet name in the record list".i18n,
-            switchValue: PreferencesUtils.getOrDefault<bool>(
-                prefs, PreferencesKeys.showWalletInRecordList)!,
-            sharedConfigKey: PreferencesKeys.showWalletInRecordList,
             enabled: walletsEnabled,
           ),
         ),

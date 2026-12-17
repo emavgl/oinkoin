@@ -1135,4 +1135,49 @@ void main() {
       expect(history.map((record) => record?.title), ['matching']);
     });
   });
+
+  group('remember last time period', () {
+    test('restores the saved custom interval when enabled', () async {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(PreferencesKeys.rememberLastTimePeriod, true);
+      final from = DateTime(2025, 2, 10);
+      final to = DateTime(2025, 3, 20, 23, 59);
+      await controller.updateCustomInterval(from, to, 'Saved period');
+
+      final restored = TabRecordsController(onStateChanged: () {});
+      await restored.initialize();
+
+      expect(restored.customIntervalFrom, from);
+      expect(restored.customIntervalTo, to);
+      expect(restored.header, 'Saved period');
+    });
+
+    test('ignores the saved interval when disabled (default)', () async {
+      final from = DateTime(2025, 2, 10);
+      final to = DateTime(2025, 3, 20, 23, 59);
+      await controller.updateCustomInterval(from, to, 'Saved period');
+
+      final restored = TabRecordsController(onStateChanged: () {});
+      await restored.initialize();
+
+      expect(restored.customIntervalFrom, isNull);
+      expect(restored.customIntervalTo, isNull);
+      expect(restored.header, isNot('Saved period'));
+    });
+
+    test('resetting to the default period clears the remembered one',
+        () async {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(PreferencesKeys.rememberLastTimePeriod, true);
+      await controller.updateCustomInterval(
+          DateTime(2025, 2, 10), DateTime(2025, 3, 20), 'Saved period');
+      await controller.resetHomepageInterval();
+
+      final restored = TabRecordsController(onStateChanged: () {});
+      await restored.initialize();
+
+      expect(restored.customIntervalFrom, isNull);
+      expect(restored.customIntervalTo, isNull);
+    });
+  });
 }

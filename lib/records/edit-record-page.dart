@@ -1397,11 +1397,23 @@ class EditRecordPageState extends State<EditRecordPage> {
     if (record!.id == null) {
       _appendTransferNoteToDescription();
       await database.addRecord(record);
+      await _rememberLastUsedWallet();
     } else {
       await database.updateRecordById(record!.id, record);
     }
     await _refreshTransferRatesIfCustomRate();
     Navigator.of(context).popUntil((route) => route.isFirst);
+  }
+
+  /// Stores the wallet used for a newly added record so the next one can
+  /// default to it when "Remember last used wallet" is enabled.
+  Future<void> _rememberLastUsedWallet() async {
+    if (!ServiceConfig.walletsEnabled || isTransferFlow) return;
+    final walletId = _selectedWallet?.id;
+    final profileId = ProfileService.instance.activeProfileId;
+    final prefs = ServiceConfig.sharedPreferences;
+    if (walletId == null || profileId == null || prefs == null) return;
+    await prefs.setInt(PreferencesKeys.lastUsedWalletId(profileId), walletId);
   }
 
   Future<void> _initWallet() async {
@@ -1423,12 +1435,32 @@ class EditRecordPageState extends State<EditRecordPage> {
           await database.getPredefinedWalletForProfile(activeProfileId) ??
           await database.getDefaultWalletForProfile(activeProfileId);
     } else {
+      // When enabled, prefer the wallet used for the last recorded entry;
+      // otherwise (or when that wallet is gone/hidden/archived) fall back to
+      // the predefined wallet below.
+      final prefs = ServiceConfig.sharedPreferences;
+      final rememberLastUsed = prefs != null &&
+          PreferencesUtils.getOrDefault<bool>(
+              prefs, PreferencesKeys.rememberLastUsedWallet)!;
+      if (rememberLastUsed && activeProfileId != null) {
+        final lastUsedId =
+            prefs.getInt(PreferencesKeys.lastUsedWalletId(activeProfileId));
+        if (lastUsedId != null) {
+          final lastUsed = await database.getWalletById(lastUsedId);
+          if (lastUsed != null &&
+              !lastUsed.isHidden &&
+              !lastUsed.isArchived) {
+            walletToSelect = lastUsed;
+          }
+        }
+      }
+
       // Start with the predefined wallet for new records, but skip hidden
       // ones: a hidden wallet is out of the spending picture, so a new
       // record should not silently land on it while visible wallets exist.
       final predefined =
           await database.getPredefinedWalletForProfile(activeProfileId);
-      if (predefined != null && !predefined.isHidden) {
+      if (walletToSelect == null && predefined != null && !predefined.isHidden) {
         walletToSelect = predefined;
       }
       if (walletToSelect == null && visibleWallets.length == 1) {

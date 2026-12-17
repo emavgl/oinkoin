@@ -7,8 +7,8 @@
       "verified": "Context researched and documented",
       "skip": "Should not be translated (brand names, technical terms, or intentionally English)"
     },
-    "last_updated": "2026-12-11",
-    "total_keys": 635
+    "last_updated": "2026-12-17",
+    "total_keys": 639
   },
   "keys": {
     " and all its records, wallets and recurrent patterns?": {
@@ -1951,16 +1951,6 @@
       "notes": null,
       "status": "pending"
     },
-    "Don't show": {
-      "key": "Don't show",
-      "context": null,
-      "file": null,
-      "page": null,
-      "component": null,
-      "meaning": null,
-      "notes": null,
-      "status": "pending"
-    },
     "Done": {
       "context": "Button to dismiss the import result screen and return to settings",
       "file": "lib/settings/csv_import/csv_import_summary_screen.dart",
@@ -3604,16 +3594,6 @@
       "notes": null,
       "status": "pending"
     },
-    "Number of rows to display": {
-      "key": "Number of rows to display",
-      "context": null,
-      "file": null,
-      "page": null,
-      "component": null,
-      "meaning": null,
-      "notes": null,
-      "status": "pending"
-    },
     "OK": {
       "key": "OK",
       "context": "Dialog confirmation button",
@@ -4880,16 +4860,6 @@
       "notes": null,
       "status": "pending"
     },
-    "Show all rows": {
-      "key": "Show all rows",
-      "context": null,
-      "file": null,
-      "page": null,
-      "component": null,
-      "meaning": null,
-      "notes": null,
-      "status": "pending"
-    },
     "Show all wallets": {
       "key": "Show all wallets",
       "context": "Button to clear wallet filter and show all wallets",
@@ -4932,36 +4902,6 @@
     },
     "Show archived wallets": {
       "key": "Show archived wallets",
-      "context": null,
-      "file": null,
-      "page": null,
-      "component": null,
-      "meaning": null,
-      "notes": null,
-      "status": "pending"
-    },
-    "Show at most one row": {
-      "key": "Show at most one row",
-      "context": null,
-      "file": null,
-      "page": null,
-      "component": null,
-      "meaning": null,
-      "notes": null,
-      "status": "pending"
-    },
-    "Show at most three rows": {
-      "key": "Show at most three rows",
-      "context": null,
-      "file": null,
-      "page": null,
-      "component": null,
-      "meaning": null,
-      "notes": null,
-      "status": "pending"
-    },
-    "Show at most two rows": {
-      "key": "Show at most two rows",
       "context": null,
       "file": null,
       "page": null,
@@ -5057,36 +4997,6 @@
       "meaning": "Explains that enabling the toggle shows income amounts colored green and expense amounts colored red",
       "notes": "Mentions specific colors (green, red) — translate the color names naturally in each language",
       "status": "verified"
-    },
-    "Show or hide tags in the record list": {
-      "key": "Show or hide tags in the record list",
-      "context": null,
-      "file": null,
-      "page": null,
-      "component": null,
-      "meaning": null,
-      "notes": null,
-      "status": "pending"
-    },
-    "Show or hide wallet name in the record list": {
-      "key": "Show or hide wallet name in the record list",
-      "context": null,
-      "file": null,
-      "page": null,
-      "component": null,
-      "meaning": null,
-      "notes": null,
-      "status": "pending"
-    },
-    "Show records' notes on the homepage": {
-      "key": "Show records' notes on the homepage",
-      "context": null,
-      "file": null,
-      "page": null,
-      "component": null,
-      "meaning": null,
-      "notes": null,
-      "status": "pending"
     },
     "Show statistics forecast": {
       "key": "Show statistics forecast",
@@ -5925,26 +5835,6 @@
       "notes": null,
       "status": "pending"
     },
-    "Visualise tags in the main page": {
-      "key": "Visualise tags in the main page",
-      "context": null,
-      "file": null,
-      "page": null,
-      "component": null,
-      "meaning": null,
-      "notes": null,
-      "status": "pending"
-    },
-    "Visualise wallet name in the main page": {
-      "key": "Visualise wallet name in the main page",
-      "context": null,
-      "file": null,
-      "page": null,
-      "component": null,
-      "meaning": null,
-      "notes": null,
-      "status": "pending"
-    },
     "Wallet": {
       "key": "Wallet",
       "context": "Column header in the records table of the exported PDF",
@@ -6382,6 +6272,156 @@
       "component": "Text above the sample rows",
       "meaning": "Tells the user those rows are fake and only there to show the floating bar over some content",
       "notes": "They are not the user's data: keep 'sample/example' explicit. The rows only appear while the floating bar is enabled.",
+      "status": "verified"
+    },
+    "Record subtitle": {
+      "key": "Record subtitle",
+      "context": "Settings row in the Homepage settings section. Opens the dialog to choose which fields appear under each record on the homepage, in which order, and with which separator.",
+      "file": "lib/settings/customization-page.dart",
+      "page": "Settings > Customization > Homepage settings",
+      "component": "clickable settings row",
+      "meaning": "Open the single record-subtitle configuration",
+      "notes": "Covers time, wallet, tags and note.",
+      "status": "verified"
+    },
+    "Choose what to show under each record": {
+      "key": "Choose what to show under each record",
+      "context": "Subtitle of the Record subtitle settings row.",
+      "file": "lib/settings/customization-page.dart",
+      "page": "Settings > Customization > Homepage settings",
+      "component": "settings row subtitle",
+      "meaning": "Explains that this setting controls the fields shown beneath each homepage record",
+      "notes": "Mentions records as transactions; keep consistent with the app's term for record/movement.",
+      "status": "verified"
+    },
+    "Time": {
+      "key": "Time",
+      "context": "Checkbox label in the record subtitle dialog for showing the transaction time.",
+      "file": "lib/settings/record-subtitle-customization-item.dart",
+      "page": "Settings > Customization > Homepage settings > Record subtitle dialog",
+      "component": "checkbox label",
+      "meaning": "The time of day of the transaction",
+      "notes": "Short noun, not the verb 'to time'.",
+      "status": "verified"
+    },
+    "Note": {
+      "key": "Note",
+      "context": "Checkbox label in the record subtitle dialog for showing the record note/description.",
+      "file": "lib/settings/record-subtitle-customization-item.dart",
+      "page": "Settings > Customization > Homepage settings > Record subtitle dialog",
+      "component": "checkbox label",
+      "meaning": "The note/description attached to the transaction",
+      "notes": "Matches the note field wording in the app.",
+      "status": "verified"
+    },
+    "Separator": {
+      "key": "Separator",
+      "context": "Label above the separator choices in the record subtitle dialog.",
+      "file": "lib/settings/record-subtitle-customization-item.dart",
+      "page": "Settings > Customization > Homepage settings > Record subtitle dialog",
+      "component": "separator dropdown label",
+      "meaning": "Character(s) placed between subtitle fields",
+      "notes": "The dropdown choices reuse the already-localized separator labels dot, comma, space and underscore; dot renders the middle dot (·).",
+      "status": "verified"
+    },
+    "Remember last time period": {
+      "key": "Remember last time period",
+      "context": "Settings switch in Homepage settings. When enabled, the homepage restores the last selected period (including custom date ranges and shifted periods) on app start.",
+      "file": "lib/settings/customization-page.dart",
+      "page": "Settings > Customization > Homepage settings",
+      "component": "switch title",
+      "meaning": "Remember the last selected homepage time period across app restarts",
+      "notes": "Default off. Off keeps the configured Homepage time interval.",
+      "status": "verified"
+    },
+    "Restore the last selected period when the app starts": {
+      "key": "Restore the last selected period when the app starts",
+      "context": "Subtitle of the Remember last time period switch.",
+      "file": "lib/settings/customization-page.dart",
+      "page": "Settings > Customization > Homepage settings",
+      "component": "switch subtitle",
+      "meaning": "Restores the last selected period when the app starts",
+      "notes": "Mentions app start/restart.",
+      "status": "verified"
+    },
+    "Remember last used wallet for new records": {
+      "key": "Remember last used wallet for new records",
+      "context": "Settings switch in the Wallets section. Disabled when the Wallets feature is disabled.",
+      "file": "lib/settings/customization-page.dart",
+      "page": "Settings > Customization > Wallets",
+      "component": "switch title",
+      "meaning": "New records default to the wallet used for the last recorded entry",
+      "notes": "Default off. Wallet-related setting, visible only with wallets enabled.",
+      "status": "verified"
+    },
+    "Use the wallet from the last record; when disabled, the predefined wallet is used": {
+      "key": "Use the wallet from the last record; when disabled, the predefined wallet is used",
+      "context": "Subtitle of the Remember last used wallet switch; explains the fallback when the switch is off.",
+      "file": "lib/settings/customization-page.dart",
+      "page": "Settings > Customization > Wallets",
+      "component": "switch subtitle",
+      "meaning": "When enabled use the last record's wallet; when disabled use the predefined wallet",
+      "notes": "Must mention the predefined wallet fallback.",
+      "status": "verified"
+    },
+    "Number of rows to display": {
+      "key": "Number of rows to display",
+      "context": "Label of the note-row-limit dropdown inside the Record subtitle dialog.",
+      "file": "lib/settings/record-subtitle-customization-item.dart",
+      "page": "Settings > Customization > Homepage settings > Record subtitle dialog",
+      "component": "dropdown label",
+      "meaning": "Maximum number of lines of the record note shown in the homepage subtitle",
+      "notes": "Values use the existing 'Show at most ...' row options.",
+      "status": "verified"
+    },
+    "Show at most one row": {
+      "key": "Show at most one row",
+      "context": "Option in the note-row-limit dropdown: wrap/limit the note to one line.",
+      "file": "lib/settings/record-subtitle-customization-item.dart",
+      "page": "Settings > Customization > Homepage settings > Record subtitle dialog",
+      "component": "dropdown option",
+      "meaning": "Limit the record note to one line",
+      "notes": "Reused from the old homepage notes setting.",
+      "status": "verified"
+    },
+    "Show at most two rows": {
+      "key": "Show at most two rows",
+      "context": "Option in the note-row-limit dropdown: limit the note to two lines.",
+      "file": "lib/settings/record-subtitle-customization-item.dart",
+      "page": "Settings > Customization > Homepage settings > Record subtitle dialog",
+      "component": "dropdown option",
+      "meaning": "Limit the record note to two lines",
+      "notes": "Reused from the old homepage notes setting.",
+      "status": "verified"
+    },
+    "Show at most three rows": {
+      "key": "Show at most three rows",
+      "context": "Option in the note-row-limit dropdown: limit the note to three lines.",
+      "file": "lib/settings/record-subtitle-customization-item.dart",
+      "page": "Settings > Customization > Homepage settings > Record subtitle dialog",
+      "component": "dropdown option",
+      "meaning": "Limit the record note to three lines",
+      "notes": "Reused from the old homepage notes setting.",
+      "status": "verified"
+    },
+    "Show all rows": {
+      "key": "Show all rows",
+      "context": "Option in the note-row-limit dropdown: show the full note without line limit.",
+      "file": "lib/settings/record-subtitle-customization-item.dart",
+      "page": "Settings > Customization > Homepage settings > Record subtitle dialog",
+      "component": "dropdown option",
+      "meaning": "Show the complete record note",
+      "notes": "Reused from the old homepage notes setting.",
+      "status": "verified"
+    },
+    "Show on a new line": {
+      "key": "Show on a new line",
+      "context": "Switch shown under each selected field in the Record subtitle full-screen page. When on, that field starts on a new line.",
+      "file": "lib/settings/record-subtitle-page.dart",
+      "page": "Settings > Customization > Homepage settings > Record subtitle",
+      "component": "switch title",
+      "meaning": "Render this subtitle field on its own line",
+      "notes": "Reused for Time, Category, Wallet and Note; note line limit stays a separate dropdown.",
       "status": "verified"
     }
   }

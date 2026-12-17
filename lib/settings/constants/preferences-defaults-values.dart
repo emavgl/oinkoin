@@ -52,14 +52,30 @@ class PreferencesDefaultValues {
     PreferencesKeys.homepageOverviewWidgetTimeInterval: OverviewTimeInterval
         .DisplayedRecords.index, // Default interval (e.g., current month)
     PreferencesKeys.homepageRecordNotesVisible: 0,
+    PreferencesKeys.rememberLastTimePeriod: false, // Default to disabled
+    // Legacy visibility mirrors kept in sync by RecordSubtitleSettings.save.
     PreferencesKeys.visualiseTagsInMainPage: true, // Default to enabled
     PreferencesKeys.showWalletInRecordList: false, // Default to disabled
+    PreferencesKeys.showTimeInRecordList: false, // Default to disabled
+    PreferencesKeys.showCategoryInRecordList: false, // Default to disabled
+    PreferencesKeys.recordSubtitleOrder: [
+      'time',
+      'category',
+      'wallet',
+      'note',
+      'tags',
+    ],
+    PreferencesKeys.recordSubtitleSeparator: 'space',
+    // Legacy flag kept in sync for older versions; migrated to the field list.
+    PreferencesKeys.recordSubtitleNoteOnNewLine: true,
+    PreferencesKeys.recordSubtitleNewLineFields: ['note'],
     PreferencesKeys.showFutureRecords: true, // Default to enabled
     PreferencesKeys.walletsEnabled: true, // Default to enabled
     PreferencesKeys.budgetsEnabled: true, // Default to enabled
     PreferencesKeys.showCategoriesAtBottom: false, // Default to disabled
     PreferencesKeys.walletBalanceMode:
         0, // 0 = always latest, 1 = end of interval
+    PreferencesKeys.rememberLastUsedWallet: false, // Default to disabled
     PreferencesKeys.showWalletBarOnHomepage: true, // Default to enabled
     PreferencesKeys.showCurrencySymbol:
         true, // Default to show currency symbols

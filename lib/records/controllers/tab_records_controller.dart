@@ -89,9 +89,47 @@ class TabRecordsController {
 
   Future<void> initialize() async {
     await reloadProfileName();
+    await _restoreRememberedTimePeriod();
     await updateRecurrentRecordsAndFetchRecords();
     await _fetchCategories();
     await _loadWallets();
+  }
+
+  /// Restores the last custom/navigated period when the preference is on.
+  Future<void> _restoreRememberedTimePeriod() async {
+    final prefs = ServiceConfig.sharedPreferences;
+    if (prefs == null) return;
+    if (!PreferencesUtils.getOrDefault<bool>(
+        prefs, PreferencesKeys.rememberLastTimePeriod)!) {
+      return;
+    }
+    final fromMs = prefs.getInt(PreferencesKeys.lastTimePeriodFrom);
+    final toMs = prefs.getInt(PreferencesKeys.lastTimePeriodTo);
+    if (fromMs == null || toMs == null) return;
+    final from = DateTime.fromMillisecondsSinceEpoch(fromMs);
+    final to = DateTime.fromMillisecondsSinceEpoch(toMs);
+    customIntervalFrom = from;
+    customIntervalTo = to;
+    final savedHeader = prefs.getString(PreferencesKeys.lastTimePeriodHeader);
+    header = (savedHeader != null && savedHeader.isNotEmpty)
+        ? savedHeader
+        : getDateRangeStr(from, to);
+  }
+
+  Future<void> _saveTimePeriod() async {
+    final prefs = ServiceConfig.sharedPreferences;
+    if (prefs == null) return;
+    if (customIntervalFrom != null && customIntervalTo != null) {
+      await prefs.setInt(PreferencesKeys.lastTimePeriodFrom,
+          customIntervalFrom!.millisecondsSinceEpoch);
+      await prefs.setInt(
+          PreferencesKeys.lastTimePeriodTo, customIntervalTo!.millisecondsSinceEpoch);
+      await prefs.setString(PreferencesKeys.lastTimePeriodHeader, header);
+    } else {
+      await prefs.remove(PreferencesKeys.lastTimePeriodFrom);
+      await prefs.remove(PreferencesKeys.lastTimePeriodTo);
+      await prefs.remove(PreferencesKeys.lastTimePeriodHeader);
+    }
   }
 
   Future<void> reloadProfileName() async {
@@ -914,17 +952,20 @@ class TabRecordsController {
   }
 
   // Date manipulation methods
-  void updateCustomInterval(DateTime from, DateTime to, String newHeader) {
+  Future<void> updateCustomInterval(
+      DateTime from, DateTime to, String newHeader) async {
     customIntervalFrom = from;
     customIntervalTo = to;
     header = newHeader;
+    await _saveTimePeriod();
   }
 
   /// TODO Resets the homepage navigation to the default "Current" view.
   /// Call this whenever preferences (like Start Day or Interval) are changed.
-  void resetHomepageInterval() {
+  Future<void> resetHomepageInterval() async {
     customIntervalFrom = null;
     customIntervalTo = null;
+    await _saveTimePeriod();
   }
 
   /// Navigates the homepage view forward or backward by a specific number of intervals.
@@ -974,6 +1015,8 @@ class TabRecordsController {
     } else {
       header = getWeekStr(customIntervalFrom!);
     }
+
+    await _saveTimePeriod();
 
     backgroundImageIndex = isFullYear(customIntervalFrom!, customIntervalTo!)
         ? DateTime.now().month

@@ -16,6 +16,12 @@ void main() {
   test('exports portable settings and excludes sensitive/device-local keys', () async {
     await prefs.setInt(PreferencesKeys.themeColor, 2);
     await prefs.setBool(PreferencesKeys.showWalletBarOnHomepage, false);
+    await prefs.setBool(PreferencesKeys.showTimeInRecordList, true);
+    await prefs.setStringList(PreferencesKeys.recordSubtitleOrder,
+        ['time', 'category', 'wallet', 'note', 'tags']);
+    await prefs.setString(PreferencesKeys.recordSubtitleSeparator, 'space');
+    await prefs.setStringList(
+        PreferencesKeys.recordSubtitleNewLineFields, ['note', 'time']);
     await prefs.setBool(PreferencesKeys.budgetsEnabled, false);
     await prefs.setBool(PreferencesKeys.privacyMode, true);
     await prefs.setBool(PreferencesKeys.privacyModeHidden, true);
@@ -40,6 +46,12 @@ void main() {
 
     expect(exported[PreferencesKeys.themeColor], 2);
     expect(exported[PreferencesKeys.showWalletBarOnHomepage], isFalse);
+    expect(exported[PreferencesKeys.showTimeInRecordList], isTrue);
+    expect(exported[PreferencesKeys.recordSubtitleOrder],
+        ['time', 'category', 'wallet', 'note', 'tags']);
+    expect(exported[PreferencesKeys.recordSubtitleSeparator], 'space');
+    expect(exported[PreferencesKeys.recordSubtitleNewLineFields],
+        ['note', 'time']);
     expect(exported[PreferencesKeys.budgetsEnabled], isFalse);
     expect(exported[PreferencesKeys.privacyMode], isTrue);
     expect(exported[PreferencesKeys.privacyModeHidden], isTrue);
@@ -80,6 +92,10 @@ void main() {
       PreferencesKeys.showWalletBarOnHomepage: false,
       PreferencesKeys.budgetsEnabled: true,
       PreferencesKeys.enableFloatingBottomBar: true,
+      PreferencesKeys.recordSubtitleOrder:
+          ['time', 'category', 'wallet', 'note', 'tags'],
+      PreferencesKeys.recordSubtitleSeparator: 'comma',
+      PreferencesKeys.recordSubtitleNewLineFields: ['note', 'category'],
       PreferencesKeys.transferIconEmoji: '🔄',
       PreferencesKeys.privacyMode: true,
       PreferencesKeys.privacyModeHidden: true,
@@ -98,6 +114,11 @@ void main() {
     expect(prefs.getBool(PreferencesKeys.showWalletBarOnHomepage), isFalse);
     expect(prefs.getBool(PreferencesKeys.budgetsEnabled), isTrue);
     expect(prefs.getBool(PreferencesKeys.enableFloatingBottomBar), isTrue);
+    expect(prefs.getStringList(PreferencesKeys.recordSubtitleOrder),
+        ['time', 'category', 'wallet', 'note', 'tags']);
+    expect(prefs.getString(PreferencesKeys.recordSubtitleSeparator), 'comma');
+    expect(prefs.getStringList(PreferencesKeys.recordSubtitleNewLineFields),
+        ['note', 'category']);
     expect(prefs.getString(PreferencesKeys.transferIconEmoji), '🔄');
     expect(prefs.getBool(PreferencesKeys.privacyMode), isTrue);
     expect(prefs.getBool(PreferencesKeys.privacyModeHidden), isTrue);

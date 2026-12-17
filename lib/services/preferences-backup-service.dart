@@ -4,6 +4,7 @@ import 'package:piggybank/models/category-icons.dart';
 import 'package:piggybank/services/logger.dart';
 import 'package:piggybank/settings/constants/preferences-keys.dart';
 import 'package:piggybank/settings/constants/preferences-options.dart';
+import 'package:piggybank/settings/constants/record-subtitle-options.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Handles the portable subset of SharedPreferences used by backup files.
@@ -54,9 +55,16 @@ class PreferencesBackupService {
     PreferencesKeys.homepageRecordsMonthStartDay,
     PreferencesKeys.homepageOverviewWidgetTimeInterval,
     PreferencesKeys.homepageRecordNotesVisible,
+    PreferencesKeys.rememberLastTimePeriod,
     PreferencesKeys.enableRecordNameSuggestions,
     PreferencesKeys.visualiseTagsInMainPage,
     PreferencesKeys.showWalletInRecordList,
+    PreferencesKeys.showTimeInRecordList,
+    PreferencesKeys.showCategoryInRecordList,
+    PreferencesKeys.recordSubtitleOrder,
+    PreferencesKeys.recordSubtitleSeparator,
+    PreferencesKeys.recordSubtitleNoteOnNewLine,
+    PreferencesKeys.recordSubtitleNewLineFields,
     PreferencesKeys.showFutureRecords,
     PreferencesKeys.showCategoriesAtBottom,
     PreferencesKeys.restoreAmountOnDelete,
@@ -66,6 +74,7 @@ class PreferencesBackupService {
     // Kept because this legacy key is still written by the category tab.
     'defaultCategorySortOption',
     PreferencesKeys.walletListSortOption,
+    PreferencesKeys.rememberLastUsedWallet,
     PreferencesKeys.profileListSortOption,
     PreferencesKeys.walletsEnabled,
     PreferencesKeys.budgetsEnabled,
@@ -107,6 +116,11 @@ class PreferencesBackupService {
       PreferencesKeys.enableRecordNameSuggestions,
       PreferencesKeys.visualiseTagsInMainPage,
       PreferencesKeys.showWalletInRecordList,
+      PreferencesKeys.showTimeInRecordList,
+      PreferencesKeys.showCategoryInRecordList,
+      PreferencesKeys.recordSubtitleNoteOnNewLine,
+      PreferencesKeys.rememberLastTimePeriod,
+      PreferencesKeys.rememberLastUsedWallet,
       PreferencesKeys.showFutureRecords,
       PreferencesKeys.showCategoriesAtBottom,
       PreferencesKeys.restoreAmountOnDelete,
@@ -159,6 +173,21 @@ class PreferencesBackupService {
     // added there is restorable without a second list going stale.
     PreferencesKeys.languageLocale: (value) =>
         value is String && PreferencesOptions.languageLocaleValues.contains(value),
+    PreferencesKeys.recordSubtitleOrder: (value) =>
+        value is List &&
+        value.length == recordSubtitleFields.length &&
+        value.every((item) => item is String) &&
+        value.cast<String>().toSet().length == recordSubtitleFields.length &&
+        value.cast<String>().every(
+            (item) => recordSubtitleFields.any((field) => field.name == item)),
+    PreferencesKeys.recordSubtitleSeparator: (value) =>
+        value is String && recordSubtitleSeparators.containsKey(value),
+    PreferencesKeys.recordSubtitleNewLineFields: (value) =>
+        value is List &&
+        value.every((item) => item is String) &&
+        value.cast<String>().toSet().length == value.length &&
+        value.cast<String>().every(
+            (item) => recordSubtitleFields.any((field) => field.name == item)),
     PreferencesKeys.dateFormat: (value) =>
         value is String &&
         {

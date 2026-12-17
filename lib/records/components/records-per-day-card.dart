@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:piggybank/components/record_subtitle.dart';
 import 'package:piggybank/helpers/datetime-utility-functions.dart';
 import 'package:piggybank/helpers/records-utility-functions.dart';
 import 'package:piggybank/i18n.dart';
@@ -12,8 +13,7 @@ import 'package:piggybank/services/transfer-icon-service.dart';
 
 import '../../components/category_icon_circle.dart';
 import '../../services/database/database-interface.dart';
-import '../../settings/constants/preferences-keys.dart';
-import '../../settings/preferences-utils.dart';
+import '../../settings/constants/record-subtitle-options.dart';
 
 class RecordsPerDayCard extends StatefulWidget {
   /// RecordsCard renders a MovementPerDay object as a Card
@@ -54,9 +54,10 @@ class _RecordsPerDayCardState extends State<RecordsPerDayCard>
   final _currencyFontStyle =
       const TextStyle(fontSize: 18.0, fontWeight: FontWeight.normal);
 
-  late int _numberOfNoteLinesToShow;
-  late bool _visualiseTags;
-  late bool _showWalletInRecordList;
+  List<RecordSubtitleField> _subtitleFields = const [];
+  String _subtitleSeparator = recordSubtitleSeparators[defaultRecordSubtitleSeparator]!;
+  int? _noteMaxLines;
+  Set<RecordSubtitleField> _newLineFields = const {};
   Map<int, Wallet> _walletsById = {};
   final DatabaseInterface _database = ServiceConfig.database;
 
@@ -85,12 +86,10 @@ class _RecordsPerDayCardState extends State<RecordsPerDayCard>
 
   void _loadPreferences() {
     final prefs = ServiceConfig.sharedPreferences!;
-    _numberOfNoteLinesToShow = PreferencesUtils.getOrDefault<int>(
-        prefs, PreferencesKeys.homepageRecordNotesVisible)!;
-    _visualiseTags = PreferencesUtils.getOrDefault<bool>(
-        prefs, PreferencesKeys.visualiseTagsInMainPage)!;
-    _showWalletInRecordList = PreferencesUtils.getOrDefault<bool>(
-        prefs, PreferencesKeys.showWalletInRecordList)!;
+    _subtitleFields = RecordSubtitleSettings.visibleFields(prefs);
+    _subtitleSeparator = RecordSubtitleSettings.separator(prefs);
+    _noteMaxLines = RecordSubtitleSettings.noteMaxLines(prefs);
+    _newLineFields = RecordSubtitleSettings.newLineFields(prefs);
   }
 
   Future<void> _loadWallets() async {
@@ -291,6 +290,7 @@ class _RecordsPerDayCardState extends State<RecordsPerDayCard>
         movement.id != null &&
         widget.selectedRecordIds.contains(movement.id);
     final canSelect = !movement.isFutureRecord && movement.id != null;
+    final Widget? subtitle = _buildSubtitle(movement);
 
     final listTile = ListTile(
       onTap: widget.isSelectMode && canSelect
@@ -323,54 +323,16 @@ class _RecordsPerDayCardState extends State<RecordsPerDayCard>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            movement.title == null || movement.title!.trim().isEmpty
-                ? movement.category?.name ?? "Transfer".i18n
-                : movement.title!,
+            _titleFor(movement),
             style: _titleFontStyle,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
-          if (_numberOfNoteLinesToShow > 0 &&
-              movement.description != null &&
-              movement.description!.trim().isNotEmpty)
+          if (subtitle != null)
             Padding(
               padding: const EdgeInsets.only(top: 4.0),
-              child: Text(
-                movement.description!,
-                style: TextStyle(
-                  fontSize: 15.0, // Slightly smaller than title
-                  color: Theme.of(context)
-                      .textTheme
-                      .bodySmall
-                      ?.color, // Lighter color
-                ),
-                softWrap: true,
-                maxLines:
-                    _numberOfNoteLinesToShow, // if index is 4, do not wrap
-                overflow: TextOverflow.ellipsis,
-              ),
+              child: subtitle,
             ),
-          if (ServiceConfig.walletsEnabled &&
-              _showWalletInRecordList &&
-              !movement.isFutureRecord &&
-              movement.walletId != null &&
-              _walletsById.containsKey(movement.walletId))
-            Padding(
-              padding: const EdgeInsets.only(top: 2.0),
-              child: Text(
-                movement.isTransfer &&
-                        movement.transferWalletId != null &&
-                        _walletsById.containsKey(movement.transferWalletId)
-                    ? "${_walletsById[movement.walletId]!.name} → ${_walletsById[movement.transferWalletId]!.name}"
-                    : _walletsById[movement.walletId]!.name,
-                style: TextStyle(
-                  fontSize: 13.0,
-                  color: Theme.of(context).textTheme.bodySmall?.color,
-                ),
-              ),
-            ),
-          if (_visualiseTags && movement.tags.isNotEmpty)
-            _buildTagChipsRow(movement.tags),
         ],
       ),
       trailing: _buildRecordAmountWidget(movement),
@@ -398,31 +360,82 @@ class _RecordsPerDayCardState extends State<RecordsPerDayCard>
     return result;
   }
 
-  Widget _buildTagChipsRow(Set<String> tags) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 6.0),
-      child: LayoutBuilder(
-        builder: (BuildContext context, BoxConstraints constraints) {
-          List<Widget> tagChips = [];
-          for (final tag in tags) {
-            final chip = Container(
-                margin: EdgeInsets.symmetric(horizontal: 1),
-                child: Chip(
-                  label: Text(tag, style: TextStyle(fontSize: 12.0)),
-                  visualDensity: VisualDensity.compact,
-                ));
-            tagChips.add(chip);
-          }
-          return SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: tagChips,
-            ),
-          );
-        },
+  String? _walletNameFor(Record movement) {
+    if (!ServiceConfig.walletsEnabled ||
+        movement.isFutureRecord ||
+        movement.walletId == null ||
+        !_walletsById.containsKey(movement.walletId)) {
+      return null;
+    }
+    if (movement.isTransfer &&
+        movement.transferWalletId != null &&
+        _walletsById.containsKey(movement.transferWalletId)) {
+      return "${_walletsById[movement.walletId]!.name} → "
+          "${_walletsById[movement.transferWalletId]!.name}";
+    }
+    return _walletsById[movement.walletId]!.name;
+  }
+
+  /// The time of day, or null when the record has no explicit time.
+  ///
+  /// Midnight is the app's representation of a record without a time (see
+  /// EditRecordPage), so old date-only records don't show "00:00".
+  String? _timeLabelFor(Record movement) {
+    final local = movement.localDateTime;
+    if (local.hour == 0 && local.minute == 0) return null;
+    return TimeOfDay.fromDateTime(local).format(context);
+  }
+
+  String _titleFor(Record movement) {
+    return movement.title == null || movement.title!.trim().isEmpty
+        ? movement.category?.name ?? "Transfer".i18n
+        : movement.title!;
+  }
+
+  String? _categoryNameFor(Record movement) {
+    final name = movement.category?.name;
+    if (name == null || name.isEmpty) return null;
+    // The category is already used as the title when the record has no title.
+    if (movement.title == null || movement.title!.trim().isEmpty) return null;
+    return name;
+  }
+
+  Widget? _buildSubtitle(Record movement) {
+    final visibleFields = _subtitleFields;
+    if (visibleFields.isEmpty) return null;
+    final time = _timeLabelFor(movement);
+    final category = _categoryNameFor(movement);
+    final wallet = _walletNameFor(movement);
+    final tags = movement.tags.toList();
+    final description = movement.description?.trim();
+    final note = description == null || description.isEmpty ? null : description;
+
+    final hasContent = visibleFields.any((field) => switch (field) {
+          RecordSubtitleField.time => time != null,
+          RecordSubtitleField.category => category != null,
+          RecordSubtitleField.wallet => wallet != null,
+          RecordSubtitleField.tags => tags.isNotEmpty,
+          RecordSubtitleField.note => note != null,
+        });
+    if (!hasContent) return null;
+
+    return RecordSubtitle(
+      fields: visibleFields,
+      separator: _subtitleSeparator,
+      textStyle: TextStyle(
+        fontSize: 14.0,
+        color: Theme.of(context).textTheme.bodySmall?.color,
       ),
+      time: time,
+      category: category,
+      wallet: wallet,
+      tags: tags,
+      note: note,
+      noteMaxLines: _noteMaxLines,
+      newLineFields: _newLineFields,
     );
   }
+
   /// Day header (day number plus weekday/month). Tapping it starts a new
   /// entry pre-dated to that day when [RecordsPerDayCard.onDateTapped] is set.
   Widget _buildDateHeader() {
