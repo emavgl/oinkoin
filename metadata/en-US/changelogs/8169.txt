@@ -1,0 +1,10 @@
+The homepage record subtitle is now fully configurable from a dedicated full-screen settings page: choose whether to show time, category, wallet and note, reorder the subtitle fields, pick the separator (middle dot, comma, space or underscore), place any field on its own line, and limit the note to one, two, three or all rows. Tags stay as chips on their own sub-subtitle line, and a live preview updates while you edit.
+
+Opening a transaction now shows its time and category on the homepage record row, and the wallet name and note keep their existing display options. Everything lives under Settings > Customization > Homepage settings > Record subtitle.
+
+Two new settings, both off by default: **Remember last time period** restores the last selected period when the app starts, and **Remember last used wallet for new records** defaults new records to the wallet used last (falling back to the predefined wallet when disabled; the setting is available only while Wallets are enabled).
+
+Statistics fixes: pie charts now render correctly when many categories/tags/wallets are shown (including “All”), and the forecast is fitted on the same filtered records shown in the statistics page instead of all income/expenses.
+
+Modal bottom sheets no longer sit under the floating navigation bar: the bar animates away while a sheet is open and returns after it closes.
+
