@@ -20,6 +20,18 @@ def update_linux_package_version(new_version_name, config_file_path):
 
     print(f'Updated version to {new_version_name} in {config_file_path}')
 
+def limit_whatsnew(text, max_chars=500):
+    """Keep Google Play release notes within its 500-character limit."""
+    text = text.strip()
+    if len(text) <= max_chars:
+        return text
+    shortened = text[:max_chars - 3].rstrip()
+    last_space = shortened.rfind(' ')
+    if last_space > 0:
+        shortened = shortened[:last_space]
+    return shortened.rstrip() + '...'
+
+
 def update_flutter_version_and_copy_changelog(new_version_name, changelog_file):
     # Define the regex pattern to match the version line in the pubspec.yaml file
     version_pattern = r'version:\s*([\d.]+)\+(\d+)'
@@ -101,7 +113,10 @@ def update_flutter_version_and_copy_changelog(new_version_name, changelog_file):
     whatsnew_destination_dir = 'distribution/whatsnew'
     os.makedirs(whatsnew_destination_dir, exist_ok=True)
     whatsnew_destination = os.path.join(whatsnew_destination_dir, 'whatsnew-en-US')
-    shutil.copy(changelog_file, whatsnew_destination)
+    with open(changelog_file, 'r', encoding='utf-8') as changelog:
+        whatsnew = limit_whatsnew(changelog.read())
+    with open(whatsnew_destination, 'w', encoding='utf-8') as whatsnew_file:
+        whatsnew_file.write(whatsnew)
     print(f'Copied changelog to {whatsnew_destination}')
 
 if __name__ == '__main__':
