@@ -15,6 +15,7 @@ import 'package:piggybank/models/records-per-day.dart';
 import 'package:piggybank/models/wallet.dart';
 import 'package:piggybank/services/database/database-interface.dart';
 import 'package:piggybank/services/service-config.dart';
+import 'package:piggybank/settings/accounting-calendar-preferences.dart';
 import 'package:piggybank/settings/constants/homepage-time-interval.dart';
 import 'package:piggybank/settings/constants/overview-time-interval.dart';
 import 'package:piggybank/settings/constants/preferences-keys.dart';
@@ -604,11 +605,6 @@ OverviewTimeInterval getHomepageOverviewWidgetTimeIntervalEnumSetting() {
   return OverviewTimeInterval.values[userDefinedHomepageIntervalIndex];
 }
 
-int getHomepageRecordsMonthStartDay() {
-  return PreferencesUtils.getOrDefault<int>(ServiceConfig.sharedPreferences!,
-      PreferencesKeys.homepageRecordsMonthStartDay)!;
-}
-
 // 'MMMd' provides the localized month name and day (e.g., "Jan 15")
 String getShortDateStr(DateTime date) {
   return DateFormat.MMMd().format(date);
@@ -630,20 +626,23 @@ String getHeaderFromHomepageTimeInterval(HomepageTimeInterval timeInterval) {
 
 Future<List<DateTime>> getTimeIntervalFromHomepageTimeInterval(
     DatabaseInterface database, HomepageTimeInterval timeInterval,
-    {int monthStartDay = 1}) async {
+    {int? monthStartDay}) async {
   DateTime now = DateTime.now();
+
+  if (timeInterval == HomepageTimeInterval.CurrentMonth) {
+    return getAccountingCalendar(startDay: monthStartDay).periodContaining(now);
+  }
 
   if (timeInterval == HomepageTimeInterval.All) {
     DateTime? firstRecord = await database.getDateTimeFirstRecord();
     if (firstRecord == null) {
       // Fallback to current month if no records exist
-      return calculateInterval(HomepageTimeInterval.CurrentMonth, now,
-          monthStartDay: monthStartDay);
+      return getAccountingCalendar(startDay: monthStartDay).periodContaining(now);
     }
     return [firstRecord, now];
   }
 
-  return calculateInterval(timeInterval, now, monthStartDay: monthStartDay);
+  return calculateInterval(timeInterval, now);
 }
 
 HomepageTimeInterval mapOverviewTimeIntervalToHomepageTimeInterval(
@@ -662,11 +661,12 @@ HomepageTimeInterval mapOverviewTimeIntervalToHomepageTimeInterval(
 
 Future<List<Record?>> getRecordsByHomepageTimeInterval(
     DatabaseInterface database, HomepageTimeInterval timeInterval,
-    {int monthStartDay = 1, int? profileId}) async {
+    {int? monthStartDay, int? profileId}) async {
   DateTime _now = DateTime.now();
   switch (timeInterval) {
     case HomepageTimeInterval.CurrentMonth:
-      var cycle = calculateMonthCycle(DateTime.now(), monthStartDay);
+      final cycle =
+          getAccountingCalendar(startDay: monthStartDay).periodContaining(_now);
       return await getRecordsByInterval(database, cycle[0], cycle[1],
           profileId: profileId);
     case HomepageTimeInterval.CurrentYear:

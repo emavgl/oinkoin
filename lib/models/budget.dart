@@ -6,6 +6,7 @@ import 'package:piggybank/models/model.dart';
 import 'package:piggybank/models/recurrent-period.dart';
 import 'package:piggybank/models/tag-logic.dart';
 import 'package:piggybank/services/service-config.dart';
+import 'package:piggybank/settings/accounting-calendar-preferences.dart';
 
 class Budget extends Model {
   int? id;
@@ -15,6 +16,7 @@ class Budget extends Model {
   DateTime startDate;
   DateTime? endDate;
   RecurrentPeriod? recurrentPeriod;
+  bool followsAccountingMonth;
   int? customIntervalValue;
   CustomIntervalUnit? customIntervalUnit;
   List<String> categoryNames;
@@ -46,6 +48,7 @@ class Budget extends Model {
     required this.startDate,
     this.endDate,
     this.recurrentPeriod,
+    this.followsAccountingMonth = false,
     this.customIntervalValue,
     this.customIntervalUnit,
     List<String>? categoryNames,
@@ -154,6 +157,7 @@ class Budget extends Model {
       'start_date': startDate.toUtc().millisecondsSinceEpoch,
       'end_date': endDate?.toUtc().millisecondsSinceEpoch,
       'recurrent_period': recurrentPeriod?.index,
+      'follows_accounting_month': followsAccountingMonth ? 1 : 0,
       'custom_interval_value': customIntervalValue,
       'custom_interval_unit': customIntervalUnit?.index,
       'category_names': jsonEncode(categoryNames),
@@ -194,6 +198,7 @@ class Budget extends Model {
       recurrentPeriod: recurrentIndex == null
           ? null
           : RecurrentPeriod.values[recurrentIndex],
+      followsAccountingMonth: map['follows_accounting_month'] == 1,
       customIntervalValue: map['custom_interval_value'] as int?,
       customIntervalUnit: customUnitIndex == null
           ? null
@@ -222,6 +227,16 @@ class Budget extends Model {
 
     var cycleStart = DateTime(startDate.year, startDate.month, startDate.day);
     final target = DateTime(reference.year, reference.month, reference.day);
+    if (followsAccountingMonth &&
+        recurrentPeriod == RecurrentPeriod.EveryMonth) {
+      final calendar = getAccountingCalendar();
+      final cycle = calendar.periodContaining(
+          target.isBefore(cycleStart) ? cycleStart : target);
+      final start = cycle[0].isBefore(cycleStart) ? cycleStart : cycle[0];
+      final end = cycle[1];
+      return BudgetCycle(start, DateTime(end.year, end.month, end.day));
+    }
+
     var safety = 0;
     while (true) {
       final next = _nextDate(cycleStart);

@@ -13,6 +13,36 @@ void main() {
     prefs = await SharedPreferences.getInstance();
   });
 
+  test('exports and restores accounting month exceptions', () async {
+    const key = PreferencesKeys.accountingMonthExceptions;
+    const dates = ['2026-12-15', '2028-04-04'];
+    await prefs.setStringList(key, dates);
+    final portable = PreferencesBackupService.exportPreferences(prefs);
+    expect(portable[key], dates);
+
+    await prefs.remove(key);
+    await PreferencesBackupService.restorePreferences(prefs, portable);
+    expect(prefs.getStringList(key), dates);
+  });
+
+  test('invalid accounting exceptions do not block other preferences', () async {
+    const key = PreferencesKeys.accountingMonthExceptions;
+    for (final invalid in [
+      '2026-12-15',
+      [15],
+      ['2026-02-29'],
+      ['2026-12-15', '2026-12-23'],
+    ]) {
+      await prefs.remove(PreferencesKeys.themeColor);
+      await PreferencesBackupService.restorePreferences(prefs, {
+        key: invalid,
+        PreferencesKeys.themeColor: 2,
+      });
+      expect(prefs.containsKey(key), isFalse);
+      expect(prefs.getInt(PreferencesKeys.themeColor), 2);
+    }
+  });
+
   test('exports portable settings and excludes sensitive/device-local keys', () async {
     await prefs.setInt(PreferencesKeys.themeColor, 2);
     await prefs.setBool(PreferencesKeys.showWalletBarOnHomepage, false);

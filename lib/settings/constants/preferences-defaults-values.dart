@@ -49,6 +49,7 @@ class PreferencesDefaultValues {
         .CurrentMonth.index, // Default interval (e.g., current month)
     PreferencesKeys.homepageRecordsMonthStartDay:
         1, // Default start day (e.g., 1st day of the month)
+    PreferencesKeys.accountingMonthExceptions: const <String>[],
     PreferencesKeys.homepageOverviewWidgetTimeInterval: OverviewTimeInterval
         .DisplayedRecords.index, // Default interval (e.g., current month)
     PreferencesKeys.homepageRecordNotesVisible: 0,

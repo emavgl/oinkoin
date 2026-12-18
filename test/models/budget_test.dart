@@ -6,8 +6,40 @@ import 'package:piggybank/models/budget.dart';
 import 'package:piggybank/models/category-type.dart';
 import 'package:piggybank/models/recurrent-period.dart';
 import 'package:piggybank/models/tag-logic.dart';
+import 'package:piggybank/services/service-config.dart';
+import 'package:piggybank/settings/constants/preferences-keys.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  test('monthly budgets can opt in to accounting month boundaries', () async {
+    SharedPreferences.setMockInitialValues({
+      PreferencesKeys.homepageRecordsMonthStartDay: 23,
+      PreferencesKeys.accountingMonthExceptions: ['2026-12-15'],
+    });
+    final previous = ServiceConfig.sharedPreferences;
+    ServiceConfig.sharedPreferences = await SharedPreferences.getInstance();
+    addTearDown(() => ServiceConfig.sharedPreferences = previous);
+
+    final budget = Budget(
+      name: 'Monthly food',
+      targetAmount: 450,
+      budgetType: BudgetType.expense,
+      startDate: DateTime(2026, 10, 23),
+      recurrentPeriod: RecurrentPeriod.EveryMonth,
+      followsAccountingMonth: true,
+    );
+    final restored = Budget.fromMap(budget.toMap());
+    final december = restored.currentCycle(DateTime(2026, 12, 14));
+    final january = restored.currentCycle(DateTime(2026, 12, 15));
+    expect(december.start, DateTime(2026, 11, 23));
+    expect(december.end, DateTime(2026, 12, 14));
+    expect(january.start, DateTime(2026, 12, 15));
+    expect(january.end, DateTime(2027, 1, 22));
+
+    final legacy = Budget.fromMap(budget.toMap()..remove('follows_accounting_month'));
+    expect(legacy.currentCycle(DateTime(2026, 12, 15)).end, DateTime(2026, 12, 22));
+  });
+
   test('serializes and restores budget filters and recurrence', () {
     final budget = Budget(
       id: 4,

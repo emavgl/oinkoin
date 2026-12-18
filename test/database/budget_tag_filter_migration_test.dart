@@ -65,7 +65,7 @@ void main() {
         'tag_or_logic': TagLogic.or.index,
       });
 
-      await SqliteMigrationService.onUpgrade(db, 35, 37);
+      await SqliteMigrationService.onUpgrade(db, 35, 38);
 
       final rows = await db.query('budgets', orderBy: 'id');
       final migratedNot = Budget.fromMap(Map<String, dynamic>.from(rows[0]));
@@ -77,6 +77,20 @@ void main() {
       expect(migratedOr.tags, ['a', 'b']);
       expect(migratedOr.tagLogic, TagLogic.or);
       expect(migratedOr.legacyExcludedTags, isEmpty);
+      expect(rows[1]['follows_accounting_month'], 0);
+      expect(migratedOr.followsAccountingMonth, isFalse);
+      await db.update(
+        'budgets',
+        {'follows_accounting_month': 1},
+        where: 'id = ?',
+        whereArgs: [migratedOr.id],
+      );
+      final updated = await db.query(
+        'budgets',
+        where: 'id = ?',
+        whereArgs: [migratedOr.id],
+      );
+      expect(Budget.fromMap(updated.single).followsAccountingMonth, isTrue);
     },
   );
 }

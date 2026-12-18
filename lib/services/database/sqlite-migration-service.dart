@@ -94,6 +94,7 @@ class SqliteMigrationService {
               start_date INTEGER NOT NULL,
               end_date INTEGER,
               recurrent_period INTEGER,
+              follows_accounting_month INTEGER NOT NULL DEFAULT 0,
               custom_interval_value INTEGER,
               custom_interval_unit INTEGER,
               category_names TEXT NOT NULL DEFAULT '[]',
@@ -674,6 +675,11 @@ class SqliteMigrationService {
         "UPDATE budgets SET excluded_tags = tags, excluded_tag_logic = tag_or_logic, tags = '[]', tag_or_logic = 0 WHERE tag_or_logic IN (2, 3)");
   }
 
+  static Future<void> _migrateTo38(Database db) async {
+    await safeAlterTable(db,
+        'ALTER TABLE budgets ADD COLUMN follows_accounting_month INTEGER NOT NULL DEFAULT 0;');
+  }
+
   // Version 37 is intentionally a no-op: it was used during development for
   // a reserved untagged column that is no longer part of the schema. Keeping
   // the version prevents existing installs from downgrading.
@@ -708,6 +714,7 @@ class SqliteMigrationService {
     34: SqliteMigrationService._migrateTo34,
     35: SqliteMigrationService._migrateTo35,
     36: SqliteMigrationService._migrateTo36,
+    38: SqliteMigrationService._migrateTo38,
   };
 
   // Public Methods

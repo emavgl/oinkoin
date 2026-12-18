@@ -561,9 +561,9 @@ class _BudgetDetailPageState extends State<BudgetDetailPage> {
   void _shiftPeriod(int direction) {
     if (direction < 0 && !_canShiftBack) return;
     if (direction > 0 && !_canShiftForward) return;
-    final reference = direction < 0
-        ? _selectedCycle.start.subtract(const Duration(days: 1))
-        : _selectedCycle.end.add(const Duration(days: 1));
+    final boundary = direction < 0 ? _selectedCycle.start : _selectedCycle.end;
+    final reference =
+        DateTime(boundary.year, boundary.month, boundary.day + direction);
     final nextCycle = _budget.currentCycle(reference);
     setState(() {
       _periodReferenceDate = nextCycle.start;
@@ -1008,6 +1008,7 @@ class _CreateBudgetPageState extends State<CreateBudgetPage> {
   DateTime _startDate = DateTime.now();
   DateTime? _endDate = DateTime.now().add(const Duration(days: 30));
   bool _useRecurrence = false;
+  bool _followsAccountingMonth = false;
   RecurrentPeriod? _recurrentPeriod;
   int? _customIntervalValue;
   CustomIntervalUnit? _customIntervalUnit;
@@ -1044,6 +1045,7 @@ class _CreateBudgetPageState extends State<CreateBudgetPage> {
       _endDate = budget.endDate;
       _useRecurrence = budget.isRecurring;
       _recurrentPeriod = budget.recurrentPeriod;
+      _followsAccountingMonth = budget.followsAccountingMonth;
       _customIntervalValue = budget.customIntervalValue;
       _customIntervalUnit = budget.customIntervalUnit;
       _selectedCategoryNames = budget.categoryNames.toSet();
@@ -1321,6 +1323,9 @@ class _CreateBudgetPageState extends State<CreateBudgetPage> {
           ? null
           : DateTime(_endDate!.year, _endDate!.month, _endDate!.day),
       recurrentPeriod: _useRecurrence ? _recurrentPeriod : null,
+      followsAccountingMonth: _useRecurrence &&
+          _recurrentPeriod == RecurrentPeriod.EveryMonth &&
+          _followsAccountingMonth,
       customIntervalValue: _useRecurrence ? _customIntervalValue : null,
       customIntervalUnit: _useRecurrence ? _customIntervalUnit : null,
       categoryNames: _selectedCategoryNames.toList(),
@@ -1430,6 +1435,13 @@ class _CreateBudgetPageState extends State<CreateBudgetPage> {
             )
           else
             _buildDateRow(endDate: true),
+          if (_useRecurrence && _recurrentPeriod == RecurrentPeriod.EveryMonth)
+            SwitchListTile(
+              title: Text('Follow accounting months'.i18n),
+              value: _followsAccountingMonth,
+              onChanged: (value) =>
+                  setState(() => _followsAccountingMonth = value),
+            ),
           const Divider(),
           _buildFilterButton(),
           ValueListenableBuilder<bool>(

@@ -10,8 +10,10 @@ import 'package:piggybank/premium/splash-screen.dart';
 import 'package:piggybank/premium/util-widgets.dart';
 import 'package:piggybank/services/database-directory-service.dart';
 import 'package:piggybank/services/database/sqlite-database.dart';
+import 'package:piggybank/services/home-widget-service.dart';
 import 'package:piggybank/services/service-config.dart';
 import 'package:piggybank/services/locale-service.dart';
+import 'package:piggybank/settings/accounting-month-exceptions-page.dart';
 import 'package:piggybank/settings/clickable-customization-item.dart';
 import 'package:piggybank/wallets/customize-transfer-icon-page.dart';
 import 'package:piggybank/settings/components/setting-separator.dart';
@@ -772,6 +774,26 @@ class CustomizationPageState extends State<CustomizationPage> {
           dropdownValues: PreferencesOptions.monthDaysMap,
           selectedDropdownKey: homepageRecordsMonthStartDay,
           sharedConfigKey: PreferencesKeys.homepageRecordsMonthStartDay,
+          onChanged: HomeWidgetService.refreshAll,
+        ),
+      ),
+      _CustomizationOption(
+        section: "Homepage settings",
+        title: "Accounting month exceptions",
+        subtitle:
+            "Choose a new start date to move the boundary between two accounting months.",
+        builder: () => ClickableCustomizationItem(
+          title: "Accounting month exceptions".i18n,
+          subtitle:
+              "Choose a new start date to move the boundary between two accounting months."
+                  .i18n,
+          enabled: true,
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => AccountingMonthExceptionsPage(prefs: prefs),
+            ),
+          ),
         ),
       ),
       _CustomizationOption(

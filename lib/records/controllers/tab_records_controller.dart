@@ -13,6 +13,7 @@ import '../../helpers/alert-dialog-builder.dart';
 import '../../helpers/datetime-utility-functions.dart';
 import '../../helpers/records-utility-functions.dart';
 import '../../i18n.dart';
+import '../../models/accounting-calendar.dart';
 import '../../models/category.dart';
 import '../../models/record.dart';
 import '../../models/tag-logic.dart';
@@ -27,6 +28,7 @@ import '../../services/platform-file-service.dart';
 import '../../services/profile-service.dart';
 import '../../services/recurrent-record-service.dart';
 import '../../services/service-config.dart';
+import '../../settings/accounting-calendar-preferences.dart';
 import '../../settings/constants/homepage-time-interval.dart';
 import '../../settings/constants/overview-time-interval.dart';
 import '../../settings/constants/preferences-keys.dart';
@@ -81,6 +83,8 @@ class TabRecordsController {
   int backgroundImageIndex = DateTime.now().month;
   DateTime? customIntervalFrom;
   DateTime? customIntervalTo;
+  DateTime? _selectedAccountingMonth;
+  DateTimeRange? _loadedRecordsRange;
   bool isSearchingEnabled = false;
   bool _isNavigating = false;
 
@@ -104,6 +108,16 @@ class TabRecordsController {
         prefs, PreferencesKeys.rememberLastTimePeriod)!) {
       return;
     }
+    final month = prefs.getInt(PreferencesKeys.lastTimePeriodAccountingMonth);
+    if (month != null) {
+      final year = month ~/ 100;
+      final monthOfYear = month % 100;
+      if (year >= 1 && year <= 9999 && monthOfYear >= 1 && monthOfYear <= 12) {
+        _setAccountingMonth(DateTime(year, monthOfYear));
+        return;
+      }
+    }
+
     final fromMs = prefs.getInt(PreferencesKeys.lastTimePeriodFrom);
     final toMs = prefs.getInt(PreferencesKeys.lastTimePeriodTo);
     if (fromMs == null || toMs == null) return;
@@ -120,7 +134,17 @@ class TabRecordsController {
   Future<void> _saveTimePeriod() async {
     final prefs = ServiceConfig.sharedPreferences;
     if (prefs == null) return;
-    if (customIntervalFrom != null && customIntervalTo != null) {
+    final month = _selectedAccountingMonth;
+    if (month != null) {
+      await prefs.setInt(PreferencesKeys.lastTimePeriodAccountingMonth,
+          AccountingCalendar.monthKey(month));
+    } else {
+      await prefs.remove(PreferencesKeys.lastTimePeriodAccountingMonth);
+    }
+
+    if (month == null &&
+        customIntervalFrom != null &&
+        customIntervalTo != null) {
       await prefs.setInt(PreferencesKeys.lastTimePeriodFrom,
           customIntervalFrom!.millisecondsSinceEpoch);
       await prefs.setInt(
@@ -332,8 +356,9 @@ class TabRecordsController {
     final activeProfileId = ProfileService.instance.activeProfileId;
     var recurrentRecordService =
         RecurrentRecordService(profileId: activeProfileId);
-    final int startDay = getHomepageRecordsMonthStartDay();
-    HomepageTimeInterval hti = getHomepageTimeIntervalEnumSetting();
+    final hti = getHomepageTimeIntervalEnumSetting();
+    final selectedMonth = _selectedAccountingMonth;
+    if (selectedMonth != null) _setAccountingMonth(selectedMonth);
 
     DateTime intervalFrom;
     DateTime intervalTo;
@@ -342,20 +367,14 @@ class TabRecordsController {
       // If the user has manual navigation (Forward/Back), respect it
       intervalFrom = customIntervalFrom!;
       intervalTo = customIntervalTo!;
-    } else if (startDay != 1 && hti == HomepageTimeInterval.CurrentMonth) {
-      // If it's a custom start day and we are in "Month" view, calculate the cycle
-      var cycle = calculateMonthCycle(DateTime.now(), startDay);
-      intervalFrom = cycle[0];
-      intervalTo = cycle[1];
-      header =
-          "${getShortDateStr(intervalFrom)} - ${getShortDateStr(intervalTo)}";
     } else {
-      // Standard logic (Week, Year, or Day 1 Month)
       var interval =
           await getTimeIntervalFromHomepageTimeInterval(_database, hti);
       intervalFrom = interval[0];
       intervalTo = interval[1];
-      header = getHeaderFromHomepageTimeInterval(hti);
+      header = hti == HomepageTimeInterval.CurrentMonth
+          ? _accountingMonthHeader(intervalFrom, intervalTo)
+          : getHeaderFromHomepageTimeInterval(hti);
     }
 
     // Wallet balance display mode preference:
@@ -379,17 +398,22 @@ class TabRecordsController {
             prefs, PreferencesKeys.showFutureRecords) ??
         true;
 
+    final overviewSetting = getHomepageOverviewWidgetTimeIntervalEnumSetting();
+    final overviewInterval =
+        overviewSetting == OverviewTimeInterval.DisplayedRecords
+            ? null
+            : await getTimeIntervalFromHomepageTimeInterval(
+                _database,
+                mapOverviewTimeIntervalToHomepageTimeInterval(overviewSetting),
+              );
+
     // Calculate the view end date based on the current interval and preference
     DateTime viewEndDate;
     if (showFutureRecords) {
-      if (customIntervalFrom != null) {
-        viewEndDate = customIntervalTo!;
-      } else {
-        var hti = getHomepageTimeIntervalEnumSetting();
-        var interval =
-            await getTimeIntervalFromHomepageTimeInterval(_database, hti);
-        viewEndDate = interval[1]; // End date of the interval
-      }
+      final overviewEnd = overviewInterval?[1];
+      viewEndDate = overviewEnd != null && overviewEnd.isAfter(intervalTo)
+          ? overviewEnd
+          : intervalTo;
     } else {
       // If future records are disabled, only generate up to end of today
       final nowUtc = DateTime.now().toUtc();
@@ -438,24 +462,20 @@ class TabRecordsController {
         : newRecords;
 
     records = allRecords;
+    _loadedRecordsRange = intervalFrom.isAfter(intervalTo)
+        ? null
+        : DateTimeRange(start: intervalFrom, end: intervalTo);
     filteredRecords = allRecords;
     _extractTags(allRecords);
     _extractCategories(allRecords);
     filterRecords();
 
     // Handle overview records
-    OverviewTimeInterval overviewTimeIntervalEnum =
-        getHomepageOverviewWidgetTimeIntervalEnumSetting();
-    if (overviewTimeIntervalEnum == OverviewTimeInterval.DisplayedRecords) {
+    if (overviewInterval == null) {
       // When set to DisplayedRecords, use the filtered records
       _overviewBaseRecords = null;
       overviewRecords = null;
     } else {
-      HomepageTimeInterval recordTimeIntervalEnum =
-          mapOverviewTimeIntervalToHomepageTimeInterval(
-              overviewTimeIntervalEnum);
-      var overviewInterval = await getTimeIntervalFromHomepageTimeInterval(
-          _database, recordTimeIntervalEnum);
       var overviewFrom = overviewInterval[0];
       var overviewTo = overviewInterval[1];
       var overviewDbRecords = await getRecordsByInterval(
@@ -731,40 +751,23 @@ class TabRecordsController {
     // backtest the forecast engine uses to pick a model.
     final forecastHistory = await loadForecastHistory();
     final showForecast = getShowStatisticsForecast();
+    final range = await _currentRecordsRange();
 
     if (!context.mounted) return;
 
     // Statistics follow the homepage wallet filter, which has already been
     // applied to filteredRecords.
-    if (customIntervalTo == null) {
-      var hti = getHomepageTimeIntervalEnumSetting();
-      final userDefinedInterval =
-          await getTimeIntervalFromHomepageTimeInterval(_database, hti);
-      if (!context.mounted) return;
-      await Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) => StatisticsPage(
-              userDefinedInterval[0], userDefinedInterval[1], filteredRecords,
-              walletCurrencyMap: currencyMap,
-              walletMap: wallets,
-              forecastHistory: forecastHistory,
-              showForecast: showForecast),
-        ),
-      );
-    } else {
-      await Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) => StatisticsPage(
-              customIntervalFrom, customIntervalTo, filteredRecords,
-              walletCurrencyMap: currencyMap,
-              walletMap: wallets,
-              forecastHistory: forecastHistory,
-              showForecast: showForecast),
-        ),
-      );
-    }
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => StatisticsPage(
+            range.start, range.end, filteredRecords,
+            walletCurrencyMap: currencyMap,
+            walletMap: wallets,
+            forecastHistory: forecastHistory,
+            showForecast: showForecast),
+      ),
+    );
   }
 
   /// Records of the last year, used by the statistics forecast, with the same
@@ -796,8 +799,10 @@ class TabRecordsController {
     }
   }
 
-  /// The date range currently shown by the records page, shared by exports.
-  Future<DateTimeRange> _currentExportRange() async {
+  /// The date range shown by the records page, shared by statistics and exports.
+  Future<DateTimeRange> _currentRecordsRange() async {
+    final loadedRange = _loadedRecordsRange;
+    if (loadedRange != null) return loadedRange;
     if (customIntervalTo == null) {
       final interval = await getTimeIntervalFromHomepageTimeInterval(
           _database, getHomepageTimeIntervalEnumSetting());
@@ -913,7 +918,7 @@ class TabRecordsController {
     }
 
     // Determine the currently viewed date range, mirroring the statistics page
-    final range = await _currentExportRange();
+    final range = await _currentRecordsRange();
     final from = range.start;
     final to = range.end;
 
@@ -946,7 +951,7 @@ class TabRecordsController {
       return;
     }
 
-    final range = await _currentExportRange();
+    final range = await _currentRecordsRange();
     final allWallets = await _database
         .getAllWallets(profileId: ProfileService.instance.activeProfileId);
 
@@ -990,6 +995,7 @@ class TabRecordsController {
   // Date manipulation methods
   Future<void> updateCustomInterval(
       DateTime from, DateTime to, String newHeader) async {
+    _selectedAccountingMonth = null;
     customIntervalFrom = from;
     customIntervalTo = to;
     header = newHeader;
@@ -999,10 +1005,37 @@ class TabRecordsController {
   /// TODO Resets the homepage navigation to the default "Current" view.
   /// Call this whenever preferences (like Start Day or Interval) are changed.
   Future<void> resetHomepageInterval() async {
+    _selectedAccountingMonth = null;
     customIntervalFrom = null;
     customIntervalTo = null;
     await _saveTimePeriod();
   }
+
+  DateTime get accountingMonthLabel {
+    final calendar = getAccountingCalendar();
+    final startMonth = _selectedAccountingMonth ??
+        calendar.startMonthContaining(customIntervalFrom ?? DateTime.now());
+    return calendar.labelFor(startMonth);
+  }
+
+  Future<void> selectAccountingMonth(DateTime label) async {
+    _setAccountingMonth(getAccountingCalendar().startMonthForLabel(label));
+    await _saveTimePeriod();
+    await updateRecurrentRecordsAndFetchRecords();
+  }
+
+  void _setAccountingMonth(DateTime startMonth) {
+    _selectedAccountingMonth = startMonth;
+    final range = getAccountingCalendar().periodStartingIn(startMonth);
+    customIntervalFrom = range[0];
+    customIntervalTo = range[1];
+    header = _accountingMonthHeader(range[0], range[1]);
+  }
+
+  String _accountingMonthHeader(DateTime from, DateTime to) =>
+      isFullMonth(from, to)
+          ? getMonthStr(from)
+          : "${getShortDateStr(from)} - ${getShortDateStr(to)}";
 
   /// Navigates the homepage view forward or backward by a specific number of intervals.
   ///
@@ -1015,41 +1048,24 @@ class TabRecordsController {
   /// 3. Updates the global [customIntervalFrom], [customIntervalTo], and [header].
   /// 4. Triggers a database fetch for the new date range.
   Future<void> shiftInterval(int shift) async {
-    final int startDay = getHomepageRecordsMonthStartDay();
-    final HomepageTimeInterval hti = getHomepageTimeIntervalEnumSetting();
-
-    DateTime baseDate = customIntervalFrom ?? DateTime.now();
-
-    DateTime targetRef;
-    if (hti == HomepageTimeInterval.CurrentMonth) {
-      // We add the shift to the month.
-      targetRef = DateTime(baseDate.year, baseDate.month + shift, startDay);
-    } else if (hti == HomepageTimeInterval.CurrentYear) {
-      targetRef = DateTime(baseDate.year + shift, 1, 1);
+    final hti = getHomepageTimeIntervalEnumSetting();
+    final baseDate = customIntervalFrom ?? DateTime.now();
+    if (_selectedAccountingMonth != null ||
+        hti == HomepageTimeInterval.CurrentMonth) {
+      final startMonth = _selectedAccountingMonth ??
+          (customIntervalFrom == null
+              ? getAccountingCalendar().startMonthContaining(baseDate)
+              : baseDate);
+      _setAccountingMonth(DateTime(startMonth.year, startMonth.month + shift));
     } else {
-      // Weekly shift - use date-only arithmetic to avoid DST boundary issues.
-      // Duration(days: N) adds exactly N*24 hours which can cross DST transitions
-      // and land on a different local date than intended.
-      targetRef =
-          DateTime(baseDate.year, baseDate.month, baseDate.day + 7 * shift);
-    }
-
-    List<DateTime> newInterval =
-        calculateInterval(hti, targetRef, monthStartDay: startDay);
-
-    // Update the state
-    customIntervalFrom = newInterval[0];
-    customIntervalTo = newInterval[1];
-
-    // Update Header (Slightly cleaner logic for Day 1 vs Cycle)
-    if (hti == HomepageTimeInterval.CurrentMonth) {
-      header = (startDay == 1)
-          ? getMonthStr(customIntervalFrom!)
-          : "${getShortDateStr(customIntervalFrom!)} - ${getShortDateStr(customIntervalTo!)}";
-    } else if (hti == HomepageTimeInterval.CurrentYear) {
-      header = getYearStr(customIntervalFrom!);
-    } else {
-      header = getWeekStr(customIntervalFrom!);
+      final isYear = hti == HomepageTimeInterval.CurrentYear;
+      final targetRef = isYear
+          ? DateTime(baseDate.year + shift)
+          : DateTime(baseDate.year, baseDate.month, baseDate.day + 7 * shift);
+      final range = calculateInterval(hti, targetRef);
+      customIntervalFrom = range[0];
+      customIntervalTo = range[1];
+      header = isYear ? getYearStr(range[0]) : getWeekStr(range[0]);
     }
 
     await _saveTimePeriod();
@@ -1072,6 +1088,7 @@ class TabRecordsController {
 
   /// Shifting is disabled only for the [HomepageTimeInterval.All] view.
   bool get isNavigable =>
+      _selectedAccountingMonth != null ||
       getHomepageTimeIntervalEnumSetting() != HomepageTimeInterval.All;
 
   TextEditingController get searchController => _searchController;

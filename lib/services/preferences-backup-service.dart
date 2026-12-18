@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:piggybank/models/accounting-calendar.dart';
 import 'package:piggybank/models/category-icons.dart';
 import 'package:piggybank/services/logger.dart';
 import 'package:piggybank/settings/constants/preferences-keys.dart';
@@ -53,6 +54,7 @@ class PreferencesBackupService {
     // Homepage and records
     PreferencesKeys.homepageTimeInterval,
     PreferencesKeys.homepageRecordsMonthStartDay,
+    PreferencesKeys.accountingMonthExceptions,
     PreferencesKeys.homepageOverviewWidgetTimeInterval,
     PreferencesKeys.homepageRecordNotesVisible,
     PreferencesKeys.rememberLastTimePeriod,
@@ -147,6 +149,7 @@ class PreferencesBackupService {
     PreferencesKeys.currencySymbolSpacing: _intIn({0, 1}),
     PreferencesKeys.homepageTimeInterval: _intIn({0, 1, 2, 3}),
     PreferencesKeys.homepageRecordsMonthStartDay: _intInRange(1, 31),
+    PreferencesKeys.accountingMonthExceptions: AccountingCalendar.validExceptions,
     PreferencesKeys.homepageOverviewWidgetTimeInterval: _intIn({0, 1, 2, 3}),
     PreferencesKeys.homepageRecordNotesVisible: _intIn({0, 1, 2, 3, 1000}),
     PreferencesKeys.amountInputKeyboardType: _intIn({0, 1, 2}),

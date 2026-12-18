@@ -96,6 +96,7 @@ void main() {
       PreferencesKeys.themeColor: 1,
       PreferencesKeys.walletBalanceMode: 'removed-value-type',
       PreferencesKeys.homepageTimeInterval: 999,
+      PreferencesKeys.accountingMonthExceptions: ['2026-02-31'],
       'renamed_or_removed_preference': true,
       PreferencesKeys.showFutureRecords: false,
     };
@@ -106,6 +107,7 @@ void main() {
     expect(prefs.getBool(PreferencesKeys.showFutureRecords), isFalse);
     expect(prefs.containsKey(PreferencesKeys.walletBalanceMode), isFalse);
     expect(prefs.containsKey(PreferencesKeys.homepageTimeInterval), isFalse);
+    expect(prefs.containsKey(PreferencesKeys.accountingMonthExceptions), isFalse);
     expect(prefs.containsKey('renamed_or_removed_preference'), isFalse);
   });
 

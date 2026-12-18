@@ -8,7 +8,7 @@
       "skip": "Should not be translated (brand names, technical terms, or intentionally English)"
     },
     "last_updated": "2026-12-17",
-    "total_keys": 668
+    "total_keys": 674
   },
   "keys": {
     " and all its records, wallets and recurrent patterns?": {
@@ -6723,6 +6723,66 @@
       "meaning": "Announcement that users can now create and export a Sankey diagram",
       "notes": "English-only announcement by decision.",
       "status": "skip"
+    },
+    "Accounting month exceptions": {
+      "key": "Accounting month exceptions",
+      "context": "Saved one-time changes to the boundary between accounting months",
+      "file": "lib/settings/accounting-month-exceptions-page.dart",
+      "page": "Settings and exception editor",
+      "component": "Menu label and page title",
+      "meaning": "Saved one-time changes to the boundary between accounting months",
+      "notes": null,
+      "status": "verified"
+    },
+    "Add exception": {
+      "key": "Add exception",
+      "context": "Choose a calendar date for a new one-time accounting month start",
+      "file": "lib/settings/accounting-month-exceptions-page.dart",
+      "page": "Exception editor",
+      "component": "Action",
+      "meaning": "Choose a calendar date for a new one-time accounting month start",
+      "notes": null,
+      "status": "verified"
+    },
+    "Choose a new start date to move the boundary between two accounting months.": {
+      "key": "Choose a new start date to move the boundary between two accounting months.",
+      "context": "The selected date ends the previous period on the day before and starts the next period",
+      "file": "lib/settings/accounting-month-exceptions-page.dart",
+      "page": "Settings and exception editor",
+      "component": "Help text",
+      "meaning": "The selected date ends the previous period on the day before and starts the next period",
+      "notes": null,
+      "status": "verified"
+    },
+    "Could not save accounting month exceptions.": {
+      "key": "Could not save accounting month exceptions.",
+      "context": "The app could not persist the change to the accounting month boundaries",
+      "file": "lib/settings/accounting-month-exceptions-page.dart",
+      "page": "Exception editor",
+      "component": "Error message",
+      "meaning": "The app could not persist the change to the accounting month boundaries",
+      "notes": null,
+      "status": "verified"
+    },
+    "Follow accounting months": {
+      "key": "Follow accounting months",
+      "context": "Use the shared accounting month boundaries for this recurring monthly budget",
+      "file": "lib/budgets/budgets-page.dart",
+      "page": "Monthly budget editor",
+      "component": "Switch label",
+      "meaning": "Use the shared accounting month boundaries for this recurring monthly budget",
+      "notes": null,
+      "status": "verified"
+    },
+    "New accounting month start": {
+      "key": "New accounting month start",
+      "context": "Pick the date on which the upcoming accounting period begins",
+      "file": "lib/settings/accounting-month-exceptions-page.dart",
+      "page": "Exception editor",
+      "component": "Date picker title",
+      "meaning": "Pick the date on which the upcoming accounting period begins",
+      "notes": null,
+      "status": "verified"
     }
   }
 }

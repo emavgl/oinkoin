@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:i18n_extension/i18n_extension.dart';
 import 'package:intl/intl.dart';
 import 'package:piggybank/i18n.dart';
+import 'package:piggybank/models/accounting-calendar.dart';
 import 'package:piggybank/services/service-config.dart';
 import 'package:piggybank/settings/constants/homepage-time-interval.dart';
 import 'package:piggybank/settings/constants/preferences-keys.dart';
@@ -266,9 +267,6 @@ tz.Location getLocation(String timeZoneName) {
   }
 }
 
-// Helper for last day (handles the "31st" issue)
-int lastDayOf(int year, int month) => DateTime(year, month + 1, 0).day;
-
 /// Calculates the start and end dates of a custom monthly cycle.
 ///
 /// Unlike a standard calendar month, a cycle can start on any day of the month
@@ -285,27 +283,8 @@ int lastDayOf(int year, int month) => DateTime(year, month + 1, 0).day;
 /// Returns a [List<DateTime>] where:
 /// - index 0: The start of the cycle (inclusive).
 /// - index 1: The end of the cycle (one second before the next cycle starts).
-List<DateTime> calculateMonthCycle(DateTime referenceDate, int startDay) {
-  int year = referenceDate.year;
-  int month = referenceDate.month;
-
-  // Determine if the cycle started in the previous calendar month
-  if (referenceDate.day < startDay) {
-    month -= 1;
-  }
-
-  // Start Date
-  int safeStartDay = startDay.clamp(1, lastDayOf(year, month));
-  DateTime from = DateTime(year, month, safeStartDay);
-
-  // End Date (Start of next cycle minus 1 second)
-  int nextMonth = month + 1;
-  int nextYear = year;
-  int safeEndDay = startDay.clamp(1, lastDayOf(nextYear, nextMonth));
-  DateTime to = DateTime(nextYear, nextMonth, safeEndDay).subtract(const Duration(seconds: 1));
-
-  return [from, to];
-}
+List<DateTime> calculateMonthCycle(DateTime referenceDate, int startDay) =>
+    AccountingCalendar(startDay).periodContaining(referenceDate);
 
 /// Calculates the start and end boundaries for a time period based on a reference date.
 ///

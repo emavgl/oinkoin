@@ -72,7 +72,6 @@ class HomeWidgetService {
           'oinkoin_background_color', surface.toARGB32());
       final profileId = ProfileService.instance.activeProfileId;
       final interval = getHomepageTimeIntervalEnumSetting();
-      final monthStartDay = getHomepageRecordsMonthStartDay();
       final wallets = await _database.getAllWallets(profileId: profileId);
       final walletCurrencyMap = {
         for (final w in wallets)
@@ -81,7 +80,6 @@ class HomeWidgetService {
       final records = await getRecordsByHomepageTimeInterval(
         _database,
         interval,
-        monthStartDay: monthStartDay,
         profileId: profileId,
       );
 

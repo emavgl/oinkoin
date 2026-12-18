@@ -63,6 +63,8 @@ class PreferencesKeys {
   // Homepage
   static const homepageTimeInterval = 'homepageTimeInterval';
   static const homepageRecordsMonthStartDay = 'homepageRecordsMonthStartDay';
+  static const accountingMonthExceptions = 'accountingMonthExceptions';
+  static const lastTimePeriodAccountingMonth = 'lastTimePeriodAccountingMonth';
   static const homepageOverviewWidgetTimeInterval =
       'homepageOverviewWidgetTimeInterval';
   static const homepageRecordNotesVisible = 'homepageRecordNotesVisibleRows';

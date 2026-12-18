@@ -10,6 +10,7 @@ import '../../helpers/date_picker_utils.dart';
 import '../../helpers/records-utility-functions.dart';
 import '../../premium/splash-screen.dart';
 import '../../services/service-config.dart';
+import '../../settings/accounting-calendar-preferences.dart';
 import '../controllers/tab_records_controller.dart';
 
 class TabRecordsDatePicker extends StatelessWidget {
@@ -120,22 +121,29 @@ class TabRecordsDatePicker extends StatelessWidget {
   }
 
   Future<void> _pickMonth(BuildContext context) async {
-    DateTime? currentDate = controller.customIntervalFrom ?? DateTime.now();
-    int currentYear = DateTime.now().year;
+    final initialDate = controller.accountingMonthLabel;
+    final calendar = getAccountingCalendar();
+    final exceptions = calendar.exceptions;
+    final lastException = exceptions.isEmpty
+        ? initialDate
+        : calendar.labelFor(exceptions.last);
+    final lastDate = [
+      DateTime(DateTime.now().year + 1, 12),
+      initialDate,
+      lastException,
+    ].reduce((a, b) => a.isAfter(b) ? a : b);
 
     DateTime? dateTime = await showMonthPicker(
       context: context,
-      lastDate: DateTime(currentYear + 1, 12),
-      initialDate: currentDate,
+      lastDate: lastDate,
+      initialDate: initialDate,
     );
 
-    if (dateTime != null) {
-      DateTime from = DateTime(dateTime.year, dateTime.month, 1);
-      DateTime to = getEndOfMonth(dateTime.year, dateTime.month);
-      String header = getMonthStr(dateTime);
-
-      updateAndClose(context, from, to, header, dateTime.month);
-    }
+    if (dateTime == null || !context.mounted) return;
+    await controller.selectAccountingMonth(dateTime);
+    if (!context.mounted) return;
+    onDateSelected();
+    Navigator.of(context, rootNavigator: true).pop();
   }
 
   Future<void> _pickYear(BuildContext context) async {

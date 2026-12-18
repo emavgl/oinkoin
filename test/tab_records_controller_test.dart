@@ -147,6 +147,44 @@ void main() {
   });
 
   group('shiftMonthWeekYear', () {
+    test('selects and navigates remembered accounting months with exceptions', () async {
+      await sharedPreferences.setInt(PreferencesKeys.homepageRecordsMonthStartDay, 23);
+      await sharedPreferences.setStringList(
+        PreferencesKeys.accountingMonthExceptions, ['2026-12-15'],
+      );
+      await sharedPreferences.setBool(PreferencesKeys.rememberLastTimePeriod, true);
+      Future<String> addRecordOn(int day) => database.addRecord(Record(
+        -10,
+        'Boundary record',
+        testCategory,
+        DateTime.utc(2026, 12, day, 12),
+        timeZoneName: 'UTC',
+      ));
+      final decemberRecord = await addRecordOn(14);
+      final januaryRecord = await addRecordOn(15);
+
+      await controller.selectAccountingMonth(DateTime(2026, 12));
+      expect(controller.customIntervalFrom, DateTime(2026, 11, 23));
+      expect(controller.customIntervalTo, DateTime(2026, 12, 14, 23, 59, 59));
+      expect(controller.records.map((record) => record?.id), [decemberRecord]);
+      await controller.shiftInterval(1);
+      expect(controller.accountingMonthLabel, DateTime(2027, 1));
+      expect(controller.customIntervalFrom, DateTime(2026, 12, 15));
+      expect(controller.customIntervalTo, DateTime(2027, 1, 22, 23, 59, 59));
+      expect(controller.records.map((record) => record?.id), [januaryRecord]);
+
+      await sharedPreferences.setStringList(
+        PreferencesKeys.accountingMonthExceptions, ['2026-12-16'],
+      );
+      final restored = TabRecordsController(onStateChanged: () {});
+      addTearDown(restored.dispose);
+      await restored.initialize();
+      expect(restored.accountingMonthLabel, DateTime(2027, 1));
+      expect(restored.customIntervalFrom, DateTime(2026, 12, 16));
+      await restored.shiftInterval(1);
+      expect(restored.customIntervalFrom, DateTime(2027, 1, 23));
+    });
+
     test('should shift month forward by 1 with custom interval set to a full month', () async {
       // Setup: Custom interval is January 2025
       controller.customIntervalFrom = DateTime(2025, 1, 1);
