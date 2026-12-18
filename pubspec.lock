@@ -1149,6 +1149,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.0.13"
+  sankey_diagram_flutter:
+    dependency: "direct main"
+    description:
+      name: sankey_diagram_flutter
+      sha256: e9a9dca09fdefe62330db2efd35cf900c36e49ff041b8905504d55ad8e22c928
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.2.0"
   share_plus:
     dependency: "direct main"
     description:

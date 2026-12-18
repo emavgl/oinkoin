@@ -8,7 +8,7 @@
       "skip": "Should not be translated (brand names, technical terms, or intentionally English)"
     },
     "last_updated": "2026-12-17",
-    "total_keys": 639
+    "total_keys": 668
   },
   "keys": {
     " and all its records, wallets and recurrent patterns?": {
@@ -4872,12 +4872,12 @@
     },
     "Show amounts": {
       "key": "Show amounts",
-      "context": "Tooltip of the eye toggle next to amounts",
-      "file": "lib/records/components/days-summary-box-card.dart and lib/wallets/wallets-tab-page.dart",
-      "page": "Homepage summary and Wallets total",
-      "component": "IconButton tooltip",
-      "meaning": "Reveal concealed amounts",
-      "notes": "Imperative verb + object; pairs with the visibility eye icon.",
+      "context": "Tooltip of the eye toggle next to amounts, and switch on the Sankey export page to show or hide amounts on the diagram",
+      "file": "lib/records/components/days-summary-box-card.dart, lib/wallets/wallets-tab-page.dart and lib/records/sankey-export-page.dart",
+      "page": "Homepage summary, Wallets total and Export Sankey",
+      "component": "IconButton tooltip / switch label",
+      "meaning": "Reveal concealed amounts; display monetary values on the exported diagram",
+      "notes": "Imperative verb + object; same wording works for the visibility eye icon and the Sankey amounts switch.",
       "status": "verified"
     },
     "Show archived budgets": {
@@ -6312,7 +6312,10 @@
       "component": "checkbox label",
       "meaning": "The note/description attached to the transaction",
       "notes": "Matches the note field wording in the app.",
-      "status": "verified"
+      "status": "verified",
+      "same_as_english_locales": [
+        "da"
+      ]
     },
     "Separator": {
       "key": "Separator",
@@ -6423,6 +6426,303 @@
       "meaning": "Render this subtitle field on its own line",
       "notes": "Reused for Time, Category, Wallet and Note; note line limit stays a separate dropdown.",
       "status": "verified"
+    },
+    "Background": {
+      "key": "Background",
+      "context": "Section heading above the light/dark choice for the exported Sankey image background",
+      "file": "lib/records/sankey-export-page.dart",
+      "page": "Export Sankey",
+      "component": "section heading / segmented button labels (Light, Dark)",
+      "meaning": "Background color of the exported Sankey PNG",
+      "notes": "Short heading for a background (light/dark) selector",
+      "status": "verified"
+    },
+    "Could not export the Sankey diagram": {
+      "key": "Could not export the Sankey diagram",
+      "context": "Snackbar error shown when generating/saving/sharing the Sankey PNG fails",
+      "file": "lib/records/sankey-export-page.dart",
+      "page": "Export Sankey",
+      "component": "SnackBar message",
+      "meaning": "The Sankey export could not be completed",
+      "notes": null,
+      "status": "verified"
+    },
+    "Export Sankey": {
+      "key": "Export Sankey",
+      "context": "Popup menu item on the records page and app bar title of the Sankey export page",
+      "file": "lib/records/components/styled_popup_menu_button.dart",
+      "page": "Records > menu; Export Sankey",
+      "component": "menu item / page title",
+      "meaning": "Export the current records as a Sankey flow diagram image",
+      "notes": "Sankey is the diagram name; often kept as Sankey in many languages",
+      "status": "verified"
+    },
+    "Generate": {
+      "key": "Generate",
+      "context": "Primary button label at the bottom of the Sankey export page; creates and shares/saves the PNG",
+      "file": "lib/records/sankey-export-page.dart",
+      "page": "Export Sankey",
+      "component": "bottom action button",
+      "meaning": "Generate the Sankey diagram image",
+      "notes": null,
+      "status": "verified"
+    },
+    "Money flow": {
+      "key": "Money flow",
+      "context": "Title drawn in the top-left of the exported Sankey image",
+      "file": "lib/records/components/sankey-export-canvas.dart",
+      "page": "Export Sankey image",
+      "component": "image header title",
+      "meaning": "Title of the diagram showing how money moves",
+      "notes": "Short, fits beside the date range in the image header",
+      "status": "verified"
+    },
+    "No wallet": {
+      "key": "No wallet",
+      "context": "Label for the wallet column node grouping records that have no wallet assigned (wallet flow mode)",
+      "file": "lib/services/sankey-service.dart",
+      "page": "Export Sankey",
+      "component": "Sankey node label",
+      "meaning": "Records without an associated wallet/account",
+      "notes": "Keep short; appears as a node label inside the diagram",
+      "status": "verified"
+    },
+    "Sankey diagram exported": {
+      "key": "Sankey diagram exported",
+      "context": "Snackbar shown after the Sankey PNG was generated and shared/saved successfully",
+      "file": "lib/records/sankey-export-page.dart",
+      "page": "Export Sankey",
+      "component": "SnackBar message",
+      "meaning": "The Sankey diagram image was exported successfully",
+      "notes": null,
+      "status": "verified"
+    },
+    "Savings": {
+      "key": "Savings",
+      "context": "Node label in the Sankey diagram when income exceeds expenses, showing money left over",
+      "file": "lib/services/sankey-service.dart",
+      "page": "Export Sankey",
+      "component": "Sankey node label",
+      "meaning": "Money left over (income minus expenses) in the period",
+      "notes": "Keep short; opposite of Deficit; fits inside a diagram node",
+      "status": "verified"
+    },
+    "Uncategorized": {
+      "key": "Uncategorized",
+      "context": "Category node label for records that have no category assigned",
+      "file": "lib/services/sankey-service.dart",
+      "page": "Export Sankey",
+      "component": "Sankey node label",
+      "meaning": "Records without a category",
+      "notes": "Short label for a diagram node",
+      "status": "verified"
+    },
+    "Uses the currently filtered records and period. Transfers are excluded.": {
+      "key": "Uses the currently filtered records and period. Transfers are excluded.",
+      "context": "Help text on the Sankey export page for compositions that do not route through wallets (transfers are skipped)",
+      "file": "lib/records/sankey-export-page.dart",
+      "page": "Export Sankey",
+      "component": "explanatory text",
+      "meaning": "The export uses the same filtered records/period as the records page, and skips transfers",
+      "notes": null,
+      "status": "verified"
+    },
+    "Composition": {
+      "key": "Composition",
+      "context": "Section heading above the Sankey composition dropdowns (income grouping, middle layer, expenses grouping, after expenses)",
+      "file": "lib/records/sankey-export-page.dart",
+      "page": "Export Sankey",
+      "component": "section heading",
+      "meaning": "How the columns of the Sankey diagram are composed",
+      "notes": null,
+      "status": "verified",
+      "same_as_english_locales": [
+        "fr"
+      ]
+    },
+    "Items per column": {
+      "key": "Items per column",
+      "context": "Slider label limiting how many nodes are shown in each Sankey column; smaller ones are grouped as Others",
+      "file": "lib/records/sankey-export-page.dart",
+      "page": "Export Sankey",
+      "component": "slider label",
+      "meaning": "Maximum number of items/nodes per column of the diagram",
+      "notes": "Keep concise; shown next to a numeric value",
+      "status": "verified"
+    },
+    "No tag": {
+      "key": "No tag",
+      "context": "Node label for records that have no tags when grouping or bridging by tags",
+      "file": "lib/services/sankey-service.dart",
+      "page": "Export Sankey",
+      "component": "Sankey node label",
+      "meaning": "Records without a tag",
+      "notes": "Short label for a diagram node",
+      "status": "verified"
+    },
+    "Deficit": {
+      "key": "Deficit",
+      "context": "Artificial source node in the Sankey diagram when expenses exceed income (or a wallet spends more than it received)",
+      "file": "lib/services/sankey-service.dart",
+      "page": "Export Sankey",
+      "component": "Sankey node label",
+      "meaning": "Money spent beyond the income available in the period or wallet",
+      "notes": "Opposite of Savings; keep short (fits inside a diagram node)",
+      "status": "verified",
+      "same_as_english_locales": [
+        "it",
+        "vec-IT"
+      ]
+    },
+    "Choose which items to show": {
+      "key": "Choose which items to show",
+      "context": "Subtitle of the bottom sheet that lists the detail items (titles, tags, wallets, categories) of an expense group; checked items stay in the Sankey, unchecked ones go to '<Group> - Others'",
+      "file": "lib/records/sankey-export-page.dart",
+      "page": "Export Sankey",
+      "component": "bottom sheet subtitle above checkbox list",
+      "meaning": "Pick the detail items visible in the diagram",
+      "notes": null,
+      "status": "verified"
+    },
+    "%s details collapsed": {
+      "key": "%s details collapsed",
+      "context": "Short confirmation snackbar after tapping an expense group to collapse its details; %s is the group/category name",
+      "file": "lib/records/sankey-export-page.dart",
+      "page": "Export Sankey",
+      "component": "SnackBar message",
+      "meaning": "The details of the named group are now hidden",
+      "notes": "Keep %s placeholder",
+      "status": "verified"
+    },
+    "%s details expanded": {
+      "key": "%s details expanded",
+      "context": "Short confirmation snackbar after tapping an expense group to show its details again; %s is the group/category name",
+      "file": "lib/records/sankey-export-page.dart",
+      "page": "Export Sankey",
+      "component": "SnackBar message",
+      "meaning": "The details of the named group are now visible",
+      "notes": "Keep %s placeholder",
+      "status": "verified"
+    },
+    "%s moved to %s": {
+      "key": "%s moved to %s",
+      "context": "Short confirmation snackbar after tapping a detail node; first %s is the detail label, second %s is the '<Group> - Others' node label",
+      "file": "lib/records/sankey-export-page.dart",
+      "page": "Export Sankey",
+      "component": "SnackBar message",
+      "meaning": "The detail was merged into the group's Others bucket",
+      "notes": "Keep both %s placeholders in the same order",
+      "status": "verified"
+    },
+    "No details available for this group.": {
+      "key": "No details available for this group.",
+      "context": "Message in the dialog when tapping an expense group that has no individual details to expand",
+      "file": "lib/records/sankey-export-page.dart",
+      "page": "Export Sankey",
+      "component": "AlertDialog content",
+      "meaning": "There is nothing to expand for this group",
+      "notes": null,
+      "status": "verified"
+    },
+    "Collapse details": {
+      "key": "Collapse details",
+      "context": "Action option in the dialog opened when tapping an expanded expense group in the Sankey preview",
+      "file": "lib/records/sankey-export-page.dart",
+      "page": "Export Sankey",
+      "component": "SimpleDialog option",
+      "meaning": "Hide this group's detail column",
+      "notes": null,
+      "status": "verified"
+    },
+    "Expand details": {
+      "key": "Expand details",
+      "context": "Action option in the dialog opened when tapping a collapsed expense group in the Sankey preview",
+      "file": "lib/records/sankey-export-page.dart",
+      "page": "Export Sankey",
+      "component": "SimpleDialog option",
+      "meaning": "Show this group's detail column",
+      "notes": null,
+      "status": "verified"
+    },
+    "Merge into %s": {
+      "key": "Merge into %s",
+      "context": "Action option in the dialog opened when tapping a detail node; %s is the '<Group> - Others' node label",
+      "file": "lib/records/sankey-export-page.dart",
+      "page": "Export Sankey",
+      "component": "SimpleDialog option",
+      "meaning": "Move this detail into the group's Others bucket",
+      "notes": "Keep the %s placeholder; it receives the full Others node label",
+      "status": "verified"
+    },
+    "Category colors": {
+      "key": "Category colors",
+      "context": "Option in the Sankey flow colour selector: links fade between the connected category/group node colours",
+      "file": "lib/records/sankey-export-page.dart",
+      "page": "Export Sankey",
+      "component": "SegmentedButton option",
+      "meaning": "Use category/group colours for the Sankey flows",
+      "notes": "Contrasts with the generic red/green option",
+      "status": "verified"
+    },
+    "Red / green": {
+      "key": "Red / green",
+      "context": "Option in the Sankey flow colour selector: income flows green, expense flows red",
+      "file": "lib/records/sankey-export-page.dart",
+      "page": "Export Sankey",
+      "component": "SegmentedButton option",
+      "meaning": "Use generic red for expenses and green for income",
+      "notes": "Short label; matches the app's income/expense colours",
+      "status": "verified"
+    },
+    "Tap a group, detail or flow in the preview to open the available actions.": {
+      "key": "Tap a group, detail or flow in the preview to open the available actions.",
+      "context": "Hint on the Sankey export page when After expenses is active; tapping a node or flow opens a dialog with actions",
+      "file": "lib/records/sankey-export-page.dart",
+      "page": "Export Sankey",
+      "component": "help text under the preview",
+      "meaning": "Tells the user that tapping a node or a flow ribbon opens its action dialog",
+      "notes": null,
+      "status": "verified"
+    },
+    "Before categories": {
+      "key": "Before categories",
+      "context": "Option in the Sankey Tags placement dropdown: tags column goes between Total and Categories",
+      "file": "lib/records/sankey-export-page.dart",
+      "page": "Export Sankey",
+      "component": "Dropdown option",
+      "meaning": "Place the Tags layer before the Categories column",
+      "notes": null,
+      "status": "verified"
+    },
+    "After categories": {
+      "key": "After categories",
+      "context": "Option in the Sankey Tags placement dropdown: tags column goes after Categories and before Titles",
+      "file": "lib/records/sankey-export-page.dart",
+      "page": "Export Sankey",
+      "component": "Dropdown option",
+      "meaning": "Place the Tags layer after the Categories column",
+      "notes": null,
+      "status": "verified"
+    },
+    "Titles": {
+      "key": "Titles",
+      "context": "Switch label enabling the optional Titles column at the end of the Sankey expense side",
+      "file": "lib/records/sankey-export-page.dart",
+      "page": "Export Sankey",
+      "component": "SwitchListTile label",
+      "meaning": "Split expenses by record title in a final column",
+      "notes": null,
+      "status": "verified"
+    },
+    "Ready for the end of the year? You can now create a Sankey from Oinkoin.": {
+      "key": "Ready for the end of the year? You can now create a Sankey from Oinkoin.",
+      "context": "Title of the startup announcement dialog announcing Sankey export, and entry in Settings > Announcements",
+      "file": "assets/docs/announcements/manifest.json",
+      "page": "Startup dialog + Settings > Announcements",
+      "component": "Dialog title / list item title",
+      "meaning": "Announcement that users can now create and export a Sankey diagram",
+      "notes": "English-only announcement by decision.",
+      "status": "skip"
     }
   }
 }

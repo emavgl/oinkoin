@@ -105,6 +105,12 @@ class PlatformFileService {
           extensions: ['pdf'],
           mimeTypes: ['application/pdf'],
         );
+      case 'png':
+        return const XTypeGroup(
+          label: 'PNG images',
+          extensions: ['png'],
+          mimeTypes: ['image/png'],
+        );
       case 'db':
         return const XTypeGroup(
           label: 'Database files',

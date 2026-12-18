@@ -33,6 +33,7 @@ import '../../settings/constants/preferences-keys.dart';
 import '../../settings/preferences-utils.dart';
 import '../components/filter_modal_content.dart';
 import '../components/pdf_export_sections_dialog.dart';
+import '../sankey-export-page.dart';
 
 class TabRecordsController {
   final VoidCallback onStateChanged;
@@ -790,7 +791,22 @@ class TabRecordsController {
       await _exportToCSV();
     } else if (index == 2) {
       await _exportToPDF(context);
+    } else if (index == 3) {
+      await _exportToSankey(context);
     }
+  }
+
+  /// The date range currently shown by the records page, shared by exports.
+  Future<DateTimeRange> _currentExportRange() async {
+    if (customIntervalTo == null) {
+      final interval = await getTimeIntervalFromHomepageTimeInterval(
+          _database, getHomepageTimeIntervalEnumSetting());
+      return DateTimeRange(start: interval[0], end: interval[1]);
+    }
+    return DateTimeRange(
+      start: customIntervalFrom!,
+      end: customIntervalTo!,
+    );
   }
 
   Future<void> showFilterModal(BuildContext context) async {
@@ -897,17 +913,9 @@ class TabRecordsController {
     }
 
     // Determine the currently viewed date range, mirroring the statistics page
-    DateTime from;
-    DateTime to;
-    if (customIntervalTo == null) {
-      final interval = await getTimeIntervalFromHomepageTimeInterval(
-          _database, getHomepageTimeIntervalEnumSetting());
-      from = interval[0];
-      to = interval[1];
-    } else {
-      from = customIntervalFrom!;
-      to = customIntervalTo!;
-    }
+    final range = await _currentExportRange();
+    final from = range.start;
+    final to = range.end;
 
     final bytes = await PDFExporter.createPdfFromRecordList(
       filteredRecords,
@@ -925,6 +933,34 @@ class TabRecordsController {
     await PlatformFileService.shareOrSaveFile(
       filePath: pdfFile.path,
       suggestedName: 'oinkoin_records.pdf',
+    );
+  }
+
+  Future<void> _exportToSankey(BuildContext context) async {
+    // Sankey export is a Pro feature.
+    if (!ServiceConfig.isPremium) {
+      await Navigator.push(
+        context,
+        MaterialPageRoute(builder: (context) => PremiumSplashScreen()),
+      );
+      return;
+    }
+
+    final range = await _currentExportRange();
+    final allWallets = await _database
+        .getAllWallets(profileId: ProfileService.instance.activeProfileId);
+
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => SankeyExportPage(
+          records: filteredRecords,
+          wallets: allWallets,
+          from: range.start,
+          to: range.end,
+          walletsEnabled: ServiceConfig.walletsEnabled,
+        ),
+      ),
     );
   }
 

@@ -6,6 +6,13 @@
   },
   "communications": [
     {
+      "id": "2026-12-sankey-export",
+      "date": "2026-12-17",
+      "titleKey": "Ready for the end of the year? You can now create a Sankey from Oinkoin.",
+      "dialog": true,
+      "dialogMaxVersion": "1.22.0"
+    },
+    {
       "id": "2026-11-pro-for-everyone",
       "date": "2026-11-18",
       "titleKey": "Oinkoin Pro features are currently free for everyone",

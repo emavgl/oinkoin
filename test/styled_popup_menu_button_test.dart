@@ -23,7 +23,8 @@ void main() {
 
     expect(find.text('Export CSV'), findsOneWidget);
     expect(find.text('Export PDF'), findsOneWidget);
-    expect(find.text('PRO'), findsOneWidget);
+    expect(find.text('Export Sankey'), findsOneWidget);
+    expect(find.text('PRO'), findsNWidgets(2));
   });
 
   testWidgets('Export PDF has no PRO label for premium users',
@@ -36,6 +37,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Export PDF'), findsOneWidget);
+    expect(find.text('Export Sankey'), findsOneWidget);
     expect(find.text('PRO'), findsNothing);
   });
 }

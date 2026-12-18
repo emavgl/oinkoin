@@ -55,23 +55,34 @@ class StyledPopupMenuButton extends StatelessWidget {
           style: const TextStyle(fontSize: 16),
         ),
       ),
-      PopupMenuItem<int>(
-        padding: const EdgeInsets.all(20),
-        value: 2,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              "Export PDF".i18n,
-              style: const TextStyle(fontSize: 16),
-            ),
-            if (!ServiceConfig.isPremium) ...[
-              const SizedBox(width: 8),
-              getProLabel(labelFontSize: 9.0),
-            ],
-          ],
-        ),
-      ),
+      _buildProMenuItem(value: 2, label: "Export PDF".i18n),
+      _buildProMenuItem(value: 3, label: "Export Sankey".i18n),
     ];
+  }
+
+  PopupMenuItem<int> _buildProMenuItem({
+    required int value,
+    required String label,
+  }) {
+    return PopupMenuItem<int>(
+      padding: const EdgeInsets.all(20),
+      value: value,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: Text(
+              label,
+              style: const TextStyle(fontSize: 16),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          if (!ServiceConfig.isPremium) ...[
+            const SizedBox(width: 8),
+            getProLabel(labelFontSize: 9.0),
+          ],
+        ],
+      ),
+    );
   }
 }
