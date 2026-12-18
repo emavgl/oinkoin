@@ -10,6 +10,7 @@ import 'package:piggybank/statistics/forecast-hatch.dart';
 import 'package:piggybank/statistics/statistics-models.dart';
 import 'package:piggybank/statistics/statistics-utils.dart';
 
+import '../helpers/records-utility-functions.dart';
 import '../i18n.dart';
 import '../models/category-type.dart';
 
@@ -257,12 +258,21 @@ class _BarChartCardState extends State<BarChartCard> {
 
   List<charts.Series<StringSeriesRecord, String>> _createSeriesList() {
     final baseColor = _baseColor();
+    final expectedSign = expectedSignForRecords(widget.records);
+    final oppositeColor = expectedSign == null
+        ? baseColor
+        : expectedSign < 0
+            ? charts.MaterialPalette.green.shadeDefault
+            : charts.MaterialPalette.red.shadeDefault;
 
-    charts.Color colorFor(int? index) {
+    charts.Color colorFor(StringSeriesRecord record, int? index) {
+      final base = isNetSignOpposite(record.value, expectedSign)
+          ? oppositeColor
+          : baseColor;
       if (_selectedIndex == null || index == _selectedIndex) {
-        return baseColor;
+        return base;
       }
-      return baseColor.lighter.lighter;
+      return base.lighter.lighter;
     }
 
     // The estimate goes *above* the recorded amount, and in this library the
@@ -284,7 +294,8 @@ class _BarChartCardState extends State<BarChartCard> {
       // Recorded amounts: what really happened, anchored at zero.
       new charts.Series<StringSeriesRecord, String>(
         id: 'Recorded',
-        colorFn: (StringSeriesRecord record, int? index) => colorFor(index),
+        colorFn: (StringSeriesRecord record, int? index) =>
+            colorFor(record, index),
         domainFn: (StringSeriesRecord entries, _) => entries.key!,
         measureFn: (StringSeriesRecord entries, _) => entries.observedValue,
         data: _chartData,

@@ -898,6 +898,62 @@ RecordsTotalResult computeTotalInCurrency(
   return RecordsTotalResult(total, targetCurrency);
 }
 
+/// Expected sign of statistics for a category type: expenses normally net to a
+/// negative cash flow, income to a positive one.
+int? expectedSignForCategoryType(CategoryType? type) {
+  if (type == null) return null;
+  return type == CategoryType.income ? 1 : -1;
+}
+
+/// Expected sign of the net for [records], inferred when every categorised
+/// record belongs to the same category type. Returns null for mixed or
+/// uncategorised records (for example the Balance view).
+int? expectedSignForRecords(Iterable<Record?> records) {
+  int? expected;
+  for (final record in records) {
+    final type = record?.category?.categoryType;
+    if (type == null) continue;
+    final sign = expectedSignForCategoryType(type)!;
+    if (expected == null) {
+      expected = sign;
+    } else if (expected != sign) {
+      return null;
+    }
+  }
+  return expected;
+}
+
+/// Whether a non-zero net goes against the expected direction of its section
+/// (for example a positive net in an expense category).
+bool isNetSignOpposite(double value, int? expectedSign) {
+  if (expectedSign == null || value == 0) return false;
+  return (value > 0 ? 1 : -1) != expectedSign;
+}
+
+/// Formats a statistics net amount.
+///
+/// Normal nets keep the app convention of showing a positive magnitude (the
+/// section/colour gives the direction). When the net sign is opposite to
+/// [expectedSign], the sign is kept and a leading '+' is added for positive
+/// values, so a net refund cannot be mistaken for a normal expense.
+String formatNetAmountForStatistics(
+  double value, {
+  String? currency,
+  int? expectedSign,
+}) {
+  final hasCurrency = currency != null && currency.isNotEmpty;
+  if (!isNetSignOpposite(value, expectedSign)) {
+    final magnitude = value.abs();
+    return hasCurrency
+        ? formatCurrencyAmount(magnitude, currency)
+        : getCurrencyValueString(magnitude);
+  }
+  final formatted = hasCurrency
+      ? formatCurrencyAmount(value, currency)
+      : getCurrencyValueString(value);
+  return value > 0 ? '+$formatted' : formatted;
+}
+
 /// Formats [value] with currency symbol, position, and locale-appropriate
 /// separators using the customized number format.
 ///
