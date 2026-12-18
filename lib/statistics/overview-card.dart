@@ -322,7 +322,8 @@ class OverviewCard extends StatelessWidget {
     return GestureDetector(
       onTap: () => showCurrencyBreakdownSheet(
           context, records, walletCurrencyMap,
-          isAbsValue: !isBalance),
+          isAbsValue: !isBalance,
+          expectedSign: _expectedSign),
       child: amountWidget,
     );
   }

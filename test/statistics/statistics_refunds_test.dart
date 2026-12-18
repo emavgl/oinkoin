@@ -133,6 +133,48 @@ void main() {
       expect(point.netSavings, 60);
     });
 
+    test('a refund larger than spending makes expenses a negative net', () {
+      final records = [
+        makeRecord(-100, expenseCategory, DateTime.utc(2026, 1, 1, 10)),
+        makeRecord(300, expenseCategory, DateTime.utc(2026, 1, 1, 14)),
+      ];
+
+      final config = ChartDateRangeConfig.create(
+        AggregationMethod.DAY,
+        DateTime(2026, 1, 1),
+        DateTime(2026, 1, 2),
+      );
+      final point = ComparisonDataAggregator(AggregationMethod.DAY)
+          .aggregate(records, config)
+          .values
+          .single;
+
+      expect(point.expenses, -200);
+      expect(point.income, 0);
+      expect(point.netSavings, 200);
+    });
+
+    test('a payback larger than income makes income a negative net', () {
+      final records = [
+        makeRecord(100, incomeCategory, DateTime.utc(2026, 1, 1, 10)),
+        makeRecord(-300, incomeCategory, DateTime.utc(2026, 1, 1, 14)),
+      ];
+
+      final config = ChartDateRangeConfig.create(
+        AggregationMethod.DAY,
+        DateTime(2026, 1, 1),
+        DateTime(2026, 1, 2),
+      );
+      final point = ComparisonDataAggregator(AggregationMethod.DAY)
+          .aggregate(records, config)
+          .values
+          .single;
+
+      expect(point.income, -200);
+      expect(point.expenses, 0);
+      expect(point.netSavings, -200);
+    });
+
     test('income payback reduces the income magnitude', () {
       final records = [
         makeRecord(1000, incomeCategory, DateTime.utc(2026, 1, 1, 10)),

@@ -9,13 +9,15 @@ void showCurrencyBreakdownSheet(
   Iterable<Record?> records,
   Map<int, String?> walletCurrencyMap, {
   bool isAbsValue = false,
+  int? expectedSign,
 }) {
+  final signedDisplay = expectedSign != null;
   final breakdown = buildCurrencyBreakdown(records, walletCurrencyMap,
-      isAbsValue: isAbsValue);
+      isAbsValue: signedDisplay ? false : isAbsValue);
   if (breakdown.isEmpty) return;
 
   final total = computeConvertedTotal(records, walletCurrencyMap,
-      isAbsValue: isAbsValue);
+      isAbsValue: signedDisplay ? false : isAbsValue);
   final entries = breakdown.entries.toList()
     ..sort((a, b) => b.value.abs().compareTo(a.value.abs()));
 
@@ -46,9 +48,15 @@ void showCurrencyBreakdownSheet(
                       style: const TextStyle(fontSize: 15),
                     ),
                     Text(
-                      entry.key.isNotEmpty
-                          ? formatCurrencyAmount(entry.value, entry.key)
-                          : getCurrencyValueString(entry.value),
+                      signedDisplay
+                          ? formatNetAmountForStatistics(
+                              entry.value,
+                              currency: entry.key,
+                              expectedSign: expectedSign,
+                            )
+                          : (entry.key.isNotEmpty
+                              ? formatCurrencyAmount(entry.value, entry.key)
+                              : getCurrencyValueString(entry.value)),
                       style: const TextStyle(fontSize: 15),
                     ),
                   ],
@@ -68,7 +76,13 @@ void showCurrencyBreakdownSheet(
                   ),
                   const SizedBox(width: 12),
                   Text(
-                    formatRecordsTotalResult(total),
+                    signedDisplay
+                        ? formatNetAmountForStatistics(
+                            total.total,
+                            currency: total.currency,
+                            expectedSign: expectedSign,
+                          )
+                        : formatRecordsTotalResult(total),
                     style: const TextStyle(
                         fontSize: 15, fontWeight: FontWeight.w600),
                   ),

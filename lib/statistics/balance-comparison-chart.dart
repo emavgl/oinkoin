@@ -43,8 +43,11 @@ class BalanceComparisonChart extends StatelessWidget {
     );
 
     final seriesList = seriesFactory.createSeries(data, showCumulativeLine);
-    final hasNegativeValues =
-        data.values.any((d) => d.netSavings < 0 || d.cumulativeSavings < 0);
+    final hasNegativeValues = data.values.any((d) =>
+        d.netSavings < 0 ||
+        d.cumulativeSavings < 0 ||
+        d.expenses < 0 ||
+        d.income < 0);
 
     return Container(
       padding: EdgeInsets.fromLTRB(5, 0, 5, 5),

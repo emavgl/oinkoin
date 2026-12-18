@@ -5,6 +5,7 @@ import 'package:piggybank/models/category-type.dart';
 import 'package:piggybank/models/category.dart';
 import 'package:piggybank/models/record.dart';
 import 'package:piggybank/services/service-config.dart';
+import 'package:piggybank/records/components/days-summary-box-card.dart';
 import 'package:piggybank/statistics/overview-card.dart';
 import 'package:piggybank/statistics/statistics-models.dart';
 import 'package:piggybank/statistics/statistics-summary-card.dart';
@@ -119,6 +120,31 @@ void main() {
     final row = find.text('+200.00 (100.00%)');
     expect(row, findsOneWidget);
     expect(tester.widget<Text>(row).style?.color, Colors.green.shade700);
+  });
+
+  testWidgets('DaysSummaryBox signs a reverse net on the homepage summary',
+      (tester) async {
+    final records = [record(-100, dynatrace), record(300, dynatrace)];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            height: 200,
+            child: DaysSummaryBox(
+              records,
+              walletLabel: 'All wallets',
+              walletBalanceString: '200.00',
+              showWalletRow: false,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final amount = find.text('+200.00');
+    expect(amount, findsOneWidget);
+    expect(tester.widget<Text>(amount).style?.color, Colors.green.shade700);
   });
 
   testWidgets('OverviewCard shows the opposite net with its sign',

@@ -67,6 +67,7 @@ class DaysSummaryBoxState extends State<DaysSummaryBox> {
 
   Widget _buildAmountWidget(Iterable<Record?> records,
       {bool isAbsValue = true,
+      int? expectedSign,
       Color? color,
       RecordsTotalResult? precomputed,
       bool hidden = false}) {
@@ -76,10 +77,17 @@ class DaysSummaryBoxState extends State<DaysSummaryBox> {
       // Concealed: no value, no currency breakdown gesture.
       return obscuredAmountTextWidget(style);
     }
+    final signedDisplay = expectedSign != null && isAbsValue;
     final result = precomputed ??
         computeConvertedTotal(records, widget.walletCurrencyMap,
-            isAbsValue: isAbsValue);
-    final text = formatRecordsTotalResult(result);
+            isAbsValue: signedDisplay ? false : isAbsValue);
+    final text = signedDisplay
+        ? formatNetAmountForStatistics(
+            result.total,
+            currency: result.currency,
+            expectedSign: expectedSign,
+          )
+        : formatRecordsTotalResult(result);
     final textWidget =
         Text(text, style: style, overflow: TextOverflow.ellipsis);
 
@@ -89,13 +97,15 @@ class DaysSummaryBoxState extends State<DaysSummaryBox> {
     return GestureDetector(
       onLongPress: () => showCurrencyBreakdownSheet(
           context, records, widget.walletCurrencyMap,
-          isAbsValue: isAbsValue),
+          isAbsValue: isAbsValue,
+          expectedSign: expectedSign),
       child: textWidget,
     );
   }
 
   Widget _buildStatColumn(String label, Iterable<Record?> records,
       {bool isAbsValue = true,
+      int? expectedSign,
       Color? color,
       RecordsTotalResult? precomputed,
       bool hidden = false}) {
@@ -108,6 +118,7 @@ class DaysSummaryBoxState extends State<DaysSummaryBox> {
           const SizedBox(height: 5),
           _buildAmountWidget(records,
               isAbsValue: isAbsValue,
+              expectedSign: expectedSign,
               color: color,
               precomputed: precomputed,
               hidden: hidden),
@@ -203,10 +214,12 @@ class DaysSummaryBoxState extends State<DaysSummaryBox> {
                   child: Row(
                     children: <Widget>[
                       _buildStatColumn("Income".i18n, _incomeRecords,
-                          color: incomeColor, hidden: hidden),
+                          expectedSign: 1, color: incomeColor, hidden: hidden),
                       VerticalDivider(endIndent: 10, indent: 10),
                       _buildStatColumn("Expenses".i18n, _expenseRecords,
-                          color: expenseColor, hidden: hidden),
+                          expectedSign: -1,
+                          color: expenseColor,
+                          hidden: hidden),
                       VerticalDivider(endIndent: 10, indent: 10),
                       _buildStatColumn("Balance".i18n, _balanceRecords,
                           isAbsValue: false,

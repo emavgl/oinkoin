@@ -109,9 +109,13 @@ class HomeWidgetService {
     final balanceRecords = records.where((r) => r != null && !r.isTransfer);
 
     String text(Iterable<Record?> rs, {required bool isBalance}) {
-      final result =
-          computeConvertedTotal(rs, walletCurrencyMap, isAbsValue: !isBalance);
-      return formatRecordsTotalResult(result);
+      final result = computeConvertedTotal(rs, walletCurrencyMap);
+      if (isBalance) return formatRecordsTotalResult(result);
+      return formatNetAmountForStatistics(
+        result.total,
+        currency: result.currency,
+        expectedSign: expectedSignForRecords(rs),
+      );
     }
 
     Future<void> save(String key, Object value) =>

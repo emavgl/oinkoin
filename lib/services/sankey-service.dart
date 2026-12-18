@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:piggybank/helpers/records-utility-functions.dart';
 import 'package:piggybank/i18n.dart';
-import 'package:piggybank/models/category-type.dart';
 import 'package:piggybank/models/record.dart';
 import 'package:piggybank/models/wallet.dart';
 import 'package:piggybank/statistics/statistics-utils.dart';
@@ -277,16 +276,10 @@ class SankeyService {
       final amount = rawValue.abs();
       if (amount < _minFlow) continue;
 
-      final categoryType = record.category?.categoryType;
-      final bool isIncome;
-      if (categoryType == CategoryType.income) {
-        isIncome = true;
-      } else if (categoryType == CategoryType.expense) {
-        isIncome = false;
-      } else {
-        if (rawValue == 0) continue;
-        isIncome = rawValue > 0;
-      }
+      // Cash-flow direction comes from the record's sign, not from the
+      // category type: a refund is a positive inflow even in an expense
+      // category, and a payback is a negative outflow even in an income one.
+      final bool isIncome = rawValue > 0;
 
       final rawName = record.category?.name?.trim();
       final title = record.title?.trim() ?? '';
