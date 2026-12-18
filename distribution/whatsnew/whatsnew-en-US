@@ -1,5 +1,1 @@
-Configure the homepage record subtitle in Settings > Customization > Homepage settings: pick fields, order, separator, line breaks and note rows with a live preview. Tags stay as chips on their own line.
-
-New settings, off by default: remember last time period, and use the last used wallet for new records.
-
-Fixes: pie charts with many categories, forecast with active filters, and bottom sheets hidden under the floating bar.
+Add interactive Sankey export with tags, categories, titles and PNG sharing.
