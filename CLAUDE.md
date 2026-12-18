@@ -316,6 +316,20 @@ const Locale.fromSubtags(languageCode: 'ko', countryCode: "KR"),
 const Locale.fromSubtags(languageCode: 'ko'),
 ```
 
+## Releases and the F-Droid manifest pair
+
+- The Alpha, Pro and F-Droid builds swap in `pubspec.yaml.fdroid` and
+  `pubspec.lock.fdroid` before resolving. They do **not** read `pubspec.yaml` /
+  `pubspec.lock` directly.
+- Whenever a dependency is added, removed or changed in `pubspec.yaml`, run
+  `./scripts/generate_fdroid_lock.sh` and commit both `pubspec.yaml.fdroid` and
+  `pubspec.lock.fdroid` together with the change.
+- Before releasing, verify `diff pubspec.yaml pubspec.yaml.fdroid` is clean and
+  that any new package is present in `pubspec.lock.fdroid`.
+- The release workflow validates the build **before** its automatic version
+  bump regenerates the F-Droid pair, so a stale pair fails the release (as
+  happened in 1.22.0 when `sankey_diagram_flutter` was missing).
+
 ## Commands Quick Reference
 
 ```bash
