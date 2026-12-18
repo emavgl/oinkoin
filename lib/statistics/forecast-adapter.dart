@@ -72,13 +72,34 @@ fc.ForecastResult forecastStatisticsChart({
   fc.ForecastMethod? forcedMethod,
 }) {
   final granularity = forecastGranularityOf(aggregationMethod);
+  final visibleAppRecords =
+      include == null ? records : records.where(include).toList();
+  final historyAppRecords =
+      include == null ? history : history.where(include).toList();
+  // Opposite-sign records in a category tab (refunds in expenses, paybacks in
+  // income) are treated as noise by the forecast: exclude them before sign
+  // detection so they cannot make the series look mixed or flip its direction.
+  final expectedSign = include == null
+      ? expectedSignForRecords(<Record?>[
+          ...historyAppRecords,
+          ...visibleAppRecords,
+        ])
+      : expectedSignForRecords(visibleAppRecords) ??
+          expectedSignForRecords(historyAppRecords);
+  bool followsDirection(Record? record) {
+    if (expectedSign == null) return true;
+    final value = record?.value ?? 0;
+    if (value == 0) return true;
+    return (value > 0 ? 1 : -1) == expectedSign;
+  }
+
   final visible = toForecastRecords(
-      include == null ? records : records.where(include),
+      visibleAppRecords.where(followsDirection),
       walletCurrencyMap: walletCurrencyMap);
-  final past = history.isEmpty
+  final past = historyAppRecords.isEmpty
       ? const <fc.ForecastRecord>[]
       : toForecastRecords(
-          include == null ? history : history.where(include),
+          historyAppRecords.where(followsDirection),
           walletCurrencyMap: walletCurrencyMap);
 
   final today = DateTime(now.year, now.month, now.day);
