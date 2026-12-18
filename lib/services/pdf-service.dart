@@ -434,15 +434,19 @@ class PDFExporter {
     final aggregates = <Category, double>{};
     for (final r in records) {
       if (r.category == null) continue;
-      // Pie slices are magnitudes, so abs() is applied here at the
-      // representation boundary while the conversion works on real values.
-      final value = getRecordValueInDefaultCurrency(r, walletCurrencyMap).abs();
+      // Sum the signed values so refunds reduce the category's net before
+      // taking the slice magnitude below.
+      final value = getRecordValueInDefaultCurrency(r, walletCurrencyMap);
       aggregates.update(r.category!, (v) => v + value, ifAbsent: () => value);
     }
     if (aggregates.isEmpty) return const [];
 
-    final total = aggregates.values.fold(0.0, (a, b) => a + b);
-    final sorted = aggregates.entries.toList()
+    final magnitudes = <Category, double>{
+      for (final entry in aggregates.entries) entry.key: entry.value.abs(),
+    };
+    final total = magnitudes.values.fold(0.0, (a, b) => a + b);
+    if (total <= 0) return const [];
+    final sorted = magnitudes.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
 
     final prefs = ServiceConfig.sharedPreferences;
@@ -642,15 +646,15 @@ class PDFExporter {
       // real values instead of raw numeric values (issue #411). abs() is only
       // applied to the magnitude for the non-signed (expense/income) view.
       final converted = getRecordValueInDefaultCurrency(r, walletCurrencyMap);
-      final value = signed ? converted : converted.abs();
-      byKey[key] = (byKey[key] ?? 0) + value;
+      byKey[key] = (byKey[key] ?? 0) + converted;
     }
 
     final points = <_ChartPoint>[];
     var current = config.start;
     while (!current.isAfter(config.end)) {
       final key = config.getKey(truncateDateTime(current, method));
-      points.add(_ChartPoint(key, byKey[key] ?? 0));
+      final raw = byKey[key] ?? 0.0;
+      points.add(_ChartPoint(key, signed ? raw : raw.abs()));
       current = config.advance(current);
     }
     return points;
@@ -740,8 +744,9 @@ class PDFExporter {
     final defaultCurrency = getDefaultCurrency();
     final rows = groups.entries.map((e) {
       final currency = walletCurrencyMap[e.key];
-      final original = e.value.fold<double>(
-          0.0, (sum, r) => sum + (isAbsValue ? r.value!.abs() : r.value!));
+      final netOriginal = e.value.fold<double>(
+          0.0, (sum, r) => sum + (r.value ?? 0.0));
+      final original = isAbsValue ? netOriginal.abs() : netOriginal;
       final converted = computeConvertedTotal(e.value, walletCurrencyMap,
               isAbsValue: isAbsValue)
           .total;

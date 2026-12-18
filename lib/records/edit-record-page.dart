@@ -91,7 +91,7 @@ class EditRecordPageState extends State<EditRecordPage> {
   late String currency;
   DateTime? lastCharInsertedMillisecond;
   late bool enableRecordNameSuggestions;
-  late String categorySign;
+  bool _isNegative = false;
 
   DateTime? localDisplayDate;
   DateTime? localDisplayEndDate;
@@ -177,10 +177,11 @@ class EditRecordPageState extends State<EditRecordPage> {
         _hasTime = true;
         _selectedTime = TimeOfDay(hour: localDT.hour, minute: localDT.minute);
       }
-      final v = record!.value!.abs();
-      _textEditingController.text = v % 1 == 0
-          ? v.toInt().toString()
-          : v.toString().replaceAll('.', getDecimalSeparator());
+      final value = record!.value!;
+      _isNegative = value != 0
+          ? value < 0
+          : _defaultNegativeFor(record!.category);
+      _textEditingController.text = _formatAmountText(value.abs());
       if (record!.recurrencePatternId != null) {
         database
             .getRecurrentRecordPattern(record!.recurrencePatternId)
@@ -226,10 +227,11 @@ class EditRecordPageState extends State<EditRecordPage> {
         _selectedTime = TimeOfDay(hour: localDT.hour, minute: localDT.minute);
       }
 
-      final v = record!.value!.abs();
-      _textEditingController.text = v % 1 == 0
-          ? v.toInt().toString()
-          : v.toString().replaceAll('.', getDecimalSeparator());
+      final value = record!.value!;
+      _isNegative = value != 0
+          ? value < 0
+          : _defaultNegativeFor(record!.category);
+      _textEditingController.text = _formatAmountText(value.abs());
       setState(() {
         recurrentPeriod = passedRecurrentRecordPattern!.recurrentPeriod;
         recurrentPeriodIndex =
@@ -261,6 +263,7 @@ class EditRecordPageState extends State<EditRecordPage> {
       _hasTime = true;
       _selectedTime = TimeOfDay(hour: now.hour, minute: now.minute);
       _selectedTags = {};
+      _isNegative = _defaultNegativeFor(record!.category);
       if (record!.value == null) {
         final zeroText = buildZeroAmountText();
         if (zeroText != '0') {
@@ -287,11 +290,6 @@ class EditRecordPageState extends State<EditRecordPage> {
       _textEditingController,
       onSolved: changeRecordValue,
     );
-
-    categorySign =
-        isTransferFlow || record?.category?.categoryType == CategoryType.expense
-            ? "-"
-            : "+";
 
     String initialValue = record?.title ?? "";
     _typeAheadController.text = initialValue;
@@ -448,7 +446,12 @@ class EditRecordPageState extends State<EditRecordPage> {
         if (selectedCategory != null) {
           setState(() {
             record!.category = selectedCategory;
-            changeRecordValue(_textEditingController.text.toLowerCase());
+            // The sign is the cash-flow direction, so switching category type
+            // must not silently flip an existing amount. For an empty/zero
+            // amount, start from the new category's default sign.
+            if (record!.value == null || record!.value == 0) {
+              _isNegative = _defaultNegativeFor(selectedCategory);
+            }
           });
         }
       },
@@ -502,8 +505,6 @@ class EditRecordPageState extends State<EditRecordPage> {
                     onPressed: () {
                       setState(() {
                         record!.category = null;
-                        changeRecordValue(
-                            _textEditingController.text.toLowerCase());
                       });
                     },
                   ),
@@ -1063,6 +1064,28 @@ class EditRecordPageState extends State<EditRecordPage> {
     final shouldAutofocus = !readOnly &&
         passedRecord == null &&
         passedRecurrentRecordPattern == null;
+    final canToggleSign = !readOnly && !isTransferFlow;
+    final signBox = Container(
+      width: 36,
+      height: 36,
+      decoration: BoxDecoration(
+        border: Border.all(
+          color: Theme.of(context).colorScheme.onSurface,
+          width: 2,
+        ),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Center(
+        child: Text(
+          _isNegative ? '-' : '+',
+          style: TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+            color: Theme.of(context).colorScheme.onSurface,
+          ),
+        ),
+      ),
+    );
 
     return Container(
       color: Theme.of(context).colorScheme.secondaryContainer,
@@ -1075,26 +1098,16 @@ class EditRecordPageState extends State<EditRecordPage> {
               child: SizedBox(
                 width: 40,
                 child: Center(
-                  child: Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      border: Border.all(
-                        color: Theme.of(context).colorScheme.onSurface,
-                        width: 2,
-                      ),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Center(
-                      child: Text(
-                        categorySign,
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          color: Theme.of(context).colorScheme.onSurface,
-                        ),
-                      ),
-                    ),
+                  child: Semantics(
+                    identifier: 'amount-sign-toggle',
+                    button: canToggleSign,
+                    child: canToggleSign
+                        ? InkWell(
+                            onTap: _toggleSign,
+                            borderRadius: BorderRadius.circular(6),
+                            child: signBox,
+                          )
+                        : signBox,
                   ),
                 ),
               ),
@@ -1112,7 +1125,7 @@ class EditRecordPageState extends State<EditRecordPage> {
                         ? _walletCurrency(_selectedWallet)
                         : null,
                     enabled: !readOnly,
-                    allowNegative: false,
+                    allowNegative: !isTransferFlow,
                     autofocus: shouldAutofocus,
                     onChanged: changeRecordValue,
                     currencyCode: _walletCurrency(_selectedWallet),
@@ -1132,15 +1145,62 @@ class EditRecordPageState extends State<EditRecordPage> {
     );
   }
 
-  void changeRecordValue(String text) {
-    var numericValue = tryParseCurrencyString(text);
-    if (numericValue != null) {
-      numericValue = numericValue.abs();
-      if (isTransferFlow ||
-          record!.category?.categoryType == CategoryType.expense) {
-        numericValue = numericValue * -1;
+  bool _defaultNegativeFor(Category? category) {
+    if (isTransferFlow) return true;
+    return category?.categoryType == CategoryType.expense;
+  }
+
+  String _formatMagnitude(double magnitude) {
+    return magnitude % 1 == 0
+        ? magnitude.toInt().toString()
+        : magnitude.toString().replaceAll('.', getDecimalSeparator());
+  }
+
+  String _formatAmountText(double magnitude) {
+    final text = _formatMagnitude(magnitude);
+    return !isTransferFlow && _isNegative && magnitude != 0 ? '-$text' : text;
+  }
+
+  void _toggleSign() {
+    if (readOnly || isTransferFlow) return;
+    _isNegative = !_isNegative;
+    final parsed = tryParseSignedCurrencyString(_textEditingController.text);
+    if (parsed != null) {
+      final magnitude = parsed.abs();
+      record!.value =
+          magnitude == 0 ? 0.0 : (_isNegative ? -magnitude : magnitude);
+      // Keep the field in sync with the toggled sign, unless it holds a math
+      // expression that is still being typed.
+      var unsigned = _textEditingController.text.trim();
+      if (unsigned.startsWith('-') || unsigned.startsWith('+')) {
+        unsigned = unsigned.substring(1);
       }
-      record!.value = numericValue;
+      if (!isMathExpression(unsigned)) {
+        final text = _formatAmountText(magnitude);
+        _textEditingController.value = TextEditingValue(
+          text: text,
+          selection: TextSelection.collapsed(offset: text.length),
+        );
+      }
+    }
+    if (mounted) {
+      setState(() => _suggestReceivedAmount());
+    }
+  }
+
+  void changeRecordValue(String text) {
+    final raw = text.trimLeft();
+    final numericValue = tryParseSignedCurrencyString(text);
+    if (numericValue != null) {
+      if (raw.startsWith('-')) {
+        _isNegative = true;
+      } else if (raw.startsWith('+')) {
+        _isNegative = false;
+      }
+      if (isTransferFlow) _isNegative = true;
+      final magnitude = numericValue.abs();
+      record!.value =
+          magnitude == 0 ? 0.0 : (_isNegative ? -magnitude : magnitude);
     }
     if (mounted) {
       setState(() => _suggestReceivedAmount());

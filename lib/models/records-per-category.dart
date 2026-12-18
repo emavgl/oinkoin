@@ -1,3 +1,4 @@
+import 'package:piggybank/models/category-type.dart';
 import 'package:piggybank/models/category.dart';
 import 'package:piggybank/models/record.dart';
 
@@ -13,18 +14,26 @@ class RecordsPerCategory {
     }
   }
 
+  /// Net total of records whose category type is expense. Records keep their
+  /// signed value, so a positive refund reduces the net expense.
   double get expenses {
     double total = 0;
     for (var movement in this.records!) {
-      if (movement.value! < 0) total += movement.value!;
+      if (movement.category?.categoryType == CategoryType.expense) {
+        total += movement.value!;
+      }
     }
     return total;
   }
 
+  /// Net total of records whose category type is income. A negative payback
+  /// reduces the net income.
   double get income {
     double total = 0;
     for (var movement in this.records!) {
-      if (movement.value! > 0) total += movement.value!;
+      if (movement.category?.categoryType == CategoryType.income) {
+        total += movement.value!;
+      }
     }
     return total;
   }

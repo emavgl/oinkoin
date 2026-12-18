@@ -164,8 +164,11 @@ bool _matchesBudgetCategoriesAndTags(Budget budget, Record record) {
 
 /// Signed amount [record] contributes to [budget]'s progress.
 ///
-/// Expense budgets count matching expenses as positive. Saving budgets are
-/// net: income adds to the progress while expenses subtract from it.
+/// The record's sign is its cash-flow direction: money leaving is negative,
+/// money entering is positive. Expense budgets measure net spending, so the
+/// signed value is negated (a refund with a positive value reduces progress).
+/// Saving budgets are net: income adds to the progress and expenses subtract
+/// from it, so they use the signed value as-is.
 ///
 /// Budgets are denominated in the user's default (main) currency. When
 /// [walletCurrencyMap] is provided, the record's value is converted from its
@@ -198,12 +201,7 @@ double budgetRecordAmount(
   final raw = record.value ?? 0.0;
   final signed =
       walletCurrencyMap == null ? raw : _budgetRecordValueInDefaultCurrency(record, walletCurrencyMap);
-  final value = signed.abs();
-  if (budget.budgetType == BudgetType.saving &&
-      record.category?.categoryType == CategoryType.expense) {
-    return -value;
-  }
-  return value;
+  return budget.budgetType == BudgetType.saving ? signed : -signed;
 }
 
 /// Signed total of [records] counting toward [budget]'s progress.
@@ -701,6 +699,11 @@ Map<int, String?> buildWalletCurrencyMap(List<Wallet> wallets) {
 
 /// Returns a raw per-currency breakdown of record values (unconverted).
 /// Key = ISO currency code (empty string for wallets with no currency).
+///
+/// Values are summed with their signs first, so a refund in an expense
+/// category reduces that currency's expense total. When [isAbsValue] is true,
+/// the magnitude of each currency's net total is returned; it never takes the
+/// absolute value of individual records.
 Map<String, double> buildCurrencyBreakdown(
   Iterable<Record?> records,
   Map<int, String?> walletCurrencyMap, {
@@ -711,8 +714,12 @@ Map<String, double> buildCurrencyBreakdown(
     final walletId = recordCurrencyWalletId(r);
     final currency =
         (walletId != null ? walletCurrencyMap[walletId] : null) ?? '';
-    final val = isAbsValue ? r.value!.abs() : r.value!;
-    breakdown[currency] = (breakdown[currency] ?? 0.0) + val;
+    breakdown[currency] = (breakdown[currency] ?? 0.0) + r.value!;
+  }
+  if (isAbsValue) {
+    for (final currency in breakdown.keys.toList()) {
+      breakdown[currency] = breakdown[currency]!.abs();
+    }
   }
   return breakdown;
 }
@@ -781,12 +788,15 @@ class RecordsTotalResult {
 /// when multiple wallet currencies are involved.
 ///
 /// [walletCurrencyMap]: maps wallet ID → currency ISO code.
-/// [isAbsValue]: if true, use the absolute value of each record (for expense/income totals).
+/// [isAbsValue]: if true, return the magnitude of the net converted total
+/// (`abs(sum(converted signed values))`) rather than the sum of per-record
+/// magnitudes. This is what makes refunds net out of expense totals.
 RecordsTotalResult computeConvertedTotal(
   Iterable<Record?> records,
   Map<int, String?> walletCurrencyMap, {
   bool isAbsValue = false,
 }) {
+  double finish(double total) => isAbsValue ? total.abs() : total;
   final nonNull = records.where((r) => r != null).cast<Record>().toList();
   if (nonNull.isEmpty) {
     // Show the zero total in the default currency when one is configured, so a
@@ -813,8 +823,8 @@ RecordsTotalResult computeConvertedTotal(
   final defaultCurrency = getDefaultCurrency();
 
   if (uniqueCurrencies.isEmpty) {
-    final total = nonNull.fold<double>(
-        0.0, (sum, r) => sum + (isAbsValue ? r.value!.abs() : r.value!));
+    final total = finish(
+        nonNull.fold<double>(0.0, (sum, r) => sum + r.value!));
     // If a default currency is set, treat no-currency records as being in that currency
     final currency = (defaultCurrency != null && defaultCurrency.isNotEmpty)
         ? defaultCurrency
@@ -830,39 +840,42 @@ RecordsTotalResult computeConvertedTotal(
         final walletId = recordCurrencyWalletId(r);
         return _CurrencyAmount(
           walletId != null ? walletCurrencyMap[walletId] : null,
-          isAbsValue ? r.value!.abs() : r.value!,
+          r.value!,
         );
       });
-      final total = _convertAmountsToDefaultCurrency(
-          entries, defaultCurrency, getConversionRates());
+      final total = finish(_convertAmountsToDefaultCurrency(
+          entries, defaultCurrency, getConversionRates()));
       return RecordsTotalResult(total, defaultCurrency);
     }
-    final total = nonNull.fold<double>(
-        0.0, (sum, r) => sum + (isAbsValue ? r.value!.abs() : r.value!));
+    final total = finish(
+        nonNull.fold<double>(0.0, (sum, r) => sum + r.value!));
     return RecordsTotalResult(total, walletCurrency);
   }
 
   if (defaultCurrency == null) {
     // Multiple currencies but no default set — return null currency
-    final total = nonNull.fold<double>(
-        0.0, (sum, r) => sum + (isAbsValue ? r.value!.abs() : r.value!));
+    final total = finish(
+        nonNull.fold<double>(0.0, (sum, r) => sum + r.value!));
     return RecordsTotalResult(total, null);
   }
   final entries = nonNull.map((r) {
     final walletId = recordCurrencyWalletId(r);
     return _CurrencyAmount(
       walletId != null ? walletCurrencyMap[walletId] : null,
-      isAbsValue ? r.value!.abs() : r.value!,
+      r.value!,
     );
   });
-  final total = _convertAmountsToDefaultCurrency(
-      entries, defaultCurrency, getConversionRates());
+  final total = finish(_convertAmountsToDefaultCurrency(
+      entries, defaultCurrency, getConversionRates()));
   return RecordsTotalResult(total, defaultCurrency);
 }
 
 /// Computes the total of [records] expressed in [targetCurrency],
 /// converting each record's value from its wallet currency as needed.
 /// Falls back to raw sum if no conversion rate is available for a record.
+///
+/// When [isAbsValue] is true, the magnitude of the converted net total is
+/// returned, so refunds reduce the total before its sign is dropped.
 RecordsTotalResult computeTotalInCurrency(
   Iterable<Record?> records,
   Map<int, String?> walletCurrencyMap,
@@ -876,11 +889,12 @@ RecordsTotalResult computeTotalInCurrency(
     final walletId = recordCurrencyWalletId(r);
     return _CurrencyAmount(
       walletId != null ? walletCurrencyMap[walletId] : null,
-      isAbsValue ? r.value!.abs() : r.value!,
+      r.value!,
     );
   });
-  final total = _convertAmountsToDefaultCurrency(
+  var total = _convertAmountsToDefaultCurrency(
       entries, targetCurrency, getConversionRates());
+  if (isAbsValue) total = total.abs();
   return RecordsTotalResult(total, targetCurrency);
 }
 

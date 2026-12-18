@@ -304,12 +304,14 @@ class HomeWidgetService {
       final signed = walletCurrencyMap == null
           ? record.value!
           : convertRecordValueToDefaultCurrency(record, walletCurrencyMap);
-      final value = isBalance ? signed : signed.abs();
-      byDay[day] = (byDay[day] ?? 0) + value;
+      byDay[day] = (byDay[day] ?? 0) + signed;
     }
     final days = byDay.keys.toList()..sort();
     final tail = days.length > 31 ? days.sublist(days.length - 31) : days;
-    return [for (final day in tail) byDay[day]!];
+    return [
+      for (final day in tail)
+        isBalance ? byDay[day]! : byDay[day]!.abs(),
+    ];
   }
 
   /// Renders a transparent sparkline chart for [prefix], returning its path.

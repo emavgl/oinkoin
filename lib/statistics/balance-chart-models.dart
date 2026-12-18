@@ -61,7 +61,8 @@ class ComparisonDataAggregator {
       current = config.advance(current);
     }
 
-    // Aggregate records into periods
+    // Sum raw (signed) values per category type so refunds and paybacks net
+    // out against their own period before the chart takes magnitudes.
     for (var record in records) {
       if (record == null) continue;
 
@@ -69,17 +70,20 @@ class ComparisonDataAggregator {
       final key = config.getKey(truncated);
 
       if (data.containsKey(key) && isCountedInStatistics(record)) {
-        // Income/expenses are stored as positive magnitudes in this model
-        // (netSavings = income - expenses), so abs() is applied at the model
-        // boundary while the conversion works on the real signed value.
         final value =
             getRecordValueInDefaultCurrency(record, walletCurrencyMap);
         if (isExpenseRecordForStatistics(record)) {
-          data[key]!.expenses += value.abs();
+          data[key]!.expenses += value;
         } else if (isIncomeRecordForStatistics(record)) {
-          data[key]!.income += value.abs();
+          data[key]!.income += value;
         }
       }
+    }
+
+    // The model stores positive magnitudes (netSavings = income - expenses).
+    for (final entry in data.values) {
+      entry.expenses = entry.expenses.abs();
+      entry.income = entry.income.abs();
     }
 
     // Calculate cumulative savings

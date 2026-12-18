@@ -76,13 +76,15 @@ class StatisticsCalculator {
       walletCurrencyMap: walletCurrencyMap,
     );
 
-    // Filter out zero values
-    final nonZeroValues = dailyValues.where((v) => v != 0.0).toList();
+    // Filter out zero values. Non-balance views show magnitudes, so each
+    // day's net is made positive before taking the median.
+    final nonZeroValues = dailyValues
+        .where((v) => v != 0.0)
+        .map((v) => isBalance ? v : v.abs())
+        .toList();
 
     if (nonZeroValues.isEmpty) return 0.0;
 
-    // Calculate median of non-zero values (real signed values; abs is only
-    // applied to the final magnitude for non-balance display)
     nonZeroValues.sort();
     final middle = nonZeroValues.length ~/ 2;
 
@@ -162,13 +164,15 @@ class StatisticsCalculator {
       walletCurrencyMap: walletCurrencyMap,
     );
 
-    // Filter out zero values for more meaningful median
-    final nonZeroValues = values.where((v) => v != 0.0).toList();
+    // Filter out zero values for more meaningful median. Non-balance views
+    // show magnitudes, so each period's net is made positive before sorting.
+    final nonZeroValues = values
+        .where((v) => v != 0.0)
+        .map((v) => isBalance ? v : v.abs())
+        .toList();
 
     if (nonZeroValues.isEmpty) return 0.0;
 
-    // Calculate median of non-zero values (real signed values; abs is only
-    // applied to the final magnitude for non-balance display)
     nonZeroValues.sort();
     final middle = nonZeroValues.length ~/ 2;
 
