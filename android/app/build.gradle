@@ -92,8 +92,8 @@ android {
         }
         pro {
             dimension "oinkoin"
-            applicationId "com.github.emavgl.piggybankpro"
-            resValue "string", "app_name", "Oinkoin Pro"
+            applicationId "io.github.remanzasdroid.oinkoin"
+            resValue "string", "app_name", "Mesi contabili"
         }
         alpha {
             dimension "oinkoin"
