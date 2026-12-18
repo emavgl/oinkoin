@@ -92,6 +92,7 @@ class EditRecordPageState extends State<EditRecordPage> {
   DateTime? lastCharInsertedMillisecond;
   late bool enableRecordNameSuggestions;
   bool _isNegative = false;
+  late bool _signedAmountsEnabled;
 
   DateTime? localDisplayDate;
   DateTime? localDisplayEndDate;
@@ -156,6 +157,7 @@ class EditRecordPageState extends State<EditRecordPage> {
     isTransferFlow = widget.isTransferFlow ||
         passedRecord?.isTransfer == true ||
         passedRecurrentRecordPattern?.transferWalletId != null;
+    _signedAmountsEnabled = areOppositeSignAmountsEnabled();
     enableRecordNameSuggestions = PreferencesUtils.getOrDefault<bool>(
         ServiceConfig.sharedPreferences!,
         PreferencesKeys.enableRecordNameSuggestions)!;
@@ -1064,7 +1066,8 @@ class EditRecordPageState extends State<EditRecordPage> {
     final shouldAutofocus = !readOnly &&
         passedRecord == null &&
         passedRecurrentRecordPattern == null;
-    final canToggleSign = !readOnly && !isTransferFlow;
+    final canToggleSign =
+        !readOnly && !isTransferFlow && _signedAmountsEnabled;
     final signBox = Container(
       width: 36,
       height: 36,
@@ -1125,7 +1128,7 @@ class EditRecordPageState extends State<EditRecordPage> {
                         ? _walletCurrency(_selectedWallet)
                         : null,
                     enabled: !readOnly,
-                    allowNegative: !isTransferFlow,
+                    allowNegative: !isTransferFlow && _signedAmountsEnabled,
                     autofocus: shouldAutofocus,
                     onChanged: changeRecordValue,
                     currencyCode: _walletCurrency(_selectedWallet),
@@ -1158,11 +1161,16 @@ class EditRecordPageState extends State<EditRecordPage> {
 
   String _formatAmountText(double magnitude) {
     final text = _formatMagnitude(magnitude);
-    return !isTransferFlow && _isNegative && magnitude != 0 ? '-$text' : text;
+    return !isTransferFlow &&
+            _isNegative &&
+            magnitude != 0 &&
+            _signedAmountsEnabled
+        ? '-$text'
+        : text;
   }
 
   void _toggleSign() {
-    if (readOnly || isTransferFlow) return;
+    if (readOnly || isTransferFlow || !_signedAmountsEnabled) return;
     _isNegative = !_isNegative;
     final parsed = tryParseSignedCurrencyString(_textEditingController.text);
     if (parsed != null) {
@@ -1192,10 +1200,12 @@ class EditRecordPageState extends State<EditRecordPage> {
     final raw = text.trimLeft();
     final numericValue = tryParseSignedCurrencyString(text);
     if (numericValue != null) {
-      if (raw.startsWith('-')) {
-        _isNegative = true;
-      } else if (raw.startsWith('+')) {
-        _isNegative = false;
+      if (_signedAmountsEnabled) {
+        if (raw.startsWith('-')) {
+          _isNegative = true;
+        } else if (raw.startsWith('+')) {
+          _isNegative = false;
+        }
       }
       if (isTransferFlow) _isNegative = true;
       final magnitude = numericValue.abs();

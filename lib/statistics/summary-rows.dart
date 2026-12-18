@@ -67,14 +67,16 @@ abstract class SummaryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final percentage = (100 * value.abs()) / totalSum;
-    final percentageBar = value.abs() / maxSum;
+    final signed = signedValue ?? value;
+    final signedOriginal = signedOriginalValue ?? originalValue;
+    final isOpposite = isNetSignOpposite(signed, expectedSign);
+    final showPercentageForRow = showPercentage && !isOpposite;
+    final showProgressBarForRow = showProgressBar && !isOpposite;
+    final percentage = totalSum == 0 ? 0.0 : (100 * signed.abs()) / totalSum;
+    final percentageBar = maxSum == 0 ? 0.0 : signed.abs() / maxSum;
     final percentageStr = percentage.toStringAsFixed(2);
     final biggerFont = const TextStyle(fontSize: 16.0);
     final secondaryFont = const TextStyle(fontSize: 14.0, color: Colors.grey);
-
-    final signed = signedValue ?? value;
-    final signedOriginal = signedOriginalValue ?? originalValue;
     final bool hasCurrencyConversion = currency != null &&
         currency!.isNotEmpty &&
         originalCurrency != null &&
@@ -94,7 +96,7 @@ abstract class SummaryRow extends StatelessWidget {
         expectedSign: expectedSign,
       );
       final primaryText =
-          showPercentage ? '$convertedStr ($percentageStr%)' : convertedStr;
+          showPercentageForRow ? '$convertedStr ($percentageStr%)' : convertedStr;
       final primaryColor =
           getAmountColor(signed, Theme.of(context).brightness);
       final secondaryColor =
@@ -126,7 +128,7 @@ abstract class SummaryRow extends StatelessWidget {
       final amountColor =
           getAmountColor(signed, Theme.of(context).brightness);
       amountWidget = Text(
-        showPercentage ? '$valueStr ($percentageStr%)' : valueStr,
+        showPercentageForRow ? '$valueStr ($percentageStr%)' : valueStr,
         style: amountColor != null
             ? biggerFont.copyWith(color: amountColor)
             : biggerFont,
@@ -153,7 +155,7 @@ abstract class SummaryRow extends StatelessWidget {
       ),
     ];
 
-    if (showProgressBar) {
+    if (showProgressBarForRow) {
       columnChildren.add(
         Container(
           padding: EdgeInsets.fromLTRB(0, 8, 0, 0),

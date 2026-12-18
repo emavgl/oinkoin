@@ -77,7 +77,8 @@ class DaysSummaryBoxState extends State<DaysSummaryBox> {
       // Concealed: no value, no currency breakdown gesture.
       return obscuredAmountTextWidget(style);
     }
-    final signedDisplay = expectedSign != null && isAbsValue;
+    final signedDisplay = (expectedSign != null && isAbsValue) ||
+        areOppositeSignAmountsEnabled();
     final result = precomputed ??
         computeConvertedTotal(records, widget.walletCurrencyMap,
             isAbsValue: signedDisplay ? false : isAbsValue);

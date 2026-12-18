@@ -11,7 +11,7 @@ void showCurrencyBreakdownSheet(
   bool isAbsValue = false,
   int? expectedSign,
 }) {
-  final signedDisplay = expectedSign != null;
+  final signedDisplay = expectedSign != null || areOppositeSignAmountsEnabled();
   final breakdown = buildCurrencyBreakdown(records, walletCurrencyMap,
       isAbsValue: signedDisplay ? false : isAbsValue);
   if (breakdown.isEmpty) return;

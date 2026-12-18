@@ -45,6 +45,7 @@ void main() {
   setUp(() async {
     SharedPreferences.setMockInitialValues({
       'amountInputKeyboardType': 0, // plain text field for enterText tests
+      'allowOppositeSignAmounts': true,
     });
     ServiceConfig.sharedPreferences = await SharedPreferences.getInstance();
     ServiceConfig.currencyLocale = const Locale('en', 'US');
@@ -198,6 +199,66 @@ void main() {
 
       final records = await allRecords(tester);
       expect(records.single!.value, 10);
+      await flushTimers(tester);
+    });
+  });
+
+  group('edit-record-page with opposite-sign amounts disabled', () {
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({
+        'amountInputKeyboardType': 0,
+        'allowOppositeSignAmounts': false,
+      });
+      ServiceConfig.sharedPreferences = await SharedPreferences.getInstance();
+    });
+
+    testWidgets('new expense keeps the forced negative sign and no toggle',
+        (tester) async {
+      await tester.runAsync(
+          () => ServiceConfig.database.addCategory(_expenseCategory));
+      await pumpPage(tester, category: _expenseCategory);
+
+      final toggle = tester.widget<Semantics>(find.byWidgetPredicate(
+        (w) => w is Semantics && w.properties.identifier == 'amount-sign-toggle',
+      ));
+      expect(toggle.properties.button, isFalse);
+      expect(
+          tester.widget<TextFormField>(amountField()).controller!.text, isEmpty);
+
+      await tester.enterText(amountField(), '50');
+      await tester.pump();
+      await tapSave(tester);
+
+      expect((await allRecords(tester)).single!.value, -50);
+      await flushTimers(tester);
+    });
+
+    testWidgets('new income ignores an explicit minus sign', (tester) async {
+      await tester.runAsync(
+          () => ServiceConfig.database.addCategory(_incomeCategory));
+      await pumpPage(tester, category: _incomeCategory);
+
+      await tester.enterText(amountField(), '-100');
+      await tester.pump();
+      await tapSave(tester);
+
+      expect((await allRecords(tester)).single!.value, 100);
+      await flushTimers(tester);
+    });
+
+    testWidgets('editing an expense shows the magnitude, not a minus',
+        (tester) async {
+      final record = Record(
+        -50.0,
+        'Groceries',
+        _expenseCategory,
+        DateTime.utc(2024, 3, 10),
+        timeZoneName: 'Europe/Vienna',
+      );
+      await pumpPage(tester, record: record);
+
+      expect(
+          tester.widget<TextFormField>(amountField()).controller!.text, '50');
       await flushTimers(tester);
     });
   });

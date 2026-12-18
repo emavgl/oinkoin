@@ -354,11 +354,13 @@ class OverviewCard extends StatelessWidget {
     final amountStyle =
         amountColor == null ? null : TextStyle(color: amountColor);
 
-    final flipped = _isNetOpposite;
-    final displayValue =
-        flipped ? (_signedTotal < 0 ? -value : value) : value;
+    final signedMode = areOppositeSignAmountsEnabled();
+    final showSigned = signedMode || _isNetOpposite;
+    final displayValue = isBalance
+        ? value
+        : (showSigned ? (_signedTotal < 0 ? -value : value) : value);
     final amountSpans = <InlineSpan>[];
-    if (flipped) {
+    if (showSigned) {
       final original = formatNetAmountForStatistics(
         displayValue,
         currency: currency,

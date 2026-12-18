@@ -36,6 +36,11 @@ void main() {
     setNumberFormatCache();
   });
 
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({'colorizeAmounts': true});
+    ServiceConfig.sharedPreferences = await SharedPreferences.getInstance();
+  });
+
   Future<void> pumpSummary(
     WidgetTester tester, {
     required List<Record?> records,
@@ -67,13 +72,12 @@ void main() {
       record(1000, salary),
     ]);
 
-    final row = find.text('+200.00 (100.00%)');
-    expect(row, findsOneWidget);
-    expect(tester.widget<Text>(row).style?.color, Colors.green.shade700);
-
-    final header = find.text('+200.00');
-    expect(header, findsOneWidget);
-    expect(tester.widget<Text>(header).style?.color, Colors.green.shade700);
+    final amounts = find.text('+200.00');
+    expect(amounts, findsNWidgets(2)); // category row + section header
+    for (final element in amounts.evaluate()) {
+      expect((element.widget as Text).style?.color, Colors.green.shade700);
+    }
+    expect(find.textContaining('+200.00 ('), findsNothing);
   });
 
   testWidgets(
@@ -85,13 +89,12 @@ void main() {
       record(-50, dynatrace),
     ]);
 
-    final row = find.text('-200.00 (100.00%)');
-    expect(row, findsOneWidget);
-    expect(tester.widget<Text>(row).style?.color, Colors.red.shade700);
-
-    final header = find.text('-200.00');
-    expect(header, findsOneWidget);
-    expect(tester.widget<Text>(header).style?.color, Colors.red.shade700);
+    final amounts = find.text('-200.00');
+    expect(amounts, findsNWidgets(2)); // category row + section header
+    for (final element in amounts.evaluate()) {
+      expect((element.widget as Text).style?.color, Colors.red.shade700);
+    }
+    expect(find.textContaining('-200.00 ('), findsNothing);
   });
 
   testWidgets('a normal expense keeps the positive magnitude convention',
@@ -117,9 +120,61 @@ void main() {
       groupByType: GroupByType.tag,
     );
 
-    final row = find.text('+200.00 (100.00%)');
+    final row = find.text('+200.00');
     expect(row, findsOneWidget);
     expect(tester.widget<Text>(row).style?.color, Colors.green.shade700);
+  });
+
+  testWidgets('opposite rows are excluded from the section percentage',
+      (tester) async {
+    final other = Category('Other', categoryType: CategoryType.expense);
+    await pumpSummary(tester, records: [
+      record(-400, dynatrace),
+      record(200, other),
+    ]);
+
+    expect(find.text('400.00 (100.00%)'), findsOneWidget);
+    expect(find.text('+200.00'), findsOneWidget);
+    expect(find.textContaining('+200.00 ('), findsNothing);
+  });
+
+  testWidgets('signed setting shows signed amounts for normal categories too',
+      (tester) async {
+    await ServiceConfig.sharedPreferences!
+        .setBool('allowOppositeSignAmounts', true);
+    await pumpSummary(tester, records: [
+      record(-70, dynatrace),
+      record(50, salary),
+    ]);
+
+    final expense = find.text('-70.00 (100.00%)');
+    expect(expense, findsOneWidget);
+    expect(tester.widget<Text>(expense).style?.color, Colors.red.shade700);
+    final income = find.text('+50.00 (100.00%)');
+    expect(income, findsOneWidget);
+    expect(tester.widget<Text>(income).style?.color, Colors.green.shade700);
+  });
+
+  testWidgets('signed setting signs overview totals and stat lines',
+      (tester) async {
+    await ServiceConfig.sharedPreferences!
+        .setBool('allowOppositeSignAmounts', true);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: OverviewCard(
+            DateTime(2026, 7, 1),
+            DateTime(2026, 7, 31),
+            [record(-70, dynatrace)],
+            AggregationMethod.DAY,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('-70.00'), findsOneWidget);
+    expect(find.text('70.00'), findsNothing);
   });
 
   testWidgets('DaysSummaryBox signs a reverse net on the homepage summary',
@@ -177,6 +232,27 @@ void main() {
       expect(
         formatNetAmountForStatistics(70, expectedSign: 1),
         '70.00',
+      );
+      expect(
+        formatNetAmountForStatistics(200, expectedSign: -1),
+        '+200.00',
+      );
+      expect(
+        formatNetAmountForStatistics(-200, expectedSign: 1),
+        '-200.00',
+      );
+    });
+
+    test('signs every non-zero amount when the setting is enabled', () async {
+      await ServiceConfig.sharedPreferences!
+          .setBool('allowOppositeSignAmounts', true);
+      expect(
+        formatNetAmountForStatistics(-70, expectedSign: -1),
+        '-70.00',
+      );
+      expect(
+        formatNetAmountForStatistics(70, expectedSign: 1),
+        '+70.00',
       );
       expect(
         formatNetAmountForStatistics(200, expectedSign: -1),

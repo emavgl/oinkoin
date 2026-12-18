@@ -312,10 +312,15 @@ class _StatisticsSummaryCardState extends State<StatisticsSummaryCard> {
     required bool hideHeaderOverride,
     required List<Record?> filteredRecords,
   }) {
-    final totalSum =
-        categories.fold<double>(0.0, (sum, cat) => sum + cat.value.abs());
-    final maxSum =
-        categories.isNotEmpty ? categories[0].value.abs().toDouble() : 0.0;
+    final expectedSign = expectedSignForCategoryType(categoryType);
+    final alignedCategories = categories
+        .where((cat) => !isNetSignOpposite(cat.value, expectedSign))
+        .toList();
+    final totalSum = alignedCategories.fold<double>(
+        0.0, (sum, cat) => sum + cat.value.abs());
+    final maxSum = alignedCategories.isNotEmpty
+        ? alignedCategories.first.value.abs().toDouble()
+        : 0.0;
     final isExpanded = title == "Income".i18n ? _showIncome : _showExpenses;
 
     final categoriesOfThisType = categories.map((c) => c.key).toSet();
@@ -324,7 +329,6 @@ class _StatisticsSummaryCardState extends State<StatisticsSummaryCard> {
       return categoriesOfThisType.contains(r!.category);
     }).toList();
     final defaultCurrency = getDefaultCurrency();
-    final expectedSign = expectedSignForCategoryType(categoryType);
     final signedResult = defaultCurrency != null
         ? computeTotalInCurrency(
             sectionRecords, widget.walletCurrencyMap, defaultCurrency,
@@ -338,7 +342,8 @@ class _StatisticsSummaryCardState extends State<StatisticsSummaryCard> {
       color: getAmountColor(signedSectionTotal, Theme.of(context).brightness),
     );
     Widget formattedTotalWidget;
-    if (isNetSignOpposite(signedSectionTotal, expectedSign)) {
+    if (areOppositeSignAmountsEnabled() ||
+        isNetSignOpposite(signedSectionTotal, expectedSign)) {
       formattedTotalWidget = Text(
         formatNetAmountForStatistics(
           signedSectionTotal,
@@ -517,9 +522,16 @@ class _StatisticsSummaryCardState extends State<StatisticsSummaryCard> {
     } else {
       final tagsAndSums = aggregatedTags.toList()
         ..sort((a, b) => b.value.abs().compareTo(a.value.abs()));
+      final alignedTags = expectedSign == null
+          ? tagsAndSums
+          : tagsAndSums
+              .where((e) => !isNetSignOpposite(e.signedValue, expectedSign))
+              .toList();
 
-      final totalSum = tagsAndSums.fold<double>(0.0, (sum, e) => sum + e.value);
-      final maxSum = tagsAndSums.isNotEmpty ? tagsAndSums[0].value : 0.0;
+      final totalSum =
+          alignedTags.fold<double>(0.0, (sum, e) => sum + e.value.abs());
+      final maxSum =
+          alignedTags.isNotEmpty ? alignedTags.first.value.abs() : 0.0;
 
       children.add(
         AggregatedListView<TagSumTuple>(
@@ -709,10 +721,16 @@ class _StatisticsSummaryCardState extends State<StatisticsSummaryCard> {
     } else {
       final walletsAndSums = aggregatedWallets.toList()
         ..sort((a, b) => b.value.abs().compareTo(a.value.abs()));
+      final alignedWallets = expectedSign == null
+          ? walletsAndSums
+          : walletsAndSums
+              .where((e) => !isNetSignOpposite(e.signedValue, expectedSign))
+              .toList();
 
       final totalSum =
-          walletsAndSums.fold<double>(0.0, (sum, e) => sum + e.value);
-      final maxSum = walletsAndSums.isNotEmpty ? walletsAndSums[0].value : 0.0;
+          alignedWallets.fold<double>(0.0, (sum, e) => sum + e.value.abs());
+      final maxSum =
+          alignedWallets.isNotEmpty ? alignedWallets.first.value.abs() : 0.0;
 
       children.add(
         AggregatedListView<WalletSumTuple>(

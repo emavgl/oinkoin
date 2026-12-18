@@ -110,7 +110,14 @@ class HomeWidgetService {
 
     String text(Iterable<Record?> rs, {required bool isBalance}) {
       final result = computeConvertedTotal(rs, walletCurrencyMap);
-      if (isBalance) return formatRecordsTotalResult(result);
+      if (isBalance) {
+        return areOppositeSignAmountsEnabled()
+            ? formatNetAmountForStatistics(
+                result.total,
+                currency: result.currency,
+              )
+            : formatRecordsTotalResult(result);
+      }
       return formatNetAmountForStatistics(
         result.total,
         currency: result.currency,

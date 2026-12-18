@@ -923,6 +923,15 @@ int? expectedSignForRecords(Iterable<Record?> records) {
   return expected;
 }
 
+/// Whether the user enabled opposite-sign amounts (refunds/paybacks).
+bool areOppositeSignAmountsEnabled() {
+  final prefs = ServiceConfig.sharedPreferences;
+  if (prefs == null) return false;
+  return PreferencesUtils.getOrDefault<bool>(
+          prefs, PreferencesKeys.allowOppositeSignAmounts) ??
+      false;
+}
+
 /// Whether a non-zero net goes against the expected direction of its section
 /// (for example a positive net in an expense category).
 bool isNetSignOpposite(double value, int? expectedSign) {
@@ -942,7 +951,10 @@ String formatNetAmountForStatistics(
   int? expectedSign,
 }) {
   final hasCurrency = currency != null && currency.isNotEmpty;
-  if (!isNetSignOpposite(value, expectedSign)) {
+  final signedMode = areOppositeSignAmountsEnabled();
+  final showSign =
+      signedMode ? value != 0 : isNetSignOpposite(value, expectedSign);
+  if (!showSign) {
     final magnitude = value.abs();
     return hasCurrency
         ? formatCurrencyAmount(magnitude, currency)

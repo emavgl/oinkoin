@@ -256,11 +256,18 @@ class PDFExporter {
         computeConvertedTotal(records, walletCurrencyMap, isAbsValue: false);
     final currency = totalResult.currency;
     final expectedSign = isBalance ? null : expectedSignForRecords(records);
+    final signedMode = areOppositeSignAmountsEnabled();
     final flipped =
         !isBalance && isNetSignOpposite(totalResult.total, expectedSign);
+    final showSignedStats = signedMode || flipped;
     String formatStat(double value) {
-      if (!flipped) return _formatStatValue(value, currency);
-      final signed = totalResult.total < 0 ? -value : value;
+      if (isBalance && !signedMode) return _formatStatValue(value, currency);
+      if (!isBalance && !showSignedStats) {
+        return _formatStatValue(value, currency);
+      }
+      final signed = isBalance
+          ? value
+          : (totalResult.total < 0 ? -value : value);
       return formatNetAmountForStatistics(
         signed,
         currency: currency,
@@ -311,13 +318,18 @@ class PDFExporter {
       children: [
         _buildSectionHeaderRow(
           title: title,
-          totalText: flipped
-              ? formatNetAmountForStatistics(
+          totalText: isBalance
+              ? (signedMode
+                  ? formatNetAmountForStatistics(
+                      totalResult.total,
+                      currency: currency,
+                    )
+                  : formatRecordsTotalResult(totalResult))
+              : formatNetAmountForStatistics(
                   totalResult.total,
                   currency: currency,
                   expectedSign: expectedSign,
-                )
-              : formatRecordsTotalResult(totalResult),
+                ),
           medianText: formatStat(median),
           averageText: formatStat(average),
           totalColor: colorFor(totalResult.total),

@@ -7,8 +7,8 @@
       "verified": "Context researched and documented",
       "skip": "Should not be translated (brand names, technical terms, or intentionally English)"
     },
-    "last_updated": "2026-12-17",
-    "total_keys": 668
+    "last_updated": "2026-12-18",
+    "total_keys": 670
   },
   "keys": {
     " and all its records, wallets and recurrent patterns?": {
@@ -6723,6 +6723,26 @@
       "meaning": "Announcement that users can now create and export a Sankey diagram",
       "notes": "English-only announcement by decision.",
       "status": "skip"
+    },
+    "Allow opposite-sign amounts": {
+      "key": "Allow opposite-sign amounts",
+      "context": "Toggle in Settings > Customization > Statistics that enables entering refunds/paybacks (amounts with the opposite sign) and shows signed values in statistics",
+      "file": "lib/settings/customization-page.dart",
+      "page": "Settings > Customization > Statistics",
+      "component": "SwitchCustomizationItem",
+      "meaning": "Allows recording a refund as a positive amount in an expense category or a payback as a negative amount in an income category, and displays signed values in statistics",
+      "notes": "Keep short; it is a settings switch title. Use the financial term for refunds/paybacks naturally in the target language.",
+      "status": "verified"
+    },
+    "Enable refunds and paybacks and show signed amounts in statistics": {
+      "key": "Enable refunds and paybacks and show signed amounts in statistics",
+      "context": "Subtitle of the opposite-sign amounts switch in Settings > Customization > Statistics",
+      "file": "lib/settings/customization-page.dart",
+      "page": "Settings > Customization > Statistics",
+      "component": "SwitchCustomizationItem subtitle",
+      "meaning": "Enables refunds and paybacks and shows signed amounts in statistics",
+      "notes": "Subtitle explaining the switch effect; keep translation concise and natural.",
+      "status": "verified"
     }
   }
 }
