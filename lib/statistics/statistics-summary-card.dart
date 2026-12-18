@@ -154,7 +154,6 @@ class _StatisticsSummaryCardState extends State<StatisticsSummaryCard> {
                     currency: viewAllCurrency,
                     originalValue: totalOriginalAmount,
                     originalCurrency: viewAllOriginalCurrency,
-                    expectedSign: expectedSignForRecords(filteredRecords),
                   ),
                   Divider()
                 ],
@@ -162,7 +161,7 @@ class _StatisticsSummaryCardState extends State<StatisticsSummaryCard> {
         if (categoriesByType[CategoryType.income]!.isNotEmpty)
           _buildCategoryTypeSection(
             title: "Income".i18n,
-            categoryType: CategoryType.income,
+            isIncome: true,
             categories: categoriesByType[CategoryType.income]!,
             hideHeaderOverride: sectionCount == 1,
             filteredRecords: filteredRecords,
@@ -170,7 +169,7 @@ class _StatisticsSummaryCardState extends State<StatisticsSummaryCard> {
         if (categoriesByType[CategoryType.expense]!.isNotEmpty)
           _buildCategoryTypeSection(
             title: "Expenses".i18n,
-            categoryType: CategoryType.expense,
+            isIncome: false,
             categories: categoriesByType[CategoryType.expense]!,
             hideHeaderOverride: sectionCount == 1,
             filteredRecords: filteredRecords,
@@ -232,7 +231,10 @@ class _StatisticsSummaryCardState extends State<StatisticsSummaryCard> {
     final aggregatedCategories = _aggregateCategories(records, commonCurrency);
 
     for (var tuple in aggregatedCategories.values) {
-      categoriesByType[tuple.key.categoryType]!.add(tuple);
+      final side = tuple.value >= 0
+          ? CategoryType.income
+          : CategoryType.expense;
+      categoriesByType[side]!.add(tuple);
     }
 
     // Sort by absolute value (descending)
@@ -253,8 +255,9 @@ class _StatisticsSummaryCardState extends State<StatisticsSummaryCard> {
 
     for (var record in records) {
       if (record?.category == null) continue;
+      final side = (record!.value ?? 0) >= 0 ? 'income' : 'expense';
       final uniqueKey =
-          '${record!.category!.name}_${record.category!.categoryType}';
+          '${record.category!.name}_${record.category!.categoryType}_$side';
       categoryRecordsMap.putIfAbsent(uniqueKey, () => []).add(record);
       categoryRef[uniqueKey] = record.category!;
     }
@@ -307,78 +310,57 @@ class _StatisticsSummaryCardState extends State<StatisticsSummaryCard> {
   /// Builds a collapsible section for a category type (Income or Expense).
   Widget _buildCategoryTypeSection({
     required String title,
-    required CategoryType categoryType,
+    required bool isIncome,
     required List<CategorySumTuple> categories,
     required bool hideHeaderOverride,
     required List<Record?> filteredRecords,
   }) {
-    final expectedSign = expectedSignForCategoryType(categoryType);
-    final alignedCategories = categories
-        .where((cat) => !isNetSignOpposite(cat.value, expectedSign))
-        .toList();
-    final totalSum = alignedCategories.fold<double>(
-        0.0, (sum, cat) => sum + cat.value.abs());
-    final maxSum = alignedCategories.isNotEmpty
-        ? alignedCategories.first.value.abs().toDouble()
-        : 0.0;
+    final totalSum =
+        categories.fold<double>(0.0, (sum, cat) => sum + cat.value.abs());
+    final maxSum =
+        categories.isNotEmpty ? categories[0].value.abs().toDouble() : 0.0;
     final isExpanded = title == "Income".i18n ? _showIncome : _showExpenses;
 
-    final categoriesOfThisType = categories.map((c) => c.key).toSet();
     final sectionRecords = filteredRecords.where((r) {
-      if (r?.category == null) return false;
-      return categoriesOfThisType.contains(r!.category);
+      if (r == null) return false;
+      return ((r.value ?? 0) > 0) == isIncome;
     }).toList();
     final defaultCurrency = getDefaultCurrency();
-    final signedResult = defaultCurrency != null
+    final convertedResult = defaultCurrency != null
         ? computeTotalInCurrency(
             sectionRecords, widget.walletCurrencyMap, defaultCurrency,
-            isAbsValue: false)
+            isAbsValue: true)
         : computeConvertedTotal(sectionRecords, widget.walletCurrencyMap,
-            isAbsValue: false);
-    final signedSectionTotal = signedResult.total;
+            isAbsValue: true);
+    final breakdown = buildCurrencyBreakdown(
+        sectionRecords, widget.walletCurrencyMap,
+        isAbsValue: true);
+    final nonEmptyCurrencies =
+        breakdown.entries.where((e) => e.key.isNotEmpty).toList();
+    // Signed total drives the header color so expense sections render red
+    // (the displayed amounts are absolute).
+    final signedSectionTotal =
+        computeConvertedTotal(sectionRecords, widget.walletCurrencyMap).total;
     final headerStyle = TextStyle(
       fontSize: 18,
       fontWeight: FontWeight.bold,
       color: getAmountColor(signedSectionTotal, Theme.of(context).brightness),
     );
     Widget formattedTotalWidget;
-    if (areOppositeSignAmountsEnabled() ||
-        isNetSignOpposite(signedSectionTotal, expectedSign)) {
-      formattedTotalWidget = Text(
-        formatNetAmountForStatistics(
-          signedSectionTotal,
-          currency: signedResult.currency,
-          expectedSign: expectedSign,
-        ),
-        style: headerStyle,
+    if (nonEmptyCurrencies.length == 1 &&
+        nonEmptyCurrencies.first.key != defaultCurrency) {
+      formattedTotalWidget = buildAmountWithCurrencyWidget(
+        nonEmptyCurrencies.first.value,
+        nonEmptyCurrencies.first.key,
+        mainStyle: headerStyle,
+        brightness: Theme.of(context).brightness,
+        colorValue: signedSectionTotal,
       );
     } else {
-      final convertedResult = defaultCurrency != null
-          ? computeTotalInCurrency(
-              sectionRecords, widget.walletCurrencyMap, defaultCurrency,
-              isAbsValue: true)
-          : computeConvertedTotal(sectionRecords, widget.walletCurrencyMap,
-              isAbsValue: true);
-      final breakdown = buildCurrencyBreakdown(
-          sectionRecords, widget.walletCurrencyMap,
-          isAbsValue: true);
-      final nonEmptyCurrencies =
-          breakdown.entries.where((e) => e.key.isNotEmpty).toList();
-      if (nonEmptyCurrencies.length == 1 &&
-          nonEmptyCurrencies.first.key != defaultCurrency) {
-        formattedTotalWidget = buildAmountWithCurrencyWidget(
-          nonEmptyCurrencies.first.value,
-          nonEmptyCurrencies.first.key,
-          mainStyle: headerStyle,
-          brightness: Theme.of(context).brightness,
-          colorValue: signedSectionTotal,
-        );
-      } else {
-        formattedTotalWidget = Text(
-          formatRecordsTotalResult(convertedResult),
-          style: headerStyle,
-        );
-      }
+      formattedTotalWidget = Text(
+        formatRecordsTotalResult(convertedResult),
+        style: headerStyle,
+      );
     }
 
     return Column(
@@ -395,6 +377,7 @@ class _StatisticsSummaryCardState extends State<StatisticsSummaryCard> {
             items: categories,
             itemBuilder: (context, categorySum, i) => CategorySummaryRow(
               category: categorySum.key,
+              positiveValues: isIncome,
               value: categorySum.value,
               maxSum: maxSum,
               totalSum: totalSum,
@@ -462,8 +445,6 @@ class _StatisticsSummaryCardState extends State<StatisticsSummaryCard> {
     final recordsToUse = _getFilteredRecordsForTags();
     final commonCurrency = _resolveCommonCurrency(recordsToUse);
     final aggregatedTags = _aggregateTags(recordsToUse, commonCurrency);
-    final expectedSign =
-        widget.isBalance ? null : expectedSignForRecords(recordsToUse);
 
     String? viewAllCurrency;
     String? viewAllOriginalCurrency;
@@ -501,7 +482,6 @@ class _StatisticsSummaryCardState extends State<StatisticsSummaryCard> {
               currency: viewAllCurrency,
               originalValue: totalOriginalAmount,
               originalCurrency: viewAllOriginalCurrency,
-              expectedSign: expectedSign,
             ),
           ),
           Divider()
@@ -522,16 +502,9 @@ class _StatisticsSummaryCardState extends State<StatisticsSummaryCard> {
     } else {
       final tagsAndSums = aggregatedTags.toList()
         ..sort((a, b) => b.value.abs().compareTo(a.value.abs()));
-      final alignedTags = expectedSign == null
-          ? tagsAndSums
-          : tagsAndSums
-              .where((e) => !isNetSignOpposite(e.signedValue, expectedSign))
-              .toList();
 
-      final totalSum =
-          alignedTags.fold<double>(0.0, (sum, e) => sum + e.value.abs());
-      final maxSum =
-          alignedTags.isNotEmpty ? alignedTags.first.value.abs() : 0.0;
+      final totalSum = tagsAndSums.fold<double>(0.0, (sum, e) => sum + e.value);
+      final maxSum = tagsAndSums.isNotEmpty ? tagsAndSums[0].value : 0.0;
 
       children.add(
         AggregatedListView<TagSumTuple>(
@@ -552,7 +525,6 @@ class _StatisticsSummaryCardState extends State<StatisticsSummaryCard> {
             originalCurrency: tagSum.originalCurrency,
             signedValue: tagSum.signedValue,
             signedOriginalValue: tagSum.signedOriginalValue,
-            expectedSign: expectedSign,
           ),
         ),
       );
@@ -661,8 +633,6 @@ class _StatisticsSummaryCardState extends State<StatisticsSummaryCard> {
     final recordsToUse = _getFilteredRecordsForWallets();
     final commonCurrency = _resolveCommonCurrency(recordsToUse);
     final aggregatedWallets = _aggregateWallets(recordsToUse, commonCurrency);
-    final expectedSign =
-        widget.isBalance ? null : expectedSignForRecords(recordsToUse);
 
     String? viewAllCurrency;
     String? viewAllOriginalCurrency;
@@ -700,7 +670,6 @@ class _StatisticsSummaryCardState extends State<StatisticsSummaryCard> {
               currency: viewAllCurrency,
               originalValue: totalOriginalAmount,
               originalCurrency: viewAllOriginalCurrency,
-              expectedSign: expectedSign,
             ),
           ),
           Divider()
@@ -721,16 +690,10 @@ class _StatisticsSummaryCardState extends State<StatisticsSummaryCard> {
     } else {
       final walletsAndSums = aggregatedWallets.toList()
         ..sort((a, b) => b.value.abs().compareTo(a.value.abs()));
-      final alignedWallets = expectedSign == null
-          ? walletsAndSums
-          : walletsAndSums
-              .where((e) => !isNetSignOpposite(e.signedValue, expectedSign))
-              .toList();
 
       final totalSum =
-          alignedWallets.fold<double>(0.0, (sum, e) => sum + e.value.abs());
-      final maxSum =
-          alignedWallets.isNotEmpty ? alignedWallets.first.value.abs() : 0.0;
+          walletsAndSums.fold<double>(0.0, (sum, e) => sum + e.value);
+      final maxSum = walletsAndSums.isNotEmpty ? walletsAndSums[0].value : 0.0;
 
       children.add(
         AggregatedListView<WalletSumTuple>(
@@ -754,7 +717,6 @@ class _StatisticsSummaryCardState extends State<StatisticsSummaryCard> {
               originalCurrency: walletSum.originalCurrency,
               signedValue: walletSum.signedValue,
               signedOriginalValue: walletSum.signedOriginalValue,
-              expectedSign: expectedSign,
             );
           },
         ),

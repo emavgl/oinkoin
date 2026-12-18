@@ -9,15 +9,13 @@ void showCurrencyBreakdownSheet(
   Iterable<Record?> records,
   Map<int, String?> walletCurrencyMap, {
   bool isAbsValue = false,
-  int? expectedSign,
 }) {
-  final signedDisplay = expectedSign != null || areOppositeSignAmountsEnabled();
   final breakdown = buildCurrencyBreakdown(records, walletCurrencyMap,
-      isAbsValue: signedDisplay ? false : isAbsValue);
+      isAbsValue: isAbsValue);
   if (breakdown.isEmpty) return;
 
   final total = computeConvertedTotal(records, walletCurrencyMap,
-      isAbsValue: signedDisplay ? false : isAbsValue);
+      isAbsValue: isAbsValue);
   final entries = breakdown.entries.toList()
     ..sort((a, b) => b.value.abs().compareTo(a.value.abs()));
 
@@ -48,15 +46,9 @@ void showCurrencyBreakdownSheet(
                       style: const TextStyle(fontSize: 15),
                     ),
                     Text(
-                      signedDisplay
-                          ? formatNetAmountForStatistics(
-                              entry.value,
-                              currency: entry.key,
-                              expectedSign: expectedSign,
-                            )
-                          : (entry.key.isNotEmpty
-                              ? formatCurrencyAmount(entry.value, entry.key)
-                              : getCurrencyValueString(entry.value)),
+                      entry.key.isNotEmpty
+                          ? formatCurrencyAmount(entry.value, entry.key)
+                          : getCurrencyValueString(entry.value),
                       style: const TextStyle(fontSize: 15),
                     ),
                   ],
@@ -76,13 +68,7 @@ void showCurrencyBreakdownSheet(
                   ),
                   const SizedBox(width: 12),
                   Text(
-                    signedDisplay
-                        ? formatNetAmountForStatistics(
-                            total.total,
-                            currency: total.currency,
-                            expectedSign: expectedSign,
-                          )
-                        : formatRecordsTotalResult(total),
+                    formatRecordsTotalResult(total),
                     style: const TextStyle(
                         fontSize: 15, fontWeight: FontWeight.w600),
                   ),

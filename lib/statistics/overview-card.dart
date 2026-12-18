@@ -50,13 +50,8 @@ class OverviewCard extends StatelessWidget {
   /// Estimated part of the selected bar, when the bar carries one.
   final double? selectedForecast;
   final Map<int, String?> walletCurrencyMap;
-  final RecordsTotalResult _signedResult;
-  final int? _expectedSign;
-
-  double get _signedTotal => _signedResult.total;
-
-  bool get _isNetOpposite =>
-      !isBalance && isNetSignOpposite(_signedTotal, _expectedSign);
+  final RecordsTotalResult _convertedResult;
+  final double _signedTotal;
 
   OverviewCard(this.from, this.to, this.records, this.aggregationMethod,
       {this.selectedAmount,
@@ -68,9 +63,9 @@ class OverviewCard extends StatelessWidget {
       this.forecast,
       this.selectedForecast})
       : aggregatedRecords = aggregateRecordsByDate(records, aggregationMethod),
-        _signedResult = computeConvertedTotal(records, walletCurrencyMap),
-        _expectedSign =
-            isBalance ? null : expectedSignForRecords(records);
+        _convertedResult = computeConvertedTotal(records, walletCurrencyMap,
+            isAbsValue: !isBalance),
+        _signedTotal = computeConvertedTotal(records, walletCurrencyMap).total;
 
   double get averageValue {
     switch (aggregationMethod) {
@@ -205,7 +200,7 @@ class OverviewCard extends StatelessWidget {
           : (selectedDate != null ? _getSelectedRecords() : const []);
       final breakdown = selectionRecords.isNotEmpty
           ? buildCurrencyBreakdown(selectionRecords, walletCurrencyMap,
-              isAbsValue: false)
+              isAbsValue: !isBalance)
           : <String, double>{};
       final nonEmpty =
           breakdown.entries.where((e) => e.key.isNotEmpty).toList();
@@ -216,77 +211,57 @@ class OverviewCard extends StatelessWidget {
           nonEmpty.first.key != defaultCurrency) {
         // Single secondary currency: show the converted (primary) amount on
         // the main line and the original (secondary) amount below it.
-        final selOriginalAmount = nonEmpty.first.value;
+        final selOriginalAmount = nonEmpty.first.value.abs();
         final converted =
             convertAmount(selOriginalAmount, nonEmpty.first.key, defaultCurrency);
         if (converted != null) {
-          convertedAmountText = formatNetAmountForStatistics(
-            converted,
-            currency: defaultCurrency,
-            expectedSign: _expectedSign,
-          );
-          originalAmountText = formatNetAmountForStatistics(
-            selOriginalAmount,
-            currency: nonEmpty.first.key,
-            expectedSign: _expectedSign,
-          );
+          convertedAmountText =
+              formatCurrencyAmount(converted, defaultCurrency);
+          originalAmountText =
+              formatCurrencyAmount(selOriginalAmount, nonEmpty.first.key);
           originalAmountValue = selOriginalAmount;
         } else {
-          convertedAmountText = formatNetAmountForStatistics(
-            selOriginalAmount,
-            currency: nonEmpty.first.key,
-            expectedSign: _expectedSign,
-          );
+          convertedAmountText =
+              formatCurrencyAmount(selOriginalAmount, nonEmpty.first.key);
         }
       } else if (selectionRecords.isNotEmpty) {
         // Multiple currencies (or a single currency matching the default):
         // show just the total expressed in the primary currency.
-        final total = computeConvertedTotal(selectionRecords, walletCurrencyMap);
-        convertedAmountText = formatNetAmountForStatistics(
-          total.total,
-          currency: total.currency,
-          expectedSign: _expectedSign,
-        );
-      } else if (_signedResult.currency != null &&
-          _signedResult.currency!.isNotEmpty) {
-        convertedAmountText = formatNetAmountForStatistics(
-          selectedAmount!,
-          currency: _signedResult.currency,
-          expectedSign: _expectedSign,
-        );
+        final total = computeConvertedTotal(selectionRecords, walletCurrencyMap,
+            isAbsValue: !isBalance);
+        if (total.currency != null && total.currency!.isNotEmpty) {
+          convertedAmountText = formatCurrencyAmount(total.total, total.currency!);
+        } else {
+          convertedAmountText = getCurrencyValueString(total.total);
+        }
+      } else if (_convertedResult.currency != null &&
+          _convertedResult.currency!.isNotEmpty) {
+        convertedAmountText =
+            formatCurrencyAmount(selectedAmount!, _convertedResult.currency!);
       } else {
-        convertedAmountText = formatNetAmountForStatistics(
-          selectedAmount!,
-          expectedSign: _expectedSign,
-        );
+        convertedAmountText = getCurrencyValueString(selectedAmount);
       }
     } else {
       // Overall total
       final breakdown = buildCurrencyBreakdown(records, walletCurrencyMap,
-          isAbsValue: false);
+          isAbsValue: !isBalance);
       final nonEmpty =
           breakdown.entries.where((e) => e.key.isNotEmpty).toList();
       if (nonEmpty.length == 1 &&
           defaultCurrency != null &&
           defaultCurrency.isNotEmpty &&
           nonEmpty.first.key != defaultCurrency) {
-        convertedAmountText = formatNetAmountForStatistics(
-          _signedResult.total,
-          currency: defaultCurrency,
-          expectedSign: _expectedSign,
-        );
-        originalAmountText = formatNetAmountForStatistics(
-          nonEmpty.first.value,
-          currency: nonEmpty.first.key,
-          expectedSign: _expectedSign,
-        );
+        convertedAmountText =
+            formatCurrencyAmount(_convertedResult.total, defaultCurrency);
+        originalAmountText =
+            formatCurrencyAmount(nonEmpty.first.value, nonEmpty.first.key);
         originalAmountValue = nonEmpty.first.value;
+      } else if (_convertedResult.currency != null &&
+          _convertedResult.currency!.isNotEmpty) {
+        convertedAmountText = formatCurrencyAmount(
+            _convertedResult.total, _convertedResult.currency!);
       } else {
-        convertedAmountText = formatNetAmountForStatistics(
-          _signedResult.total,
-          currency: _signedResult.currency,
-          expectedSign: _expectedSign,
-        );
+        convertedAmountText = formatRecordsTotalResult(_convertedResult);
       }
     }
 
@@ -322,8 +297,7 @@ class OverviewCard extends StatelessWidget {
     return GestureDetector(
       onTap: () => showCurrencyBreakdownSheet(
           context, records, walletCurrencyMap,
-          isAbsValue: !isBalance,
-          expectedSign: _expectedSign),
+          isAbsValue: !isBalance),
       child: amountWidget,
     );
   }
@@ -354,52 +328,20 @@ class OverviewCard extends StatelessWidget {
     final amountStyle =
         amountColor == null ? null : TextStyle(color: amountColor);
 
-    final signedMode = areOppositeSignAmountsEnabled();
-    final showSigned = signedMode || _isNetOpposite;
-    final displayValue = isBalance
-        ? value
-        : (showSigned ? (_signedTotal < 0 ? -value : value) : value);
+    final parts = currency != null && currency.isNotEmpty
+        ? splitAmountConversion(value, currency)
+        : null;
     final amountSpans = <InlineSpan>[];
-    if (showSigned) {
-      final original = formatNetAmountForStatistics(
-        displayValue,
-        currency: currency,
-        expectedSign: _expectedSign,
-      );
-      amountSpans.add(TextSpan(text: original, style: amountStyle));
-      final defaultCurrency = getDefaultCurrency();
-      if (currency != null &&
-          currency.isNotEmpty &&
-          defaultCurrency != null &&
-          defaultCurrency != currency) {
-        final converted = convertAmount(displayValue, currency, defaultCurrency);
-        if (converted != null) {
-          amountSpans.add(TextSpan(
-            text: ' (${formatNetAmountForStatistics(
-              converted,
-              currency: defaultCurrency,
-              expectedSign: _expectedSign,
-            )})',
-            style: amountStyle,
-          ));
-        }
-      }
+    if (parts != null) {
+      amountSpans.add(TextSpan(text: parts.original, style: amountStyle));
+      amountSpans.add(TextSpan(text: ' (${parts.converted})', style: amountStyle));
     } else {
-      final parts = currency != null && currency.isNotEmpty
-          ? splitAmountConversion(value, currency)
-          : null;
-      if (parts != null) {
-        amountSpans.add(TextSpan(text: parts.original, style: amountStyle));
-        amountSpans.add(
-            TextSpan(text: ' (${parts.converted})', style: amountStyle));
-      } else {
-        amountSpans.add(TextSpan(
-          text: currency != null && currency.isNotEmpty
-              ? formatCurrencyAmount(value, currency)
-              : getCurrencyValueString(value),
-          style: amountStyle,
-        ));
-      }
+      amountSpans.add(TextSpan(
+        text: currency != null && currency.isNotEmpty
+            ? formatCurrencyAmount(value, currency)
+            : getCurrencyValueString(value),
+        style: amountStyle,
+      ));
     }
 
     return Text.rich(

@@ -1,4 +1,5 @@
 import 'package:piggybank/helpers/records-utility-functions.dart';
+import 'package:piggybank/helpers/refund-utility-functions.dart';
 import 'package:piggybank/models/record.dart';
 import 'package:piggybank/statistics/forecasting/forecasting.dart' as fc;
 import 'package:piggybank/statistics/statistics-models.dart';
@@ -72,34 +73,22 @@ fc.ForecastResult forecastStatisticsChart({
   fc.ForecastMethod? forcedMethod,
 }) {
   final granularity = forecastGranularityOf(aggregationMethod);
-  final visibleAppRecords =
-      include == null ? records : records.where(include).toList();
-  final historyAppRecords =
-      include == null ? history : history.where(include).toList();
-  // Opposite-sign records in a category tab (refunds in expenses, paybacks in
-  // income) are treated as noise by the forecast: exclude them before sign
-  // detection so they cannot make the series look mixed or flip its direction.
-  final expectedSign = include == null
-      ? expectedSignForRecords(<Record?>[
-          ...historyAppRecords,
-          ...visibleAppRecords,
-        ])
-      : expectedSignForRecords(visibleAppRecords) ??
-          expectedSignForRecords(historyAppRecords);
-  bool followsDirection(Record? record) {
-    if (expectedSign == null) return true;
-    final value = record?.value ?? 0;
-    if (value == 0) return true;
-    return (value > 0 ? 1 : -1) == expectedSign;
-  }
-
+  // Refunds/paybacks and the original movements they settle are noise for the
+  // forecast: exclude both from visible data and from the fitted history.
+  final refundedOriginals = refundedOriginalIds(<Record?>[
+    ...records,
+    ...history,
+  ]);
+  bool forecastEligible(Record? record) =>
+      record != null &&
+      !isExcludedFromForecast(record, refundedOriginals) &&
+      (include == null || include(record));
   final visible = toForecastRecords(
-      visibleAppRecords.where(followsDirection),
-      walletCurrencyMap: walletCurrencyMap);
-  final past = historyAppRecords.isEmpty
+      records.where(forecastEligible), walletCurrencyMap: walletCurrencyMap);
+  final past = history.isEmpty
       ? const <fc.ForecastRecord>[]
       : toForecastRecords(
-          historyAppRecords.where(followsDirection),
+          history.where(forecastEligible),
           walletCurrencyMap: walletCurrencyMap);
 
   final today = DateTime(now.year, now.month, now.day);

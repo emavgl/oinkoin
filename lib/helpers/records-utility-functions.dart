@@ -164,11 +164,8 @@ bool _matchesBudgetCategoriesAndTags(Budget budget, Record record) {
 
 /// Signed amount [record] contributes to [budget]'s progress.
 ///
-/// The record's sign is its cash-flow direction: money leaving is negative,
-/// money entering is positive. Expense budgets measure net spending, so the
-/// signed value is negated (a refund with a positive value reduces progress).
-/// Saving budgets are net: income adds to the progress and expenses subtract
-/// from it, so they use the signed value as-is.
+/// Expense budgets count matching expenses as positive. Saving budgets are
+/// net: income adds to the progress while expenses subtract from it.
 ///
 /// Budgets are denominated in the user's default (main) currency. When
 /// [walletCurrencyMap] is provided, the record's value is converted from its
@@ -201,6 +198,8 @@ double budgetRecordAmount(
   final raw = record.value ?? 0.0;
   final signed =
       walletCurrencyMap == null ? raw : _budgetRecordValueInDefaultCurrency(record, walletCurrencyMap);
+  // Expense budgets count net spending as positive: a refund (positive value)
+  // reduces progress. Saving budgets are net cash flow as signed.
   return budget.budgetType == BudgetType.saving ? signed : -signed;
 }
 
@@ -699,11 +698,6 @@ Map<int, String?> buildWalletCurrencyMap(List<Wallet> wallets) {
 
 /// Returns a raw per-currency breakdown of record values (unconverted).
 /// Key = ISO currency code (empty string for wallets with no currency).
-///
-/// Values are summed with their signs first, so a refund in an expense
-/// category reduces that currency's expense total. When [isAbsValue] is true,
-/// the magnitude of each currency's net total is returned; it never takes the
-/// absolute value of individual records.
 Map<String, double> buildCurrencyBreakdown(
   Iterable<Record?> records,
   Map<int, String?> walletCurrencyMap, {
@@ -714,12 +708,8 @@ Map<String, double> buildCurrencyBreakdown(
     final walletId = recordCurrencyWalletId(r);
     final currency =
         (walletId != null ? walletCurrencyMap[walletId] : null) ?? '';
-    breakdown[currency] = (breakdown[currency] ?? 0.0) + r.value!;
-  }
-  if (isAbsValue) {
-    for (final currency in breakdown.keys.toList()) {
-      breakdown[currency] = breakdown[currency]!.abs();
-    }
+    final val = isAbsValue ? r.value!.abs() : r.value!;
+    breakdown[currency] = (breakdown[currency] ?? 0.0) + val;
   }
   return breakdown;
 }
@@ -748,24 +738,22 @@ bool isCountedInStatistics(Record? record) =>
     (!record.isTransfer || record.isSingleSideTransferView) &&
     (record.value ?? 0) != 0;
 
-/// True when [record] contributes to the income side of statistics: a normal
-/// income record, or a single-side transfer arriving into the viewed wallet.
+/// True when [record] contributes to the income side of statistics: any
+/// movement with a positive value (normal income, refund of an expense, or a
+/// single-side transfer arriving into the viewed wallet).
 bool isIncomeRecordForStatistics(Record? record) {
   if (record == null) return false;
-  if (record.isTransfer) {
-    return record.isSingleSideTransferView && (record.value ?? 0) > 0;
-  }
-  return record.category?.categoryType == CategoryType.income;
+  if (record.isTransfer && !record.isSingleSideTransferView) return false;
+  return (record.value ?? 0) > 0;
 }
 
-/// True when [record] contributes to the expense side of statistics: a normal
-/// expense record, or a single-side transfer leaving the viewed wallet.
+/// True when [record] contributes to the expense side of statistics: any
+/// movement with a negative value (normal expense, payback of an income, or a
+/// single-side transfer leaving the viewed wallet).
 bool isExpenseRecordForStatistics(Record? record) {
   if (record == null) return false;
-  if (record.isTransfer) {
-    return record.isSingleSideTransferView && (record.value ?? 0) < 0;
-  }
-  return record.category?.categoryType == CategoryType.expense;
+  if (record.isTransfer && !record.isSingleSideTransferView) return false;
+  return (record.value ?? 0) < 0;
 }
 
 /// Returns true when [records] span more than one currency group,
@@ -788,15 +776,12 @@ class RecordsTotalResult {
 /// when multiple wallet currencies are involved.
 ///
 /// [walletCurrencyMap]: maps wallet ID → currency ISO code.
-/// [isAbsValue]: if true, return the magnitude of the net converted total
-/// (`abs(sum(converted signed values))`) rather than the sum of per-record
-/// magnitudes. This is what makes refunds net out of expense totals.
+/// [isAbsValue]: if true, use the absolute value of each record (for expense/income totals).
 RecordsTotalResult computeConvertedTotal(
   Iterable<Record?> records,
   Map<int, String?> walletCurrencyMap, {
   bool isAbsValue = false,
 }) {
-  double finish(double total) => isAbsValue ? total.abs() : total;
   final nonNull = records.where((r) => r != null).cast<Record>().toList();
   if (nonNull.isEmpty) {
     // Show the zero total in the default currency when one is configured, so a
@@ -823,8 +808,8 @@ RecordsTotalResult computeConvertedTotal(
   final defaultCurrency = getDefaultCurrency();
 
   if (uniqueCurrencies.isEmpty) {
-    final total = finish(
-        nonNull.fold<double>(0.0, (sum, r) => sum + r.value!));
+    final total = nonNull.fold<double>(
+        0.0, (sum, r) => sum + (isAbsValue ? r.value!.abs() : r.value!));
     // If a default currency is set, treat no-currency records as being in that currency
     final currency = (defaultCurrency != null && defaultCurrency.isNotEmpty)
         ? defaultCurrency
@@ -840,42 +825,39 @@ RecordsTotalResult computeConvertedTotal(
         final walletId = recordCurrencyWalletId(r);
         return _CurrencyAmount(
           walletId != null ? walletCurrencyMap[walletId] : null,
-          r.value!,
+          isAbsValue ? r.value!.abs() : r.value!,
         );
       });
-      final total = finish(_convertAmountsToDefaultCurrency(
-          entries, defaultCurrency, getConversionRates()));
+      final total = _convertAmountsToDefaultCurrency(
+          entries, defaultCurrency, getConversionRates());
       return RecordsTotalResult(total, defaultCurrency);
     }
-    final total = finish(
-        nonNull.fold<double>(0.0, (sum, r) => sum + r.value!));
+    final total = nonNull.fold<double>(
+        0.0, (sum, r) => sum + (isAbsValue ? r.value!.abs() : r.value!));
     return RecordsTotalResult(total, walletCurrency);
   }
 
   if (defaultCurrency == null) {
     // Multiple currencies but no default set — return null currency
-    final total = finish(
-        nonNull.fold<double>(0.0, (sum, r) => sum + r.value!));
+    final total = nonNull.fold<double>(
+        0.0, (sum, r) => sum + (isAbsValue ? r.value!.abs() : r.value!));
     return RecordsTotalResult(total, null);
   }
   final entries = nonNull.map((r) {
     final walletId = recordCurrencyWalletId(r);
     return _CurrencyAmount(
       walletId != null ? walletCurrencyMap[walletId] : null,
-      r.value!,
+      isAbsValue ? r.value!.abs() : r.value!,
     );
   });
-  final total = finish(_convertAmountsToDefaultCurrency(
-      entries, defaultCurrency, getConversionRates()));
+  final total = _convertAmountsToDefaultCurrency(
+      entries, defaultCurrency, getConversionRates());
   return RecordsTotalResult(total, defaultCurrency);
 }
 
 /// Computes the total of [records] expressed in [targetCurrency],
 /// converting each record's value from its wallet currency as needed.
 /// Falls back to raw sum if no conversion rate is available for a record.
-///
-/// When [isAbsValue] is true, the magnitude of the converted net total is
-/// returned, so refunds reduce the total before its sign is dropped.
 RecordsTotalResult computeTotalInCurrency(
   Iterable<Record?> records,
   Map<int, String?> walletCurrencyMap,
@@ -889,81 +871,12 @@ RecordsTotalResult computeTotalInCurrency(
     final walletId = recordCurrencyWalletId(r);
     return _CurrencyAmount(
       walletId != null ? walletCurrencyMap[walletId] : null,
-      r.value!,
+      isAbsValue ? r.value!.abs() : r.value!,
     );
   });
-  var total = _convertAmountsToDefaultCurrency(
+  final total = _convertAmountsToDefaultCurrency(
       entries, targetCurrency, getConversionRates());
-  if (isAbsValue) total = total.abs();
   return RecordsTotalResult(total, targetCurrency);
-}
-
-/// Expected sign of statistics for a category type: expenses normally net to a
-/// negative cash flow, income to a positive one.
-int? expectedSignForCategoryType(CategoryType? type) {
-  if (type == null) return null;
-  return type == CategoryType.income ? 1 : -1;
-}
-
-/// Expected sign of the net for [records], inferred when every categorised
-/// record belongs to the same category type. Returns null for mixed or
-/// uncategorised records (for example the Balance view).
-int? expectedSignForRecords(Iterable<Record?> records) {
-  int? expected;
-  for (final record in records) {
-    final type = record?.category?.categoryType;
-    if (type == null) continue;
-    final sign = expectedSignForCategoryType(type)!;
-    if (expected == null) {
-      expected = sign;
-    } else if (expected != sign) {
-      return null;
-    }
-  }
-  return expected;
-}
-
-/// Whether the user enabled opposite-sign amounts (refunds/paybacks).
-bool areOppositeSignAmountsEnabled() {
-  final prefs = ServiceConfig.sharedPreferences;
-  if (prefs == null) return false;
-  return PreferencesUtils.getOrDefault<bool>(
-          prefs, PreferencesKeys.allowOppositeSignAmounts) ??
-      false;
-}
-
-/// Whether a non-zero net goes against the expected direction of its section
-/// (for example a positive net in an expense category).
-bool isNetSignOpposite(double value, int? expectedSign) {
-  if (expectedSign == null || value == 0) return false;
-  return (value > 0 ? 1 : -1) != expectedSign;
-}
-
-/// Formats a statistics net amount.
-///
-/// Normal nets keep the app convention of showing a positive magnitude (the
-/// section/colour gives the direction). When the net sign is opposite to
-/// [expectedSign], the sign is kept and a leading '+' is added for positive
-/// values, so a net refund cannot be mistaken for a normal expense.
-String formatNetAmountForStatistics(
-  double value, {
-  String? currency,
-  int? expectedSign,
-}) {
-  final hasCurrency = currency != null && currency.isNotEmpty;
-  final signedMode = areOppositeSignAmountsEnabled();
-  final showSign =
-      signedMode ? value != 0 : isNetSignOpposite(value, expectedSign);
-  if (!showSign) {
-    final magnitude = value.abs();
-    return hasCurrency
-        ? formatCurrencyAmount(magnitude, currency)
-        : getCurrencyValueString(magnitude);
-  }
-  final formatted = hasCurrency
-      ? formatCurrencyAmount(value, currency)
-      : getCurrencyValueString(value);
-  return value > 0 ? '+$formatted' : formatted;
 }
 
 /// Formats [value] with currency symbol, position, and locale-appropriate

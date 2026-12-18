@@ -87,7 +87,6 @@ class PreferencesBackupService {
     // Statistics
     PreferencesKeys.statisticsPieChartUseCategoryColors,
     PreferencesKeys.statisticsPieChartNumberOfCategoriesToDisplay,
-    PreferencesKeys.allowOppositeSignAmounts,
 
     // In-app keyboard
     PreferencesKeys.amountInputKeyboardType,
@@ -129,7 +128,6 @@ class PreferencesBackupService {
       PreferencesKeys.budgetsEnabled,
       PreferencesKeys.showWalletBarOnHomepage,
       PreferencesKeys.statisticsPieChartUseCategoryColors,
-      PreferencesKeys.allowOppositeSignAmounts,
       PreferencesKeys.reverseMonthlyImages,
     ])
       key: (value) => value is bool,

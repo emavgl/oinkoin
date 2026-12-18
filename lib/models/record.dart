@@ -18,6 +18,12 @@ class Record extends Model {
   String? timeZoneName;
 
   String? recurrencePatternId;
+
+  /// Id of the original record this movement refunds/offsets, or null for a
+  /// normal movement. A refund keeps the original category but stores the
+  /// opposite cash-flow sign and may land in a different wallet.
+  String? refundOfRecordId;
+
   int? walletId;
   int? transferWalletId;
   double? transferValue;
@@ -64,6 +70,7 @@ class Record extends Model {
     this.id,
     this.description,
     this.recurrencePatternId,
+    this.refundOfRecordId,
     this.timeZoneName,
     this.walletId,
     this.transferWalletId,
@@ -105,6 +112,7 @@ class Record extends Model {
       id: rawId is String ? rawId : null,
       description: map['description'],
       recurrencePatternId: map['recurrence_id'],
+      refundOfRecordId: map['refund_of_record_id'] as String?,
       walletId: map['wallet_id'] as int?,
       transferWalletId: map['transfer_wallet_id'] as int?,
       transferValue: (map['transfer_value'] as num?)?.toDouble(),
@@ -129,6 +137,7 @@ class Record extends Model {
       'category_type': category?.categoryType?.index,
       'description': description,
       'recurrence_id': recurrencePatternId,
+      'refund_of_record_id': refundOfRecordId,
       'wallet_id': walletId,
       'transfer_wallet_id': transferWalletId,
       'transfer_value': transferValue,
@@ -137,6 +146,8 @@ class Record extends Model {
   }
 
   bool get isTransfer => transferWalletId != null;
+
+  bool get isRefund => refundOfRecordId != null;
 
   /// Destination currency units received per source currency unit sent.
   /// Derived from the stored amounts so historical transfers keep their rate.
@@ -166,6 +177,7 @@ class Record extends Model {
     DateTime? utcDateTime,
     String? timeZoneName,
     String? recurrencePatternId,
+    String? refundOfRecordId,
     int? walletId,
     int? transferWalletId,
     double? transferValue,
@@ -183,6 +195,7 @@ class Record extends Model {
       id: id ?? this.id,
       description: description ?? this.description,
       recurrencePatternId: recurrencePatternId ?? this.recurrencePatternId,
+      refundOfRecordId: refundOfRecordId ?? this.refundOfRecordId,
       timeZoneName: timeZoneName ?? this.timeZoneName,
       walletId: walletId ?? this.walletId,
       transferWalletId: transferWalletId ?? this.transferWalletId,

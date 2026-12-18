@@ -41,6 +41,7 @@ class SqliteMigrationService {
               category_name TEXT,
               category_type INTEGER,
               recurrence_id TEXT,
+              refund_of_record_id TEXT,
               wallet_id   INTEGER,
               transfer_wallet_id INTEGER,
               transfer_value REAL,
@@ -677,6 +678,11 @@ class SqliteMigrationService {
   // Version 37 is intentionally a no-op: it was used during development for
   // a reserved untagged column that is no longer part of the schema. Keeping
   // the version prevents existing installs from downgrading.
+  static Future<void> _migrateTo38(Database db) async {
+    await safeAlterTable(
+        db, "ALTER TABLE records ADD COLUMN refund_of_record_id TEXT;");
+  }
+
   static Map<int, Function(Database)?> migrationFunctions = {
     6: SqliteMigrationService._migrateTo6,
     7: SqliteMigrationService._migrateTo7,
@@ -708,6 +714,7 @@ class SqliteMigrationService {
     34: SqliteMigrationService._migrateTo34,
     35: SqliteMigrationService._migrateTo35,
     36: SqliteMigrationService._migrateTo36,
+    38: SqliteMigrationService._migrateTo38,
   };
 
   // Public Methods

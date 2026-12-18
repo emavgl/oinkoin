@@ -61,11 +61,7 @@ class ComparisonDataAggregator {
       current = config.advance(current);
     }
 
-    // Keep each side's net signed relative to its usual direction: spending
-    // is positive for an expense-category net outflow, negative for a net
-    // refund; income is positive for a net inflow, negative for a payback.
-    // `netSavings = income - expenses` then stays correct even when a side
-    // flips sign.
+    // Aggregate records into periods
     for (var record in records) {
       if (record == null) continue;
 
@@ -73,12 +69,15 @@ class ComparisonDataAggregator {
       final key = config.getKey(truncated);
 
       if (data.containsKey(key) && isCountedInStatistics(record)) {
+        // Income/expenses are stored as positive magnitudes in this model
+        // (netSavings = income - expenses), so abs() is applied at the model
+        // boundary while the conversion works on the real signed value.
         final value =
             getRecordValueInDefaultCurrency(record, walletCurrencyMap);
         if (isExpenseRecordForStatistics(record)) {
-          data[key]!.expenses -= value;
+          data[key]!.expenses += value.abs();
         } else if (isIncomeRecordForStatistics(record)) {
-          data[key]!.income += value;
+          data[key]!.income += value.abs();
         }
       }
     }
@@ -192,9 +191,7 @@ class BalanceChartSeriesFactory {
       seriesCategory: 'expenses',
       colorFn: (d, _) => _getSelectedColor(
         d.period == selectedPeriodKey,
-        d.expenses < 0
-            ? charts.MaterialPalette.green.shadeDefault
-            : charts.MaterialPalette.red.shadeDefault,
+        charts.MaterialPalette.red.shadeDefault,
       ),
       domainFn: (d, _) => d.period,
       measureFn: (d, _) => d.expenses,
@@ -210,9 +207,7 @@ class BalanceChartSeriesFactory {
       seriesCategory: 'income',
       colorFn: (d, _) => _getSelectedColor(
         d.period == selectedPeriodKey,
-        d.income < 0
-            ? charts.MaterialPalette.red.shadeDefault
-            : charts.MaterialPalette.green.shadeDefault,
+        charts.MaterialPalette.green.shadeDefault,
       ),
       domainFn: (d, _) => d.period,
       measureFn: (d, _) => d.income,

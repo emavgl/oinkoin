@@ -10,6 +10,7 @@ import 'package:piggybank/helpers/alert-dialog-builder.dart';
 import 'package:piggybank/helpers/amount-input-utils.dart';
 import 'package:piggybank/helpers/datetime-utility-functions.dart';
 import 'package:piggybank/helpers/records-utility-functions.dart';
+import 'package:piggybank/helpers/refund-utility-functions.dart';
 import 'package:piggybank/i18n.dart';
 import 'package:piggybank/models/category-type.dart';
 import 'package:piggybank/models/category.dart';
@@ -31,6 +32,7 @@ import '../models/recurrent-record-pattern.dart';
 import '../models/wallet.dart';
 import '../settings/constants/preferences-keys.dart';
 import '../settings/preferences-utils.dart';
+import 'refund-record-page.dart';
 import 'components/custom_interval_dialog.dart';
 import 'components/tag_selection_dialog.dart';
 import 'components/wallet_transfer_row.dart';
@@ -91,8 +93,7 @@ class EditRecordPageState extends State<EditRecordPage> {
   late String currency;
   DateTime? lastCharInsertedMillisecond;
   late bool enableRecordNameSuggestions;
-  bool _isNegative = false;
-  late bool _signedAmountsEnabled;
+  late String categorySign;
 
   DateTime? localDisplayDate;
   DateTime? localDisplayEndDate;
@@ -112,6 +113,10 @@ class EditRecordPageState extends State<EditRecordPage> {
   DateTime? _originalUtcDateTime;
   double? _originalValue;
   double? _originalTransferValue;
+  List<Record> _linkedRefunds = const [];
+  double _refundedTotalDefault = 0;
+  double _remainingRefundableDefault = 0;
+  bool _refundsLoaded = false;
 
   EditRecordPageState(this.passedRecord, this.passedCategory,
       this.passedRecurrentRecordPattern, this.readOnly);
@@ -157,7 +162,6 @@ class EditRecordPageState extends State<EditRecordPage> {
     isTransferFlow = widget.isTransferFlow ||
         passedRecord?.isTransfer == true ||
         passedRecurrentRecordPattern?.transferWalletId != null;
-    _signedAmountsEnabled = areOppositeSignAmountsEnabled();
     enableRecordNameSuggestions = PreferencesUtils.getOrDefault<bool>(
         ServiceConfig.sharedPreferences!,
         PreferencesKeys.enableRecordNameSuggestions)!;
@@ -179,11 +183,10 @@ class EditRecordPageState extends State<EditRecordPage> {
         _hasTime = true;
         _selectedTime = TimeOfDay(hour: localDT.hour, minute: localDT.minute);
       }
-      final value = record!.value!;
-      _isNegative = value != 0
-          ? value < 0
-          : _defaultNegativeFor(record!.category);
-      _textEditingController.text = _formatAmountText(value.abs());
+      final v = record!.value!.abs();
+      _textEditingController.text = v % 1 == 0
+          ? v.toInt().toString()
+          : v.toString().replaceAll('.', getDecimalSeparator());
       if (record!.recurrencePatternId != null) {
         database
             .getRecurrentRecordPattern(record!.recurrencePatternId)
@@ -201,6 +204,7 @@ class EditRecordPageState extends State<EditRecordPage> {
       }
       // Initialize selected tags for existing record
       _selectedTags = Set.from(record!.tags);
+      _loadRefundInfo();
     } else if (passedRecurrentRecordPattern != null) {
       // I am editing a recurrent pattern
       // Instantiate a new Record object from the pattern
@@ -229,11 +233,10 @@ class EditRecordPageState extends State<EditRecordPage> {
         _selectedTime = TimeOfDay(hour: localDT.hour, minute: localDT.minute);
       }
 
-      final value = record!.value!;
-      _isNegative = value != 0
-          ? value < 0
-          : _defaultNegativeFor(record!.category);
-      _textEditingController.text = _formatAmountText(value.abs());
+      final v = record!.value!.abs();
+      _textEditingController.text = v % 1 == 0
+          ? v.toInt().toString()
+          : v.toString().replaceAll('.', getDecimalSeparator());
       setState(() {
         recurrentPeriod = passedRecurrentRecordPattern!.recurrentPeriod;
         recurrentPeriodIndex =
@@ -265,7 +268,6 @@ class EditRecordPageState extends State<EditRecordPage> {
       _hasTime = true;
       _selectedTime = TimeOfDay(hour: now.hour, minute: now.minute);
       _selectedTags = {};
-      _isNegative = _defaultNegativeFor(record!.category);
       if (record!.value == null) {
         final zeroText = buildZeroAmountText();
         if (zeroText != '0') {
@@ -292,6 +294,13 @@ class EditRecordPageState extends State<EditRecordPage> {
       _textEditingController,
       onSolved: changeRecordValue,
     );
+
+    final isRefundRecord = record?.isRefund == true;
+    final defaultNegative = isTransferFlow ||
+        (isRefundRecord
+            ? record?.category?.categoryType == CategoryType.income
+            : record?.category?.categoryType == CategoryType.expense);
+    categorySign = defaultNegative ? "-" : "+";
 
     String initialValue = record?.title ?? "";
     _typeAheadController.text = initialValue;
@@ -439,7 +448,7 @@ class EditRecordPageState extends State<EditRecordPage> {
     final showClearCategory = isTransferFlow && !readOnly && category != null;
     return InkWell(
       onTap: () async {
-        if (readOnly) return;
+        if (readOnly || record!.isRefund || _linkedRefunds.isNotEmpty) return;
         dismissInAppKeyboard();
         final selectedCategory = await Navigator.push<Category?>(
           context,
@@ -448,12 +457,7 @@ class EditRecordPageState extends State<EditRecordPage> {
         if (selectedCategory != null) {
           setState(() {
             record!.category = selectedCategory;
-            // The sign is the cash-flow direction, so switching category type
-            // must not silently flip an existing amount. For an empty/zero
-            // amount, start from the new category's default sign.
-            if (record!.value == null || record!.value == 0) {
-              _isNegative = _defaultNegativeFor(selectedCategory);
-            }
+            changeRecordValue(_textEditingController.text.toLowerCase());
           });
         }
       },
@@ -507,6 +511,8 @@ class EditRecordPageState extends State<EditRecordPage> {
                     onPressed: () {
                       setState(() {
                         record!.category = null;
+                        changeRecordValue(
+                            _textEditingController.text.toLowerCase());
                       });
                     },
                   ),
@@ -1066,29 +1072,6 @@ class EditRecordPageState extends State<EditRecordPage> {
     final shouldAutofocus = !readOnly &&
         passedRecord == null &&
         passedRecurrentRecordPattern == null;
-    final canToggleSign =
-        !readOnly && !isTransferFlow && _signedAmountsEnabled;
-    final signBox = Container(
-      width: 36,
-      height: 36,
-      decoration: BoxDecoration(
-        border: Border.all(
-          color: Theme.of(context).colorScheme.onSurface,
-          width: 2,
-        ),
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Center(
-        child: Text(
-          _isNegative ? '-' : '+',
-          style: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-            color: Theme.of(context).colorScheme.onSurface,
-          ),
-        ),
-      ),
-    );
 
     return Container(
       color: Theme.of(context).colorScheme.secondaryContainer,
@@ -1101,16 +1084,26 @@ class EditRecordPageState extends State<EditRecordPage> {
               child: SizedBox(
                 width: 40,
                 child: Center(
-                  child: Semantics(
-                    identifier: 'amount-sign-toggle',
-                    button: canToggleSign,
-                    child: canToggleSign
-                        ? InkWell(
-                            onTap: _toggleSign,
-                            borderRadius: BorderRadius.circular(6),
-                            child: signBox,
-                          )
-                        : signBox,
+                  child: Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      border: Border.all(
+                        color: Theme.of(context).colorScheme.onSurface,
+                        width: 2,
+                      ),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Center(
+                      child: Text(
+                        categorySign,
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: Theme.of(context).colorScheme.onSurface,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -1128,7 +1121,7 @@ class EditRecordPageState extends State<EditRecordPage> {
                         ? _walletCurrency(_selectedWallet)
                         : null,
                     enabled: !readOnly,
-                    allowNegative: !isTransferFlow && _signedAmountsEnabled,
+                    allowNegative: false,
                     autofocus: shouldAutofocus,
                     onChanged: changeRecordValue,
                     currencyCode: _walletCurrency(_selectedWallet),
@@ -1148,69 +1141,17 @@ class EditRecordPageState extends State<EditRecordPage> {
     );
   }
 
-  bool _defaultNegativeFor(Category? category) {
-    if (isTransferFlow) return true;
-    return category?.categoryType == CategoryType.expense;
-  }
-
-  String _formatMagnitude(double magnitude) {
-    return magnitude % 1 == 0
-        ? magnitude.toInt().toString()
-        : magnitude.toString().replaceAll('.', getDecimalSeparator());
-  }
-
-  String _formatAmountText(double magnitude) {
-    final text = _formatMagnitude(magnitude);
-    return !isTransferFlow &&
-            _isNegative &&
-            magnitude != 0 &&
-            _signedAmountsEnabled
-        ? '-$text'
-        : text;
-  }
-
-  void _toggleSign() {
-    if (readOnly || isTransferFlow || !_signedAmountsEnabled) return;
-    _isNegative = !_isNegative;
-    final parsed = tryParseSignedCurrencyString(_textEditingController.text);
-    if (parsed != null) {
-      final magnitude = parsed.abs();
-      record!.value =
-          magnitude == 0 ? 0.0 : (_isNegative ? -magnitude : magnitude);
-      // Keep the field in sync with the toggled sign, unless it holds a math
-      // expression that is still being typed.
-      var unsigned = _textEditingController.text.trim();
-      if (unsigned.startsWith('-') || unsigned.startsWith('+')) {
-        unsigned = unsigned.substring(1);
-      }
-      if (!isMathExpression(unsigned)) {
-        final text = _formatAmountText(magnitude);
-        _textEditingController.value = TextEditingValue(
-          text: text,
-          selection: TextSelection.collapsed(offset: text.length),
-        );
-      }
-    }
-    if (mounted) {
-      setState(() => _suggestReceivedAmount());
-    }
-  }
-
   void changeRecordValue(String text) {
-    final raw = text.trimLeft();
-    final numericValue = tryParseSignedCurrencyString(text);
+    var numericValue = tryParseCurrencyString(text);
     if (numericValue != null) {
-      if (_signedAmountsEnabled) {
-        if (raw.startsWith('-')) {
-          _isNegative = true;
-        } else if (raw.startsWith('+')) {
-          _isNegative = false;
-        }
-      }
-      if (isTransferFlow) _isNegative = true;
-      final magnitude = numericValue.abs();
-      record!.value =
-          magnitude == 0 ? 0.0 : (_isNegative ? -magnitude : magnitude);
+      numericValue = numericValue.abs();
+      final isRefundRecord = record?.isRefund == true;
+      final negative = isTransferFlow ||
+          (isRefundRecord
+              ? record!.category?.categoryType == CategoryType.income
+              : record!.category?.categoryType == CategoryType.expense);
+      if (negative) numericValue = numericValue * -1;
+      record!.value = numericValue;
     }
     if (mounted) {
       setState(() => _suggestReceivedAmount());
@@ -1423,6 +1364,7 @@ class EditRecordPageState extends State<EditRecordPage> {
   addOrUpdateRecord() async {
     _resolvePendingAmountExpression();
     _trimRecordTitle();
+    if (!await _validateRefundConstraints()) return;
 
     if (isTransferFlow &&
         (_selectedWallet?.id == null ||
@@ -1717,6 +1659,24 @@ class EditRecordPageState extends State<EditRecordPage> {
           readOnly ? 'View record'.i18n : 'Edit record'.i18n,
         ),
         actions: <Widget>[
+          if (widget.passedRecord != null &&
+              !readOnly &&
+              !isTransferFlow &&
+              record?.id != null &&
+              record?.category != null &&
+              record?.isRefund != true &&
+              record!.value != null &&
+              record!.value != 0 &&
+              _refundsLoaded &&
+              _remainingRefundableDefault > 1e-6)
+            IconButton(
+              icon: Semantics(
+                identifier: "create-refund-button",
+                child: const Icon(Icons.replay_rounded),
+              ),
+              tooltip: 'Create refund'.i18n,
+              onPressed: _openCreateRefund,
+            ),
           Visibility(
               visible: (widget.passedRecord != null ||
                       widget.passedRecurrentRecordPattern != null) &&
@@ -1727,6 +1687,16 @@ class EditRecordPageState extends State<EditRecordPage> {
                       child: const Icon(Icons.delete)),
                   tooltip: 'Delete'.i18n,
                   onPressed: () async {
+                    if (widget.passedRecord != null &&
+                        !record!.isRefund &&
+                        _linkedRefunds.isNotEmpty) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text("Delete linked refunds first".i18n),
+                        ),
+                      );
+                      return;
+                    }
                     AlertDialogBuilder deleteDialog =
                         AlertDialogBuilder("Critical action".i18n)
                             .addTrueButtonName("Yes".i18n)
@@ -1776,6 +1746,140 @@ class EditRecordPageState extends State<EditRecordPage> {
         ]);
   }
 
+  Future<void> _loadRefundInfo() async {
+    final current = record;
+    if (current?.id == null) return;
+    final profileId = current!.profileId ?? ProfileService.instance.activeProfileId;
+    final allRecords = await database.getAllRecords(profileId: profileId);
+    final wallets = ServiceConfig.walletsEnabled
+        ? await database.getAllWallets(profileId: profileId)
+        : <Wallet>[];
+    final walletMap = buildWalletCurrencyMap(wallets);
+    final refunds = current.isRefund
+        ? const <Record>[]
+        : linkedRefundsFor(current.id, allRecords);
+    final refunded = current.isRefund
+        ? 0.0
+        : refundedTotalInDefaultCurrency(
+            current.id,
+            allRecords,
+            walletMap,
+          );
+    final remaining = current.isRefund
+        ? 0.0
+        : remainingRefundableInDefaultCurrency(
+            current,
+            allRecords,
+            walletMap,
+          );
+    if (!mounted) return;
+    setState(() {
+      _linkedRefunds = refunds;
+      _refundedTotalDefault = refunded;
+      _remainingRefundableDefault = remaining;
+      _refundsLoaded = true;
+    });
+  }
+
+  Future<void> _openCreateRefund() async {
+    final current = record;
+    if (current?.id == null) return;
+    final persisted = await database.getRecordById(current!.id!) ?? current;
+    if (!mounted) return;
+    final created = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => RefundRecordPage(originalRecord: persisted),
+      ),
+    );
+    if (created == true) {
+      await _loadRefundInfo();
+    }
+  }
+
+  String _formatStatusAmount(double value) {
+    final currency = getDefaultCurrency();
+    return currency != null && currency.isNotEmpty
+        ? formatCurrencyAmount(value, currency)
+        : getCurrencyValueString(value);
+  }
+
+  Widget _createRefundStatusCard() {
+    if (!_refundsLoaded || _linkedRefunds.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      child: Row(
+        children: [
+          const Icon(Icons.replay_rounded, size: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              "Refunded: %s".i18n.fill([_formatStatusAmount(_refundedTotalDefault)]),
+              style: const TextStyle(fontSize: 14),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<bool> _validateRefundConstraints() async {
+    final current = record;
+    if (current == null) return true;
+    final profileId = current.profileId ?? ProfileService.instance.activeProfileId;
+    final allRecords = await database.getAllRecords(profileId: profileId);
+    final wallets = ServiceConfig.walletsEnabled
+        ? await database.getAllWallets(profileId: profileId)
+        : <Wallet>[];
+    final walletMap = buildWalletCurrencyMap(wallets);
+    if (current.isRefund) {
+      final originalId = current.refundOfRecordId;
+      if (originalId == null) return true;
+      final original = await database.getRecordById(originalId);
+      if (original == null) return true;
+      final remaining = remainingRefundableInDefaultCurrency(
+        original,
+        allRecords,
+        walletMap,
+        excludeRefundId: current.id,
+      );
+      final newAmount = magnitudeInDefaultCurrency(current, walletMap);
+      if (newAmount > remaining + 1e-6) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text("Refund amount exceeds remaining amount".i18n),
+            ),
+          );
+        }
+        return false;
+      }
+      return true;
+    }
+    if (current.id != null) {
+      final refunded =
+          refundedTotalInDefaultCurrency(current.id, allRecords, walletMap);
+      final newAmount = magnitudeInDefaultCurrency(current, walletMap);
+      if (newAmount + 1e-6 < refunded) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                "Cannot reduce amount below already refunded total".i18n,
+              ),
+            ),
+          );
+        }
+        return false;
+      }
+    }
+    return true;
+  }
+
   Widget _getForm() {
     return Container(
       margin: EdgeInsets.only(bottom: 80),
@@ -1783,6 +1887,7 @@ class EditRecordPageState extends State<EditRecordPage> {
         key: _formKey,
         child: Column(children: [
           _createAmountCard(),
+          _createRefundStatusCard(),
           Divider(height: 1),
           _createTitleCard(),
           Divider(height: 1),

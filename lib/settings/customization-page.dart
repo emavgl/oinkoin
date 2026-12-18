@@ -983,21 +983,6 @@ class CustomizationPageState extends State<CustomizationPage> {
         ),
       ),
       _CustomizationOption(
-        section: "Statistics",
-        title: "Allow opposite-sign amounts",
-        subtitle:
-            "Enable refunds and paybacks and show signed amounts in statistics",
-        builder: () => SwitchCustomizationItem(
-          title: "Allow opposite-sign amounts".i18n,
-          subtitle:
-              "Enable refunds and paybacks and show signed amounts in statistics"
-                  .i18n,
-          switchValue: PreferencesUtils.getOrDefault<bool>(
-              prefs, PreferencesKeys.allowOppositeSignAmounts)!,
-          sharedConfigKey: PreferencesKeys.allowOppositeSignAmounts,
-        ),
-      ),
-      _CustomizationOption(
         section: "Additional Settings",
         title: "Amount input keyboard type",
         subtitle: "Select the keyboard layout for amount input",

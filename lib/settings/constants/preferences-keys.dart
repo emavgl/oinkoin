@@ -60,11 +60,6 @@ class PreferencesKeys {
   // displayed period that has not happened yet (future weeks/months).
   static const showStatisticsForecast = 'showStatisticsForecast';
 
-  // When true, users can enter opposite-sign amounts (refunds in expense
-  // categories, paybacks in income categories) and statistics show signed
-  // values instead of absolute magnitudes.
-  static const allowOppositeSignAmounts = 'allowOppositeSignAmounts';
-
   // Homepage
   static const homepageTimeInterval = 'homepageTimeInterval';
   static const homepageRecordsMonthStartDay = 'homepageRecordsMonthStartDay';

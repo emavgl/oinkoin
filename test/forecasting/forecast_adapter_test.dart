@@ -180,47 +180,6 @@ void main() {
       // 10 per day for the 10 remaining days of June.
       expect(result.projectedTotal, closeTo(300, 5));
     });
-
-    test('opposite-sign refunds are excluded as forecast noise', () {
-      final history = <Record?>[];
-      var day = DateTime(2026, 1, 1);
-      while (!day.isAfter(DateTime(2026, 5, 31))) {
-        history.add(_expense(day, 10));
-        // One refund every three days: a large enough share that it used to
-        // make the series mixed and disable the forecast.
-        if (day.day % 3 == 0) {
-          history.add(Record(50, 'refund', _food, DateTime.utc(day.year, day.month, day.day),
-              timeZoneName: 'UTC'));
-        }
-        day = DateTime(day.year, day.month, day.day + 1);
-      }
-      final visible = <Record?>[];
-      day = DateTime(2026, 6, 1);
-      while (!day.isAfter(DateTime(2026, 6, 20))) {
-        visible.add(_expense(day, 10));
-        if (day.day % 3 == 0) {
-          visible.add(Record(50, 'refund', _food, DateTime.utc(day.year, day.month, day.day),
-              timeZoneName: 'UTC'));
-        }
-        day = DateTime(day.year, day.month, day.day + 1);
-      }
-
-      final result = forecastStatisticsChart(
-        records: visible,
-        history: history,
-        aggregationMethod: AggregationMethod.WEEK,
-        from: DateTime(2026, 6, 1),
-        to: DateTime(2026, 6, 30),
-        now: DateTime(2026, 6, 20),
-        include: (r) => r != null && r.category?.categoryType == CategoryType.expense,
-      );
-
-      expect(result.disabledReason, isNot(ForecastDisabledReason.mixedSigns));
-      expect(result.hasForecast, isTrue);
-      expect(result.sign, -1);
-      // Refunds excluded: the remaining June days still project at 10/day.
-      expect(result.projectedTotal, closeTo(300, 5));
-    });
   });
 }
 

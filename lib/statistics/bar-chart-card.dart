@@ -10,9 +10,7 @@ import 'package:piggybank/statistics/forecast-hatch.dart';
 import 'package:piggybank/statistics/statistics-models.dart';
 import 'package:piggybank/statistics/statistics-utils.dart';
 
-import '../helpers/records-utility-functions.dart';
 import '../i18n.dart';
-import '../models/category-type.dart';
 
 /// Series id of the estimated segment, also used to attach its custom renderer.
 const String forecastSeriesId = 'Forecast';
@@ -245,11 +243,9 @@ class _BarChartCardState extends State<BarChartCard> {
   /// Colour of the real bars: red for expenses, green for income.
   charts.Color _baseColor() {
     final allExpenses = widget.records.isNotEmpty &&
-        widget.records
-            .every((r) => r?.category?.categoryType == CategoryType.expense);
+        widget.records.every((r) => (r?.value ?? 0) < 0);
     final allIncome = widget.records.isNotEmpty &&
-        widget.records
-            .every((r) => r?.category?.categoryType == CategoryType.income);
+        widget.records.every((r) => (r?.value ?? 0) > 0);
 
     if (allExpenses) return charts.MaterialPalette.red.shadeDefault;
     if (allIncome) return charts.MaterialPalette.green.shadeDefault;
@@ -258,21 +254,12 @@ class _BarChartCardState extends State<BarChartCard> {
 
   List<charts.Series<StringSeriesRecord, String>> _createSeriesList() {
     final baseColor = _baseColor();
-    final expectedSign = expectedSignForRecords(widget.records);
-    final oppositeColor = expectedSign == null
-        ? baseColor
-        : expectedSign < 0
-            ? charts.MaterialPalette.green.shadeDefault
-            : charts.MaterialPalette.red.shadeDefault;
 
-    charts.Color colorFor(StringSeriesRecord record, int? index) {
-      final base = isNetSignOpposite(record.value, expectedSign)
-          ? oppositeColor
-          : baseColor;
+    charts.Color colorFor(int? index) {
       if (_selectedIndex == null || index == _selectedIndex) {
-        return base;
+        return baseColor;
       }
-      return base.lighter.lighter;
+      return baseColor.lighter.lighter;
     }
 
     // The estimate goes *above* the recorded amount, and in this library the
@@ -294,8 +281,7 @@ class _BarChartCardState extends State<BarChartCard> {
       // Recorded amounts: what really happened, anchored at zero.
       new charts.Series<StringSeriesRecord, String>(
         id: 'Recorded',
-        colorFn: (StringSeriesRecord record, int? index) =>
-            colorFor(record, index),
+        colorFn: (StringSeriesRecord record, int? index) => colorFor(index),
         domainFn: (StringSeriesRecord entries, _) => entries.key!,
         measureFn: (StringSeriesRecord entries, _) => entries.observedValue,
         data: _chartData,

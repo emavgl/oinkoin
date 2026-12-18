@@ -8,7 +8,7 @@
       "skip": "Should not be translated (brand names, technical terms, or intentionally English)"
     },
     "last_updated": "2026-12-18",
-    "total_keys": 670
+    "total_keys": 673
   },
   "keys": {
     " and all its records, wallets and recurrent patterns?": {
@@ -6724,24 +6724,54 @@
       "notes": "English-only announcement by decision.",
       "status": "skip"
     },
-    "Allow opposite-sign amounts": {
-      "key": "Allow opposite-sign amounts",
-      "context": "Toggle in Settings > Customization > Statistics that enables entering refunds/paybacks (amounts with the opposite sign) and shows signed values in statistics",
-      "file": "lib/settings/customization-page.dart",
-      "page": "Settings > Customization > Statistics",
-      "component": "SwitchCustomizationItem",
-      "meaning": "Allows recording a refund as a positive amount in an expense category or a payback as a negative amount in an income category, and displays signed values in statistics",
-      "notes": "Keep short; it is a settings switch title. Use the financial term for refunds/paybacks naturally in the target language.",
+    "Create refund": {
+      "key": "Create refund",
+      "context": "Action/app bar button on an existing record to create a linked refund/payback movement",
+      "file": "Refund movement created from an existing record",
+      "page": "Action button / page title",
+      "component": "Refund movement created from an existing record",
+      "meaning": "Creates a linked opposite-sign record (refund of an expense or payback of an income) in a chosen destination wallet",
+      "notes": "Keep concise; standard personal-finance term for refund.",
       "status": "verified"
     },
-    "Enable refunds and paybacks and show signed amounts in statistics": {
-      "key": "Enable refunds and paybacks and show signed amounts in statistics",
-      "context": "Subtitle of the opposite-sign amounts switch in Settings > Customization > Statistics",
-      "file": "lib/settings/customization-page.dart",
-      "page": "Settings > Customization > Statistics",
-      "component": "SwitchCustomizationItem subtitle",
-      "meaning": "Enables refunds and paybacks and shows signed amounts in statistics",
-      "notes": "Subtitle explaining the switch effect; keep translation concise and natural.",
+    "Refunded: %s": {
+      "key": "Refunded: %s",
+      "context": "Status banner in EditRecordPage showing how much of the original record has been refunded",
+      "file": "Record edit page",
+      "page": "Status banner",
+      "component": "Record edit page",
+      "meaning": "Displays the total amount already refunded for this original record",
+      "notes": "%s is a formatted amount; keep placeholder.",
+      "status": "verified"
+    },
+    "Refund amount exceeds remaining amount": {
+      "key": "Refund amount exceeds remaining amount",
+      "context": "Validation error when a refund exceeds the original remaining refundable amount",
+      "file": "Create refund page / edit refund save",
+      "page": "Validation message",
+      "component": "Create refund page / edit refund save",
+      "meaning": "The entered refund amount is greater than the remaining amount of the original record",
+      "notes": "Keep concise; preserve meaning of cap.",
+      "status": "verified"
+    },
+    "Cannot reduce amount below already refunded total": {
+      "key": "Cannot reduce amount below already refunded total",
+      "context": "Validation error when editing an original record amount below the sum already refunded",
+      "file": "Record edit page",
+      "page": "Validation message",
+      "component": "Record edit page",
+      "meaning": "The original record cannot be reduced below the total amount already refunded",
+      "notes": "Keep concise.",
+      "status": "verified"
+    },
+    "Delete linked refunds first": {
+      "key": "Delete linked refunds first",
+      "context": "Error when trying to delete an original record that has linked refunds",
+      "file": "Record edit page",
+      "page": "Validation message",
+      "component": "Record edit page",
+      "meaning": "The original record has linked refunds; delete them before deleting the original",
+      "notes": "Keep concise.",
       "status": "verified"
     }
   }

@@ -175,12 +175,8 @@ class PDFExporter {
         sections.contains(PdfSection.balance);
 
     if (hasSelectedStats && records.isNotEmpty) {
-      final expenseRecords = records
-          .where((r) => r.category?.categoryType == CategoryType.expense)
-          .toList();
-      final incomeRecords = records
-          .where((r) => r.category?.categoryType == CategoryType.income)
-          .toList();
+      final expenseRecords = records.where((r) => (r.value ?? 0) < 0).toList();
+      final incomeRecords = records.where((r) => (r.value ?? 0) > 0).toList();
 
       if (sections.contains(PdfSection.expenses) && expenseRecords.isNotEmpty) {
         groups.add([
@@ -253,27 +249,9 @@ class PDFExporter {
     final aggregationMethod =
         getAggregationMethodGivenTheTimeRange(from, to);
     final totalResult =
-        computeConvertedTotal(records, walletCurrencyMap, isAbsValue: false);
+        computeConvertedTotal(records, walletCurrencyMap,
+            isAbsValue: !isBalance);
     final currency = totalResult.currency;
-    final expectedSign = isBalance ? null : expectedSignForRecords(records);
-    final signedMode = areOppositeSignAmountsEnabled();
-    final flipped =
-        !isBalance && isNetSignOpposite(totalResult.total, expectedSign);
-    final showSignedStats = signedMode || flipped;
-    String formatStat(double value) {
-      if (isBalance && !signedMode) return _formatStatValue(value, currency);
-      if (!isBalance && !showSignedStats) {
-        return _formatStatValue(value, currency);
-      }
-      final signed = isBalance
-          ? value
-          : (totalResult.total < 0 ? -value : value);
-      return formatNetAmountForStatistics(
-        signed,
-        currency: currency,
-        expectedSign: expectedSign,
-      );
-    }
 
     final average = isBalance
         ? (aggregationMethod == AggregationMethod.WEEK
@@ -306,32 +284,18 @@ class PDFExporter {
     // When colorize is enabled, expenses render in red, income in green and
     // balance values are colored by sign, matching the in-app statistics page.
     final colorize = _colorizeEnabled();
-    final flippedColor = totalResult.total < 0
-        ? PdfColors.red
-        : PdfColors.green;
     final PdfColor? Function(double) colorFor = isBalance
         ? _amountColor
-        : (value) => colorize ? (flipped ? flippedColor : chartColor) : null;
+        : (value) => colorize ? chartColor : null;
 
     return pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
         _buildSectionHeaderRow(
           title: title,
-          totalText: isBalance
-              ? (signedMode
-                  ? formatNetAmountForStatistics(
-                      totalResult.total,
-                      currency: currency,
-                    )
-                  : formatRecordsTotalResult(totalResult))
-              : formatNetAmountForStatistics(
-                  totalResult.total,
-                  currency: currency,
-                  expectedSign: expectedSign,
-                ),
-          medianText: formatStat(median),
-          averageText: formatStat(average),
+          totalText: formatRecordsTotalResult(totalResult),
+          medianText: _formatStatValue(median, currency),
+          averageText: _formatStatValue(average, currency),
           totalColor: colorFor(totalResult.total),
           medianColor: colorFor(median),
           averageColor: colorFor(average),
@@ -466,19 +430,15 @@ class PDFExporter {
     final aggregates = <Category, double>{};
     for (final r in records) {
       if (r.category == null) continue;
-      // Sum the signed values so refunds reduce the category's net before
-      // taking the slice magnitude below.
-      final value = getRecordValueInDefaultCurrency(r, walletCurrencyMap);
+      // Pie slices are magnitudes, so abs() is applied here at the
+      // representation boundary while the conversion works on real values.
+      final value = getRecordValueInDefaultCurrency(r, walletCurrencyMap).abs();
       aggregates.update(r.category!, (v) => v + value, ifAbsent: () => value);
     }
     if (aggregates.isEmpty) return const [];
 
-    final magnitudes = <Category, double>{
-      for (final entry in aggregates.entries) entry.key: entry.value.abs(),
-    };
-    final total = magnitudes.values.fold(0.0, (a, b) => a + b);
-    if (total <= 0) return const [];
-    final sorted = magnitudes.entries.toList()
+    final total = aggregates.values.fold(0.0, (a, b) => a + b);
+    final sorted = aggregates.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
 
     final prefs = ServiceConfig.sharedPreferences;
@@ -678,15 +638,15 @@ class PDFExporter {
       // real values instead of raw numeric values (issue #411). abs() is only
       // applied to the magnitude for the non-signed (expense/income) view.
       final converted = getRecordValueInDefaultCurrency(r, walletCurrencyMap);
-      byKey[key] = (byKey[key] ?? 0) + converted;
+      final value = signed ? converted : converted.abs();
+      byKey[key] = (byKey[key] ?? 0) + value;
     }
 
     final points = <_ChartPoint>[];
     var current = config.start;
     while (!current.isAfter(config.end)) {
       final key = config.getKey(truncateDateTime(current, method));
-      final raw = byKey[key] ?? 0.0;
-      points.add(_ChartPoint(key, signed ? raw : raw.abs()));
+      points.add(_ChartPoint(key, byKey[key] ?? 0));
       current = config.advance(current);
     }
     return points;
@@ -749,15 +709,9 @@ class PDFExporter {
 
     final rows = groups.entries.map((e) {
       final total =
-          computeConvertedTotal(e.value, walletCurrencyMap, isAbsValue: false);
-      final text = isAbsValue
-          ? formatNetAmountForStatistics(
-              total.total,
-              currency: total.currency,
-              expectedSign: expectedSignForRecords(e.value),
-            )
-          : formatRecordsTotalResult(total);
-      return _BinSplitRow(e.key, text, total.total);
+          computeConvertedTotal(e.value, walletCurrencyMap,
+              isAbsValue: isAbsValue);
+      return _BinSplitRow(e.key, formatRecordsTotalResult(total), total.total);
     }).toList()
       ..sort((a, b) => b.total.abs().compareTo(a.total.abs()));
 
@@ -783,9 +737,9 @@ class PDFExporter {
     final rows = groups.entries.map((e) {
       final currency = walletCurrencyMap[e.key];
       final original = e.value.fold<double>(
-          0.0, (sum, r) => sum + (r.value ?? 0.0));
+          0.0, (sum, r) => sum + (isAbsValue ? r.value!.abs() : r.value!));
       final converted = computeConvertedTotal(e.value, walletCurrencyMap,
-              isAbsValue: false)
+              isAbsValue: isAbsValue)
           .total;
       final needsConversion = currency != null &&
           currency.isNotEmpty &&
@@ -798,7 +752,6 @@ class PDFExporter {
         original,
         converted,
         needsConversion,
-        expectedSign: isAbsValue ? expectedSignForRecords(e.value) : null,
       );
     }).toList()
       ..sort((a, b) => b.converted.abs().compareTo(a.converted.abs()));
@@ -864,34 +817,17 @@ class PDFExporter {
   /// Builds the amount cell for a wallet row. When a conversion is needed the
   /// converted amount (default currency) is shown on top of the original
   /// amount (wallet currency), matching the in-app statistics page.
-  static String _formatWalletAmount(
-      double value, String? currency, int? expectedSign) {
-    if (expectedSign != null) {
-      return formatNetAmountForStatistics(
-        value,
-        currency: currency,
-        expectedSign: expectedSign,
-      );
-    }
-    return currency != null && currency.isNotEmpty
-        ? formatCurrencyAmount(value, currency)
-        : getCurrencyValueString(value);
-  }
-
   static pw.Widget _walletAmountCell(_WalletRow row, PdfColor? color) {
     final String primary;
     final String? secondary;
     if (row.needsConversion) {
-      primary = _formatWalletAmount(
-          row.converted, getDefaultCurrency(), row.expectedSign);
-      secondary =
-          _formatWalletAmount(row.original, row.currency, row.expectedSign);
+      primary = formatCurrencyAmount(row.converted, getDefaultCurrency()!);
+      secondary = formatCurrencyAmount(row.original, row.currency!);
     } else if (row.currency != null && row.currency!.isNotEmpty) {
-      primary =
-          _formatWalletAmount(row.original, row.currency, row.expectedSign);
+      primary = formatCurrencyAmount(row.original, row.currency!);
       secondary = null;
     } else {
-      primary = _formatWalletAmount(row.original, null, row.expectedSign);
+      primary = getCurrencyValueString(row.original);
       secondary = null;
     }
     return pw.Container(
@@ -934,15 +870,9 @@ class PDFExporter {
 
     final rows = groups.entries.map((e) {
       final total =
-          computeConvertedTotal(e.value, walletCurrencyMap, isAbsValue: false);
-      final text = isAbsValue
-          ? formatNetAmountForStatistics(
-              total.total,
-              currency: total.currency,
-              expectedSign: expectedSignForRecords(e.value),
-            )
-          : formatRecordsTotalResult(total);
-      return _BinSplitRow(e.key, text, total.total);
+          computeConvertedTotal(e.value, walletCurrencyMap,
+              isAbsValue: isAbsValue);
+      return _BinSplitRow(e.key, formatRecordsTotalResult(total), total.total);
     }).toList()
       ..sort((a, b) => b.total.abs().compareTo(a.total.abs()));
 
@@ -1161,9 +1091,8 @@ class _WalletRow {
   final double original;
   final double converted;
   final bool needsConversion;
-  final int? expectedSign;
   _WalletRow(this.name, this.currency, this.original, this.converted,
-      this.needsConversion, {this.expectedSign});
+      this.needsConversion);
 }
 
 class _PieSlice {

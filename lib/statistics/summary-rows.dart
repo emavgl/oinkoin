@@ -39,11 +39,6 @@ abstract class SummaryRow extends StatelessWidget {
   final double? signedValue;
   final double? signedOriginalValue;
 
-  /// Expected net sign for the row's section (-1 expense, +1 income, null for
-  /// mixed/balance). When the net goes the other way, its sign is displayed
-  /// explicitly instead of being hidden by an absolute value.
-  final int? expectedSign;
-
   const SummaryRow({
     Key? key,
     required this.label,
@@ -62,21 +57,16 @@ abstract class SummaryRow extends StatelessWidget {
     this.originalCurrency,
     this.signedValue,
     this.signedOriginalValue,
-    this.expectedSign,
   }) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
-    final signed = signedValue ?? value;
-    final signedOriginal = signedOriginalValue ?? originalValue;
-    final isOpposite = isNetSignOpposite(signed, expectedSign);
-    final showPercentageForRow = showPercentage && !isOpposite;
-    final showProgressBarForRow = showProgressBar && !isOpposite;
-    final percentage = totalSum == 0 ? 0.0 : (100 * signed.abs()) / totalSum;
-    final percentageBar = maxSum == 0 ? 0.0 : signed.abs() / maxSum;
+    final percentage = (100 * value.abs()) / totalSum;
+    final percentageBar = value.abs() / maxSum;
     final percentageStr = percentage.toStringAsFixed(2);
     final biggerFont = const TextStyle(fontSize: 16.0);
     final secondaryFont = const TextStyle(fontSize: 14.0, color: Colors.grey);
+
     final bool hasCurrencyConversion = currency != null &&
         currency!.isNotEmpty &&
         originalCurrency != null &&
@@ -85,22 +75,15 @@ abstract class SummaryRow extends StatelessWidget {
 
     Widget amountWidget;
     if (hasCurrencyConversion) {
-      final originalStr = formatNetAmountForStatistics(
-        signedOriginal,
-        currency: originalCurrency,
-        expectedSign: expectedSign,
-      );
-      final convertedStr = formatNetAmountForStatistics(
-        signed,
-        currency: currency,
-        expectedSign: expectedSign,
-      );
+      final originalStr =
+          formatCurrencyAmount(originalValue.abs(), originalCurrency!);
+      final convertedStr = formatCurrencyAmount(value.abs(), currency!);
       final primaryText =
-          showPercentageForRow ? '$convertedStr ($percentageStr%)' : convertedStr;
-      final primaryColor =
-          getAmountColor(signed, Theme.of(context).brightness);
-      final secondaryColor =
-          getAmountColor(signedOriginal, Theme.of(context).brightness);
+          showPercentage ? '$convertedStr ($percentageStr%)' : convertedStr;
+      final primaryColor = getAmountColor(
+          signedValue ?? value, Theme.of(context).brightness);
+      final secondaryColor = getAmountColor(
+          signedOriginalValue ?? originalValue, Theme.of(context).brightness);
       amountWidget = Column(
         crossAxisAlignment: CrossAxisAlignment.end,
         mainAxisSize: MainAxisSize.min,
@@ -118,17 +101,18 @@ abstract class SummaryRow extends StatelessWidget {
         ],
       );
     } else {
-      final valueStr = formatNetAmountForStatistics(
-        signed,
-        currency: currency,
-        expectedSign: expectedSign,
-      );
+      String valueStr;
+      if (currency != null && currency!.isNotEmpty) {
+        valueStr = formatCurrencyAmount(value.abs(), currency!);
+      } else {
+        valueStr = getCurrencyValueString(value.abs());
+      }
       // Colorize by sign (red for expenses, green for income) using the real
       // signed value, matching the rest of the colorized amounts in the app.
-      final amountColor =
-          getAmountColor(signed, Theme.of(context).brightness);
+      final amountColor = getAmountColor(
+          signedValue ?? value, Theme.of(context).brightness);
       amountWidget = Text(
-        showPercentageForRow ? '$valueStr ($percentageStr%)' : valueStr,
+        showPercentage ? '$valueStr ($percentageStr%)' : valueStr,
         style: amountColor != null
             ? biggerFont.copyWith(color: amountColor)
             : biggerFont,
@@ -155,7 +139,7 @@ abstract class SummaryRow extends StatelessWidget {
       ),
     ];
 
-    if (showProgressBarForRow) {
+    if (showProgressBar) {
       columnChildren.add(
         Container(
           padding: EdgeInsets.fromLTRB(0, 8, 0, 0),
@@ -192,10 +176,12 @@ abstract class SummaryRow extends StatelessWidget {
 /// Widget that displays a row for a single category in the summary list.
 class CategorySummaryRow extends SummaryRow {
   final Category category;
+  final bool? positiveValues;
 
   CategorySummaryRow({
     Key? key,
     required this.category,
+    this.positiveValues,
     required double value,
     required double maxSum,
     required double totalSum,
@@ -221,7 +207,6 @@ class CategorySummaryRow extends SummaryRow {
           currency: currency,
           originalValue: originalValue,
           originalCurrency: originalCurrency,
-          expectedSign: expectedSignForCategoryType(category.categoryType),
         );
 
   @override
@@ -237,7 +222,10 @@ class CategorySummaryRow extends SummaryRow {
   @override
   void onTap(BuildContext context) {
     final categoryRecords = records
-        .where((element) => element?.category?.name == category.name)
+        .where((element) =>
+            element?.category?.name == category.name &&
+            (positiveValues == null ||
+                ((element!.value ?? 0) > 0) == positiveValues))
         .toList();
 
     DateTime? detailFrom = from;
@@ -300,7 +288,6 @@ class TagSummaryRow extends SummaryRow {
     String? originalCurrency,
     double? signedValue,
     double? signedOriginalValue,
-    int? expectedSign,
   }) : super(
           key: key,
           label: tag,
@@ -317,7 +304,6 @@ class TagSummaryRow extends SummaryRow {
           originalCurrency: originalCurrency,
           signedValue: signedValue,
           signedOriginalValue: signedOriginalValue,
-          expectedSign: expectedSign,
         );
 
   @override
@@ -402,7 +388,6 @@ class ViewAllSummaryRow extends SummaryRow {
     String? currency,
     double originalValue = 0.0,
     String? originalCurrency,
-    int? expectedSign,
   }) : super(
           label: label,
           value: totalAmount,
@@ -414,7 +399,6 @@ class ViewAllSummaryRow extends SummaryRow {
           currency: currency,
           originalValue: originalValue,
           originalCurrency: originalCurrency,
-          expectedSign: expectedSign,
         );
 
   @override
@@ -452,7 +436,6 @@ class WalletSummaryRow extends SummaryRow {
     String? originalCurrency,
     double? signedValue,
     double? signedOriginalValue,
-    int? expectedSign,
   }) : super(
           key: key,
           label: wallet.name,
@@ -469,7 +452,6 @@ class WalletSummaryRow extends SummaryRow {
           originalCurrency: originalCurrency,
           signedValue: signedValue,
           signedOriginalValue: signedOriginalValue,
-          expectedSign: expectedSign,
         );
 
   @override

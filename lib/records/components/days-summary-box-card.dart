@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:piggybank/helpers/currency_breakdown_sheet.dart';
 import 'package:piggybank/helpers/records-utility-functions.dart';
-import 'package:piggybank/models/category-type.dart';
 import 'package:piggybank/models/record.dart';
 import 'package:piggybank/services/service-config.dart';
 import 'package:piggybank/i18n.dart';
@@ -52,14 +51,14 @@ class DaysSummaryBoxState extends State<DaysSummaryBox> {
       record?.isTransfer == true && record!.isSingleSideTransferView;
 
   Iterable<Record?> get _incomeRecords => widget.records.where((record) =>
-      (record?.category?.categoryType == CategoryType.income &&
-          !record!.isTransfer) ||
-      (_isSingleSideTransfer(record) && (record!.value ?? 0) > 0));
+      record != null &&
+      (!record.isTransfer || _isSingleSideTransfer(record)) &&
+      (record.value ?? 0) > 0);
 
   Iterable<Record?> get _expenseRecords => widget.records.where((record) =>
-      (record?.category?.categoryType == CategoryType.expense &&
-          !record!.isTransfer) ||
-      (_isSingleSideTransfer(record) && (record!.value ?? 0) < 0));
+      record != null &&
+      (!record.isTransfer || _isSingleSideTransfer(record)) &&
+      (record.value ?? 0) < 0);
 
   Iterable<Record?> get _balanceRecords => widget.records.where((record) =>
       record != null &&
@@ -67,7 +66,6 @@ class DaysSummaryBoxState extends State<DaysSummaryBox> {
 
   Widget _buildAmountWidget(Iterable<Record?> records,
       {bool isAbsValue = true,
-      int? expectedSign,
       Color? color,
       RecordsTotalResult? precomputed,
       bool hidden = false}) {
@@ -77,18 +75,10 @@ class DaysSummaryBoxState extends State<DaysSummaryBox> {
       // Concealed: no value, no currency breakdown gesture.
       return obscuredAmountTextWidget(style);
     }
-    final signedDisplay = (expectedSign != null && isAbsValue) ||
-        areOppositeSignAmountsEnabled();
     final result = precomputed ??
         computeConvertedTotal(records, widget.walletCurrencyMap,
-            isAbsValue: signedDisplay ? false : isAbsValue);
-    final text = signedDisplay
-        ? formatNetAmountForStatistics(
-            result.total,
-            currency: result.currency,
-            expectedSign: expectedSign,
-          )
-        : formatRecordsTotalResult(result);
+            isAbsValue: isAbsValue);
+    final text = formatRecordsTotalResult(result);
     final textWidget =
         Text(text, style: style, overflow: TextOverflow.ellipsis);
 
@@ -98,15 +88,13 @@ class DaysSummaryBoxState extends State<DaysSummaryBox> {
     return GestureDetector(
       onLongPress: () => showCurrencyBreakdownSheet(
           context, records, widget.walletCurrencyMap,
-          isAbsValue: isAbsValue,
-          expectedSign: expectedSign),
+          isAbsValue: isAbsValue),
       child: textWidget,
     );
   }
 
   Widget _buildStatColumn(String label, Iterable<Record?> records,
       {bool isAbsValue = true,
-      int? expectedSign,
       Color? color,
       RecordsTotalResult? precomputed,
       bool hidden = false}) {
@@ -119,7 +107,6 @@ class DaysSummaryBoxState extends State<DaysSummaryBox> {
           const SizedBox(height: 5),
           _buildAmountWidget(records,
               isAbsValue: isAbsValue,
-              expectedSign: expectedSign,
               color: color,
               precomputed: precomputed,
               hidden: hidden),
@@ -215,12 +202,10 @@ class DaysSummaryBoxState extends State<DaysSummaryBox> {
                   child: Row(
                     children: <Widget>[
                       _buildStatColumn("Income".i18n, _incomeRecords,
-                          expectedSign: 1, color: incomeColor, hidden: hidden),
+                          color: incomeColor, hidden: hidden),
                       VerticalDivider(endIndent: 10, indent: 10),
                       _buildStatColumn("Expenses".i18n, _expenseRecords,
-                          expectedSign: -1,
-                          color: expenseColor,
-                          hidden: hidden),
+                          color: expenseColor, hidden: hidden),
                       VerticalDivider(endIndent: 10, indent: 10),
                       _buildStatColumn("Balance".i18n, _balanceRecords,
                           isAbsValue: false,

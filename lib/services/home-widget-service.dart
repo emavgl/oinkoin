@@ -9,7 +9,6 @@ import 'package:piggybank/helpers/records-utility-functions.dart';
 import 'package:piggybank/home_widgets/widget_views.dart';
 import 'package:piggybank/i18n.dart';
 import 'package:piggybank/models/budget-type.dart';
-import 'package:piggybank/models/category-type.dart';
 import 'package:piggybank/models/record.dart';
 import 'package:piggybank/services/database/database-interface.dart';
 import 'package:piggybank/services/logger.dart';
@@ -103,26 +102,15 @@ class HomeWidgetService {
   ) async {
     final brightness = dark ? Brightness.dark : Brightness.light;
     final incomeRecords = records.where((r) =>
-        r?.category?.categoryType == CategoryType.income && !r!.isTransfer);
+        r != null && !r.isTransfer && (r.value ?? 0) > 0);
     final expenseRecords = records.where((r) =>
-        r?.category?.categoryType == CategoryType.expense && !r!.isTransfer);
+        r != null && !r.isTransfer && (r.value ?? 0) < 0);
     final balanceRecords = records.where((r) => r != null && !r.isTransfer);
 
     String text(Iterable<Record?> rs, {required bool isBalance}) {
-      final result = computeConvertedTotal(rs, walletCurrencyMap);
-      if (isBalance) {
-        return areOppositeSignAmountsEnabled()
-            ? formatNetAmountForStatistics(
-                result.total,
-                currency: result.currency,
-              )
-            : formatRecordsTotalResult(result);
-      }
-      return formatNetAmountForStatistics(
-        result.total,
-        currency: result.currency,
-        expectedSign: expectedSignForRecords(rs),
-      );
+      final result =
+          computeConvertedTotal(rs, walletCurrencyMap, isAbsValue: !isBalance);
+      return formatRecordsTotalResult(result);
     }
 
     Future<void> save(String key, Object value) =>
@@ -315,14 +303,12 @@ class HomeWidgetService {
       final signed = walletCurrencyMap == null
           ? record.value!
           : convertRecordValueToDefaultCurrency(record, walletCurrencyMap);
-      byDay[day] = (byDay[day] ?? 0) + signed;
+      final value = isBalance ? signed : signed.abs();
+      byDay[day] = (byDay[day] ?? 0) + value;
     }
     final days = byDay.keys.toList()..sort();
     final tail = days.length > 31 ? days.sublist(days.length - 31) : days;
-    return [
-      for (final day in tail)
-        isBalance ? byDay[day]! : byDay[day]!.abs(),
-    ];
+    return [for (final day in tail) byDay[day]!];
   }
 
   /// Renders a transparent sparkline chart for [prefix], returning its path.

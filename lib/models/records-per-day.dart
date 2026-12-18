@@ -1,4 +1,3 @@
-import 'package:piggybank/models/category-type.dart';
 import 'package:piggybank/models/record.dart';
 
 class RecordsPerDay {
@@ -18,28 +17,18 @@ class RecordsPerDay {
 
   double get expenses {
     double total = 0;
-    List<Record?> expenseRecords = this
-        .records!
-        .where((e) =>
-            e?.category?.categoryType == CategoryType.expense &&
-            !e!.isTransfer)
-        .toList();
-    for (var movement in expenseRecords) {
-      total += movement!.value!;
+    for (var movement in records!) {
+      if (movement == null || movement.isTransfer) continue;
+      if ((movement.value ?? 0) < 0) total += movement.value!;
     }
     return total;
   }
 
   double get income {
     double total = 0;
-    List<Record?> incomeRecords = this
-        .records!
-        .where((e) =>
-            e?.category?.categoryType == CategoryType.income &&
-            !e!.isTransfer)
-        .toList();
-    for (var movement in incomeRecords) {
-      total += movement!.value!;
+    for (var movement in records!) {
+      if (movement == null || movement.isTransfer) continue;
+      if ((movement.value ?? 0) > 0) total += movement.value!;
     }
     return total;
   }

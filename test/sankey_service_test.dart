@@ -104,24 +104,6 @@ void main() {
       }
     }
 
-    test('record sign drives flow direction for refunds and paybacks', () {
-      final data = SankeyService.buildDiagram(
-        records: [
-          record(-100, food, walletId: 1),
-          record(300, food, walletId: 1), // refund: positive inflow
-          record(200, salary, walletId: 1),
-          record(-50, salary, walletId: 1), // payback: negative outflow
-        ],
-      );
-
-      expect(nodeValue(data, 'income:category:Food'), closeTo(300, 0.001));
-      expect(nodeValue(data, 'expense:category:Food'), closeTo(100, 0.001));
-      expect(nodeValue(data, 'income:category:Salary'), closeTo(200, 0.001));
-      expect(nodeValue(data, 'expense:category:Salary'), closeTo(50, 0.001));
-      expect(linkValue(data, 'total', 'savings'), closeTo(350, 0.001));
-      expectBalanced(data);
-    });
-
     test('unspent income becomes an artificial Savings expense category', () {
       final data = SankeyService.buildDiagram(
         records: [
