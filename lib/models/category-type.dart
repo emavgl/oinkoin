@@ -1,4 +1,0 @@
-enum CategoryType {
-  expense,
-  income,
-}
