@@ -167,6 +167,13 @@ void main() {
       expect(usd?.symbol, isNotEmpty);
     });
 
+    test('should list Nano (XNO) among the cryptocurrencies', () {
+      final xno = CurrencyInfo.byCode('XNO');
+      expect(xno, isNotNull);
+      expect(xno?.name, equals('Nano'));
+      expect(CurrencyInfo.byCode('xno')?.isoCode, equals('XNO'));
+    });
+
     test('should return isoCode as symbol when intl fails', () {
       final info = CurrencyInfo(isoCode: 'XYZ', name: 'Test Currency');
       expect(info.symbol, equals('XYZ'));

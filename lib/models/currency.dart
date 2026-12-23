@@ -152,6 +152,7 @@ class CurrencyInfo {
     CurrencyInfo(isoCode: 'ETH', name: 'Ethereum'),
     CurrencyInfo(isoCode: 'USDT', name: 'Tether'),
     CurrencyInfo(isoCode: 'SOL', name: 'Solana'),
+    CurrencyInfo(isoCode: 'XNO', name: 'Nano'),
   ];
 
   static CurrencyInfo? byCode(String isoCode) {
