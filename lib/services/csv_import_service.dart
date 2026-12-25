@@ -90,6 +90,15 @@ class CsvImportService {
     'yyyyMMdd',
   ];
 
+  /// One format for each order of day, month and year in [_dateFormats].
+  /// Separators do not matter when a date is split.
+  static const _dateOrders = [
+    'yyyy-MM-dd',
+    'dd/MM/yyyy',
+    'MM/dd/yyyy',
+    'yyyyMMdd',
+  ];
+
   // ---------------------------------------------------------------------------
   // Parsing
   // ---------------------------------------------------------------------------
@@ -295,17 +304,43 @@ class CsvImportService {
     }
   }
 
+  /// Finds the date format that reads the most [values] of a date column.
+  ///
+  /// "03/04/2024" alone does not tell whether the day or the month comes
+  /// first, but another row such as "03/25/2024" does. When formats read the
+  /// same number of values, the first one in [_dateOrders] is returned.
+  /// Returns null when no value is a date.
+  static String? detectDateFormat(Iterable<String?> values) {
+    final matches = List.filled(_dateOrders.length, 0);
+    for (final value in values) {
+      if (value == null) continue;
+      final dateStr = _splitDateTime(value.trim()).first;
+      for (int i = 0; i < _dateOrders.length; i++) {
+        if (_splitDate(dateStr, _dateOrders[i]) != null) matches[i]++;
+      }
+    }
+
+    final best = matches.reduce(max);
+    if (best == 0) return null;
+    final format = _dateOrders[matches.indexOf(best)];
+    _logger.debug('detectDateFormat: "$format" reads $best value(s)');
+    return format;
+  }
+
   /// Parses a date/time string into UTC milliseconds-since-epoch.
   ///
   /// Supports ISO 8601, common slash/dash/dot date formats, Unix timestamps
   /// in seconds and milliseconds.
-  static int? parseToMs(String? value) {
+  ///
+  /// [dateFormat] is the format of the whole column, see [detectDateFormat].
+  /// It is tried before the others.
+  static int? parseToMs(String? value, {String? dateFormat}) {
     if (value == null) return null;
     final valStr = value.trim();
     if (valStr.isEmpty) return null;
 
     // Try explicit date formats first (before plain number)
-    for (final fmt in _dateFormats) {
+    for (final fmt in [?dateFormat, ..._dateFormats]) {
       final parsed = _tryParseFormat(valStr, fmt);
       if (parsed != null) {
         _logger.debug('parseToMs: "$valStr" → format "$fmt" → $parsed');
@@ -461,6 +496,8 @@ class CsvImportService {
       if (val == null) return null;
       switch (orderTypes[i]) {
         case 'y':
+          // A year in front has four digits: "24.12.26" starts with the day.
+          if (i == 0 && val < 100) return null;
           year = val >= 100 ? val : 2000 + val;
           break;
         case 'm':
@@ -501,10 +538,17 @@ class CsvImportService {
     Record? sampleRecord;
     Map<String, String>? sampleCsvRow;
 
+    final dateFormat = detectDateFormat(
+      rows.map((row) => row[mapping.datetimeColumn]),
+    );
+
     for (int i = 0; i < rows.length; i++) {
       final row = rows[i];
       final value = parseMoney(row[mapping.valueColumn]);
-      final dateMs = parseToMs(row[mapping.datetimeColumn]);
+      final dateMs = parseToMs(
+        row[mapping.datetimeColumn],
+        dateFormat: dateFormat,
+      );
       final cat = row[mapping.categoryColumn] ?? 'Uncategorized';
 
       if (value != null && dateMs != null) {
@@ -535,7 +579,7 @@ class CsvImportService {
         // Keep first parsable row as sample
         sampleCsvRow ??= Map.from(row);
         if (sampleRecord == null) {
-          sampleRecord = rowToRecord(row, mapping);
+          sampleRecord = rowToRecord(row, mapping, dateFormat: dateFormat);
           _logger.debug('Row $i selected as preview sample');
         }
       } else {
@@ -608,12 +652,19 @@ class CsvImportService {
       'category=${mapping.categoryColumn}, wallet=${mapping.walletColumn}',
     );
 
+    final dateFormat = detectDateFormat(
+      rows.map((row) => row[mapping.datetimeColumn]),
+    );
+
     // 1. Collect unique categories
     final categoryMap = <String, Map<String, dynamic>>{};
     for (final row in rows) {
       final val = parseMoney(row[mapping.valueColumn]);
       if (val == null) continue;
-      final dateMs = parseToMs(row[mapping.datetimeColumn]);
+      final dateMs = parseToMs(
+        row[mapping.datetimeColumn],
+        dateFormat: dateFormat,
+      );
       if (dateMs == null) continue;
 
       final catName = row[mapping.categoryColumn] ?? 'Uncategorized';
@@ -675,7 +726,10 @@ class CsvImportService {
     for (int i = 0; i < rows.length; i++) {
       final row = rows[i];
       final value = parseMoney(row[mapping.valueColumn]);
-      final dateMs = parseToMs(row[mapping.datetimeColumn]);
+      final dateMs = parseToMs(
+        row[mapping.datetimeColumn],
+        dateFormat: dateFormat,
+      );
 
       if (value == null || dateMs == null) {
         skippedErrors++;
@@ -706,7 +760,12 @@ class CsvImportService {
         );
       }
 
-      final record = rowToRecord(row, mapping, walletId: walletId);
+      final record = rowToRecord(
+        row,
+        mapping,
+        walletId: walletId,
+        dateFormat: dateFormat,
+      );
       records.add(record);
 
       // Report progress every 50 rows during record building.
@@ -755,10 +814,11 @@ class CsvImportService {
     Map<String, String> row,
     CsvImportMapping mapping, {
     int? walletId,
+    String? dateFormat,
   }) {
     final value = parseMoney(row[mapping.valueColumn]) ?? 0.0;
     final dateMs =
-        parseToMs(row[mapping.datetimeColumn]) ??
+        parseToMs(row[mapping.datetimeColumn], dateFormat: dateFormat) ??
         DateTime.now().toUtc().millisecondsSinceEpoch;
     final utcDateTime = DateTime.fromMillisecondsSinceEpoch(
       dateMs,

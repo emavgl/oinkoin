@@ -288,6 +288,28 @@ void main() {
     expect(records.first!.value, -45.50);
   });
 
+  test('import reads all rows of a month first file the same way', () async {
+    const csv = 'title,amount,date,category\n'
+        'Rent,-900,03/04/2024,Housing\n'
+        'Groceries,-45.50,03/25/2024,Food';
+
+    final mapping = CsvImportMapping(
+      titleColumn: 'title',
+      valueColumn: 'amount',
+      datetimeColumn: 'date',
+      categoryColumn: 'category',
+    );
+
+    await importCsvString(csv, mapping);
+
+    final records = await ServiceConfig.database.getAllRecords();
+    final dates = {
+      for (final r in records)
+        r!.title: '${r.localDateTime.month}/${r.localDateTime.day}'
+    };
+    expect(dates, {'Rent': '3/4', 'Groceries': '3/25'});
+  });
+
   test('import uses Uncategorized when category column is not mapped',
       () async {
     const csv = 'title,amount,date\nTest,42,2024-01-15';

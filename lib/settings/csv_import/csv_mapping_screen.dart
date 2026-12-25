@@ -45,6 +45,9 @@ class _CsvMappingScreenState extends State<CsvMappingScreen> {
 
   /// Cache of pre-parsed date values: columnHeader → parsed result per row.
   Map<String, List<int?>> _dateCache = {};
+
+  /// Date format of each column: columnHeader → format, null if not a date.
+  Map<String, String?> _dateFormats = {};
   double _progress = 0;
 
   @override
@@ -63,6 +66,11 @@ class _CsvMappingScreenState extends State<CsvMappingScreen> {
         for (final h in widget.headers)
           h: List.filled(widget.rows.length, null),
       };
+      _dateFormats = {
+        for (final h in widget.headers)
+          h: CsvImportService.detectDateFormat(
+              widget.rows.map((row) => row[h])),
+      };
       _parseBatches(0);
     });
   }
@@ -77,7 +85,10 @@ class _CsvMappingScreenState extends State<CsvMappingScreen> {
       final row = rows[i];
       for (final h in headers) {
         _moneyCache[h]![i] = CsvImportService.parseMoney(row[h]);
-        _dateCache[h]![i] = CsvImportService.parseToMs(row[h]);
+        _dateCache[h]![i] = CsvImportService.parseToMs(
+          row[h],
+          dateFormat: _dateFormats[h],
+        );
       }
     }
 
@@ -117,7 +128,11 @@ class _CsvMappingScreenState extends State<CsvMappingScreen> {
     if (_parsableRowIndices.isEmpty) return null;
     final rowIdx =
         _parsableRowIndices[index.clamp(0, _parsableRowIndices.length - 1)];
-    return CsvImportService.rowToRecord(widget.rows[rowIdx], _mapping);
+    return CsvImportService.rowToRecord(
+      widget.rows[rowIdx],
+      _mapping,
+      dateFormat: _dateFormats[_mapping.datetimeColumn],
+    );
   }
 
   void _nextSample() {
