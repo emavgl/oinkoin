@@ -375,6 +375,29 @@ void main() {
       expect(dt.day, 15);
     });
 
+    test('handles two digit years', () {
+      final german = CsvImportService.parseToMs('24.12.26');
+      final us = CsvImportService.parseToMs('12/24/26');
+      expect(german, DateTime.utc(2026, 12, 24).millisecondsSinceEpoch);
+      expect(us, DateTime.utc(2026, 12, 24).millisecondsSinceEpoch);
+    });
+
+    test('tries the given date format first', () {
+      final ms = CsvImportService.parseToMs(
+        '03/04/2024',
+        dateFormat: 'MM/dd/yyyy',
+      );
+      expect(ms, DateTime.utc(2024, 3, 4).millisecondsSinceEpoch);
+    });
+
+    test('still reads a value that does not fit the given date format', () {
+      final ms = CsvImportService.parseToMs(
+        '2024-01-15',
+        dateFormat: 'MM/dd/yyyy',
+      );
+      expect(ms, DateTime.utc(2024, 1, 15).millisecondsSinceEpoch);
+    });
+
     test('handles Unix timestamp in milliseconds', () {
       final ms = CsvImportService.parseToMs('1705312200000');
       expect(ms, 1705312200000);
@@ -412,6 +435,45 @@ void main() {
       expect(dt.year, 2024);
       expect(dt.month, 1);
       expect(dt.day, 15);
+    });
+  });
+
+  group('CsvImportService.detectDateFormat', () {
+    test('uses the whole column to tell day and month apart', () {
+      expect(
+        CsvImportService.detectDateFormat(['03/04/2024', '03/25/2024']),
+        'MM/dd/yyyy',
+      );
+      expect(
+        CsvImportService.detectDateFormat(['03/04/2024', '25/03/2024']),
+        'dd/MM/yyyy',
+      );
+    });
+
+    test('reads dates that have a time', () {
+      expect(
+        CsvImportService.detectDateFormat([
+          '03/04/2024 10:15',
+          '03/25/2024 18:30:00',
+        ]),
+        'MM/dd/yyyy',
+      );
+    });
+
+    test('keeps the day first when the column does not tell', () {
+      expect(
+        CsvImportService.detectDateFormat(['03/04/2024', '05/06/2024']),
+        'dd/MM/yyyy',
+      );
+    });
+
+    test('ignores values that are not dates', () {
+      expect(
+        CsvImportService.detectDateFormat([null, '', 'Total', '03/25/2024']),
+        'MM/dd/yyyy',
+      );
+      expect(CsvImportService.detectDateFormat([null, '', 'Total']), isNull);
+      expect(CsvImportService.detectDateFormat([]), isNull);
     });
   });
 
@@ -471,6 +533,18 @@ void main() {
       expect(preview.sampleRecord, isNotNull);
       expect(preview.sampleRecord!.title, 'Grocery');
       expect(preview.sampleRecord!.value, -45.50);
+    });
+
+    test('reads every row with the date format of the column', () {
+      final usRows = [
+        {'Title': 'Rent', 'Amount': '-900', 'Date': '03/04/2024'},
+        {'Title': 'Grocery', 'Amount': '-45.50', 'Date': '03/25/2024'},
+      ];
+      final preview = CsvImportService.buildPreview(usRows, mapping);
+
+      expect(preview.earliestDate, DateTime.utc(2024, 3, 4));
+      expect(preview.latestDate, DateTime.utc(2024, 3, 25));
+      expect(preview.sampleRecord!.utcDateTime, DateTime.utc(2024, 3, 4));
     });
 
     test('warns when minimum mapping is missing', () {
