@@ -37,6 +37,12 @@ class TabCategoriesState extends State<TabCategories>
   SortOption _storedDefaultOption = SortOption.original;
   bool _isDefaultOrder = false;
 
+  // When true the user is in drag-to-reorder mode; drag handles and OK button
+  // are visible. Holds the pending reordered list of all categories while the
+  // user drags (before pressing OK).
+  bool _inCustomOrderMode = false;
+  List<Category?>? _pendingOrderCategories;
+
   @override
   void initState() {
     super.initState();
@@ -220,7 +226,7 @@ class TabCategoriesState extends State<TabCategories>
                 ListTile(
                   leading: Icon(Icons.reorder),
                   title: Text(
-                    "Original Order".i18n,
+                    "Custom order".i18n,
                     style: TextStyle(
                       color: pendingOption == SortOption.original
                           ? Theme.of(context).colorScheme.primary
@@ -247,6 +253,17 @@ class TabCategoriesState extends State<TabCategories>
                       onPressed: () {
                         setState(() {
                           _selectedSortOption = pendingOption;
+                          if (pendingOption == SortOption.original) {
+                            _inCustomOrderMode = true;
+                            final current =
+                                List<Category?>.from(_categories ?? []);
+                            current.sort((a, b) => a!.sortOrder!
+                                .compareTo(b!.sortOrder!));
+                            _pendingOrderCategories = current;
+                          } else {
+                            _inCustomOrderMode = false;
+                            _pendingOrderCategories = null;
+                          }
                         });
                         _applySort(pendingOption);
                         storeOnUserPreferences();
@@ -296,12 +313,77 @@ class TabCategoriesState extends State<TabCategories>
     });
   }
 
+  List<Category?> get _displayedCategories =>
+      _pendingOrderCategories ?? _categories ?? [];
+
+  List<Category?> _visibleCategories(CategoryType categoryType) {
+    return _displayedCategories
+        .where((element) =>
+            element!.categoryType == categoryType &&
+            element.isArchived == showArchived)
+        .toList();
+  }
+
+  void _onCategoriesReorderPending(
+    CategoryType categoryType,
+    bool archived,
+    List<Category?> reorderedCategories,
+  ) {
+    final base = List<Category?>.from(_displayedCategories);
+    var next = 0;
+    final merged = <Category?>[];
+    for (final category in base) {
+      if (category != null &&
+          category.categoryType == categoryType &&
+          category.isArchived == archived) {
+        if (next < reorderedCategories.length) {
+          merged.add(reorderedCategories[next++]);
+        } else {
+          merged.add(category);
+        }
+      } else {
+        merged.add(category);
+      }
+    }
+    while (next < reorderedCategories.length) {
+      merged.add(reorderedCategories[next++]);
+    }
+    _pendingOrderCategories = merged;
+  }
+
+  void _cancelCustomOrder() {
+    setState(() {
+      _inCustomOrderMode = false;
+      _pendingOrderCategories = null;
+    });
+  }
+
+  Future<void> _confirmCustomOrder() async {
+    final ordered = _displayedCategories.whereType<Category>().toList();
+    if (ordered.isNotEmpty) {
+      await database.resetCategoryOrderIndexes(ordered);
+    }
+    setState(() {
+      _inCustomOrderMode = false;
+      _pendingOrderCategories = null;
+    });
+    await _fetchCategories();
+  }
+
   refreshCategories() async {
+    setState(() {
+      _inCustomOrderMode = false;
+      _pendingOrderCategories = null;
+    });
     await _fetchCategories();
     _applySort(_selectedSortOption);
   }
 
   refreshCategoriesAndHighlightsTab(int destinationTabIndex) async {
+    setState(() {
+      _inCustomOrderMode = false;
+      _pendingOrderCategories = null;
+    });
     await _fetchCategories();
     _applySort(_selectedSortOption);
     await Future.delayed(Duration(milliseconds: 50));
@@ -332,81 +414,110 @@ class TabCategoriesState extends State<TabCategories>
               ],
             ),
             title: Text(titleBarStr),
-            leading: showArchived
+            leading: _inCustomOrderMode
                 ? IconButton(
-                    icon: const Icon(Icons.arrow_back),
-                    onPressed: () => setState(() {
-                      showArchived = false;
-                      titleBarStr = activeCategoryTitle;
-                    }),
+                    icon: const Icon(Icons.close),
+                    onPressed: _cancelCustomOrder,
                   )
-                : null,
+                : showArchived
+                    ? IconButton(
+                        icon: const Icon(Icons.arrow_back),
+                        onPressed: () => setState(() {
+                          showArchived = false;
+                          titleBarStr = activeCategoryTitle;
+                        }),
+                      )
+                    : null,
             automaticallyImplyLeading: false,
             actions: [
-              IconButton(
-                icon: Icon(Icons.sort),
-                onPressed: _showSortOptions,
-              ),
-              PopupMenuButton<int>(
-                icon: Icon(Icons.more_vert),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.all(
-                    Radius.circular(10.0),
+              if (_inCustomOrderMode)
+                TextButton(
+                  onPressed: _confirmCustomOrder,
+                  child: Text(
+                    "OK".i18n,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.primary,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                    ),
                   ),
+                )
+              else ...[
+                IconButton(
+                  icon: Icon(Icons.sort),
+                  onPressed: _showSortOptions,
                 ),
-                onSelected: (index) async {
-                  if (index == 1) {
-                    setState(() {
-                      showArchived = !showArchived;
-                      if (showArchived) {
-                        titleBarStr = "Archived Categories".i18n;
-                      } else {
-                        titleBarStr = activeCategoryTitle;
-                      }
-                    });
-                  }
-                },
-                itemBuilder: (BuildContext context) {
-                  var archivedOptionStr = showArchived
-                      ? "Show active categories".i18n
-                      : "Show archived categories".i18n;
-                  return {archivedOptionStr: 1}.entries.map((entry) {
-                    return PopupMenuItem<int>(
-                      padding: EdgeInsets.all(20),
-                      value: entry.value,
-                      child: Text(entry.key,
-                          style: TextStyle(
-                            fontSize: 16,
-                          )),
-                    );
-                  }).toList();
-                },
-              ),
+                PopupMenuButton<int>(
+                  icon: Icon(Icons.more_vert),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.all(
+                      Radius.circular(10.0),
+                    ),
+                  ),
+                  onSelected: (index) async {
+                    if (index == 1) {
+                      setState(() {
+                        showArchived = !showArchived;
+                        if (showArchived) {
+                          titleBarStr = "Archived Categories".i18n;
+                        } else {
+                          titleBarStr = activeCategoryTitle;
+                        }
+                      });
+                    }
+                  },
+                  itemBuilder: (BuildContext context) {
+                    var archivedOptionStr = showArchived
+                        ? "Show active categories".i18n
+                        : "Show archived categories".i18n;
+                    return {archivedOptionStr: 1}.entries.map((entry) {
+                      return PopupMenuItem<int>(
+                        padding: EdgeInsets.all(20),
+                        value: entry.value,
+                        child: Text(entry.key,
+                            style: TextStyle(
+                              fontSize: 16,
+                            )),
+                      );
+                    }).toList();
+                  },
+                ),
+              ],
             ]),
         body: TabBarView(
           controller: _tabController,
           children: [
             _categories != null
                 ? CategoriesList(
-                    _categories!
-                        .where((element) =>
-                            element!.categoryType == CategoryType.expense &&
-                            element.isArchived == showArchived)
-                        .toList(),
-                    callback: refreshCategories)
+                    _visibleCategories(CategoryType.expense),
+                    callback: refreshCategories,
+                    enableManualSorting: _inCustomOrderMode,
+                    onReorderPending: (categories) =>
+                        _onCategoriesReorderPending(
+                      CategoryType.expense,
+                      showArchived,
+                      categories,
+                    ),
+                  )
                 : Container(),
             _categories != null
                 ? CategoriesList(
-                    _categories!
-                        .where((element) =>
-                            element!.categoryType == CategoryType.income &&
-                            element.isArchived == showArchived)
-                        .toList(),
-                    callback: refreshCategories)
+                    _visibleCategories(CategoryType.income),
+                    callback: refreshCategories,
+                    enableManualSorting: _inCustomOrderMode,
+                    onReorderPending: (categories) =>
+                        _onCategoriesReorderPending(
+                      CategoryType.income,
+                      showArchived,
+                      categories,
+                    ),
+                  )
                 : Container(),
           ],
         ),
-        floatingActionButton: showArchived ? null : AnimatedContainer(
+        floatingActionButton: showArchived || _inCustomOrderMode
+            ? null
+            : AnimatedContainer(
           duration: const Duration(milliseconds: 300),
           curve: Curves.easeInOut,
           child: TweenAnimationBuilder<double>(

@@ -1447,13 +1447,13 @@
     },
     "Custom order": {
       "key": "Custom order",
-      "context": null,
-      "file": null,
-      "page": null,
-      "component": null,
-      "meaning": null,
-      "notes": null,
-      "status": "pending"
+      "context": "Sort order option in the Wallets, Profiles and Categories list pages. Choosing it puts the list into drag-to-reorder mode (drag handles plus OK/cancel); the resulting order is saved and used whenever this option is selected.",
+      "file": "lib/wallets/wallets-tab-page.dart; lib/profiles/profiles-page.dart; lib/categories/categories-tab-page-edit.dart",
+      "page": "Wallets / Profiles / Categories > Order by sheet",
+      "component": "Sort option list tile",
+      "meaning": "Use the user-defined manual order instead of an automatic sort.",
+      "notes": "Contrast with 'Original Order' (read-only persisted order) and alphabetical/usage sorts.",
+      "status": "verified"
     },
     "Custom starting day of the month": {
       "key": "Custom starting day of the month",
@@ -3655,13 +3655,13 @@
     },
     "Original Order": {
       "key": "Original Order",
-      "context": null,
-      "file": null,
-      "page": null,
-      "component": null,
-      "meaning": null,
-      "notes": null,
-      "status": "pending"
+      "context": "Sort order option in the category picker grid (Add/Select category). The grid already supports drag-to-reorder while this option is active.",
+      "file": "lib/categories/categories-tab-page-view.dart",
+      "page": "Add a new record / Select the category > Order by sheet",
+      "component": "Sort option list tile",
+      "meaning": "Keep the persisted category order instead of sorting by name or usage.",
+      "notes": "The Categories management list uses 'Custom order' for the same persisted order plus drag-to-reorder mode.",
+      "status": "verified"
     },
     "Other currencies": {
       "key": "Other currencies",
