@@ -46,6 +46,9 @@ class _CsvMappingScreenState extends State<CsvMappingScreen> {
   /// Cache of pre-parsed date values: columnHeader → parsed result per row.
   Map<String, List<int?>> _dateCache = {};
 
+  /// Running date-format counts per column while the rows are scanned.
+  Map<String, DateFormatDetector> _dateDetectors = {};
+
   /// Date format of each column: columnHeader → format, null if not a date.
   Map<String, String?> _dateFormats = {};
   double _progress = 0;
@@ -66,13 +69,36 @@ class _CsvMappingScreenState extends State<CsvMappingScreen> {
         for (final h in widget.headers)
           h: List.filled(widget.rows.length, null),
       };
-      _dateFormats = {
-        for (final h in widget.headers)
-          h: CsvImportService.detectDateFormat(
-              widget.rows.map((row) => row[h])),
+      _dateDetectors = {
+        for (final h in widget.headers) h: DateFormatDetector(),
       };
-      _parseBatches(0);
+      _detectBatches(0);
     });
+  }
+
+  /// First pass: feeds the date columns to the detectors in small batches so
+  /// the spinner keeps animating, then parses the rows with the formats found.
+  void _detectBatches(int rowStart) {
+    const batchSize = 80;
+    final headers = widget.headers;
+    final rows = widget.rows;
+    final end = (rowStart + batchSize).clamp(0, rows.length);
+
+    for (int i = rowStart; i < end; i++) {
+      final row = rows[i];
+      for (final h in headers) {
+        _dateDetectors[h]!.add(row[h]);
+      }
+    }
+
+    if (end < rows.length) {
+      setState(() => _progress = 0.5 * end / rows.length);
+      Future.delayed(Duration.zero, () => _detectBatches(end));
+    } else {
+      _dateFormats = {for (final h in headers) h: _dateDetectors[h]!.format};
+      _dateDetectors = {};
+      _parseBatches(0);
+    }
   }
 
   void _parseBatches(int rowStart) {
@@ -93,7 +119,7 @@ class _CsvMappingScreenState extends State<CsvMappingScreen> {
     }
 
     if (end < rows.length) {
-      setState(() => _progress = end / rows.length);
+      setState(() => _progress = 0.5 + 0.5 * end / rows.length);
       Future.delayed(Duration.zero, () => _parseBatches(end));
     } else {
       _parsableRowIndices = _computeParsableRowIndices();

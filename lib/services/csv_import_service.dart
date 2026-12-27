@@ -65,6 +65,41 @@ class CsvParseResult {
   const CsvParseResult(this.headers, this.rows);
 }
 
+/// Counts how many of the known date orders can read each value of a date
+/// column, one value at a time.
+///
+/// Lets callers scan a large CSV in small batches instead of whole columns:
+/// feed every value with [add], then read [format] once all rows are seen.
+class DateFormatDetector {
+  final List<int> _matches = List.filled(
+    CsvImportService._dateOrders.length,
+    0,
+  );
+
+  /// Adds one cell of the date column to the running counts.
+  void add(String? value) {
+    if (value == null) return;
+    final dateStr = CsvImportService._splitDateTime(value.trim()).first;
+    for (int i = 0; i < CsvImportService._dateOrders.length; i++) {
+      final format = CsvImportService._dateOrders[i];
+      if (CsvImportService._splitDate(dateStr, format) != null) {
+        _matches[i]++;
+      }
+    }
+  }
+
+  /// The date order that read the most values added so far.
+  ///
+  /// Ties go to the first order in the list, which keeps the day first when
+  /// the values do not tell day and month apart. Returns null when no value
+  /// was a date.
+  String? get format {
+    final best = _matches.reduce(max);
+    if (best == 0) return null;
+    return CsvImportService._dateOrders[_matches.indexOf(best)];
+  }
+}
+
 /// Service for parsing, mapping, and importing records from CSV data.
 ///
 /// Mirrors the behaviour of `scripts/oinkoin_from_csv_importer.py` but imports
@@ -311,19 +346,14 @@ class CsvImportService {
   /// same number of values, the first one in [_dateOrders] is returned.
   /// Returns null when no value is a date.
   static String? detectDateFormat(Iterable<String?> values) {
-    final matches = List.filled(_dateOrders.length, 0);
+    final detector = DateFormatDetector();
     for (final value in values) {
-      if (value == null) continue;
-      final dateStr = _splitDateTime(value.trim()).first;
-      for (int i = 0; i < _dateOrders.length; i++) {
-        if (_splitDate(dateStr, _dateOrders[i]) != null) matches[i]++;
-      }
+      detector.add(value);
     }
-
-    final best = matches.reduce(max);
-    if (best == 0) return null;
-    final format = _dateOrders[matches.indexOf(best)];
-    _logger.debug('detectDateFormat: "$format" reads $best value(s)');
+    final format = detector.format;
+    if (format != null) {
+      _logger.debug('detectDateFormat: "$format"');
+    }
     return format;
   }
 

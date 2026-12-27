@@ -477,6 +477,54 @@ void main() {
     });
   });
 
+  group('DateFormatDetector', () {
+    test('starts with no format until a date is added', () {
+      final detector = DateFormatDetector();
+      expect(detector.format, isNull);
+      detector.add(null);
+      detector.add('');
+      detector.add('Total');
+      expect(detector.format, isNull);
+    });
+
+    test('learns the order from later values added in another batch', () {
+      final detector = DateFormatDetector();
+      detector.add('03/04/2024');
+      expect(detector.format, 'dd/MM/yyyy');
+
+      detector.add('03/25/2024');
+      expect(detector.format, 'MM/dd/yyyy');
+    });
+
+    test('reads batches the same way as the whole column', () {
+      final values = [
+        '03/04/2024',
+        'not a date',
+        '03/25/2024',
+        '20240115',
+        null,
+      ];
+      final detector = DateFormatDetector();
+      for (var i = 0; i < values.length; i += 2) {
+        for (final value in values.skip(i).take(2)) {
+          detector.add(value);
+        }
+      }
+      expect(detector.format, CsvImportService.detectDateFormat(values));
+      expect(detector.format, 'MM/dd/yyyy');
+    });
+
+    test('handles dates with a time and compact dates', () {
+      final withTime = DateFormatDetector()
+        ..add('25/03/2024 10:15')
+        ..add('03/04/2024 18:30:00');
+      expect(withTime.format, 'dd/MM/yyyy');
+
+      final compact = DateFormatDetector()..add('20240115');
+      expect(compact.format, 'yyyyMMdd');
+    });
+  });
+
   group('CsvImportService.buildPreview', () {
     final mapping = CsvImportMapping(
       titleColumn: 'Title',
