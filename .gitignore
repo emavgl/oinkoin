@@ -88,3 +88,6 @@ dist/
 # Local secrets and social media tooling
 .env
 social/
+
+# Pi agent local task state
+.pi/tasks/
