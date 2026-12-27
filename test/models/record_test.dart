@@ -37,7 +37,7 @@ void main() {
         tags: ['food', 'lunch'].toSet(),
       );
 
-      expect(record.id, 1);
+      expect(record.id, '1');
       expect(record.value, 150.0);
       expect(record.title, 'Lunch');
       expect(record.category, testCategory);
@@ -124,7 +124,7 @@ void main() {
         map['category'] = testCategoryForMap;
         final decodedRecord = Record.fromMap(map);
 
-        expect(decodedRecord.id, 10);
+        expect(decodedRecord.id, '10');
         expect(decodedRecord.value, 80.50);
         expect(decodedRecord.title, 'Internet Bill');
         expect(decodedRecord.category?.name, testCategoryForMap.name);

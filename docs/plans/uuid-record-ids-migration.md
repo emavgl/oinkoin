@@ -341,7 +341,7 @@ convert it back, so that downgrading from release N+1 is lossless (§5).
 
 Update (fixtures with integer ids stay as *legacy* fixtures, add uuid variants):
 
-* `test/test_database.dart` — CRUD by uuid, batch add, duplicate/delete/move.
+* `test/test_database_test.dart` — CRUD by uuid, batch add, duplicate/delete/move.
 * `test/backup/restore_tag_integrity_test.dart`,
   `test/backup/import_tag_association_bug_test.dart`,
   `test/backup_import_tag_bug_test.dart`,

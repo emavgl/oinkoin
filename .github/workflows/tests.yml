@@ -1,0 +1,31 @@
+name: Run tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Flutter tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Match the release workflows: test against Flutter's current stable.
+      - name: Update flutter submodule to stable branch
+        run: |
+          git submodule update --init --recursive
+          cd submodules/flutter
+          git reset --merge
+          git checkout stable
+          git pull origin stable
+          cd ../..
+
+      - run: submodules/flutter/bin/flutter pub get
+
+      - name: Run Flutter tests
+        run: submodules/flutter/bin/flutter test

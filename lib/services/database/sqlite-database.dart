@@ -871,9 +871,15 @@ class SqliteDatabase implements DatabaseInterface {
     if (sameTitle != null) {
       maps = await db!.rawQuery(
         """
-            SELECT m.*, c.name, c.color, c.category_type, c.icon, c.icon_emoji
-            FROM records as m LEFT JOIN categories as c ON m.category_name = c.name
-            WHERE m.datetime = ? AND m.value = ? AND m.title = ? AND c.name = ? AND c.category_type = ?
+            SELECT m.*, c.name, c.color, c.category_type, c.icon, c.icon_emoji,
+                   GROUP_CONCAT(rt.tag_name) AS tags
+            FROM records as m
+            LEFT JOIN categories as c
+              ON m.category_name = c.name AND m.category_type = c.category_type
+            LEFT JOIN records_tags as rt ON m.id = rt.record_id
+            WHERE m.datetime = ? AND m.value = ? AND m.title = ?
+              AND c.name = ? AND c.category_type = ?
+            GROUP BY m.id
         """,
         [
           sameDateTime,
@@ -886,9 +892,15 @@ class SqliteDatabase implements DatabaseInterface {
     } else {
       maps = await db!.rawQuery(
         """
-            SELECT m.*, c.name, c.color, c.category_type, c.icon, c.icon_emoji
-            FROM records as m LEFT JOIN categories as c ON m.category_name = c.name
-            WHERE m.datetime = ? AND m.value = ? AND m.title IS NULL AND c.name = ? AND c.category_type = ?
+            SELECT m.*, c.name, c.color, c.category_type, c.icon, c.icon_emoji,
+                   GROUP_CONCAT(rt.tag_name) AS tags
+            FROM records as m
+            LEFT JOIN categories as c
+              ON m.category_name = c.name AND m.category_type = c.category_type
+            LEFT JOIN records_tags as rt ON m.id = rt.record_id
+            WHERE m.datetime = ? AND m.value = ? AND m.title IS NULL
+              AND c.name = ? AND c.category_type = ?
+            GROUP BY m.id
         """,
         [sameDateTime, sameValue, sameCategoryName, sameCategoryType],
       );
@@ -1164,29 +1176,19 @@ class SqliteDatabase implements DatabaseInterface {
     DateTime? from,
     DateTime? to,
   ) async {
-    final db = (await database)!;
-
-    final fromUtc = from!.subtract(const Duration(days: 1)).toUtc();
-    final toUtc = to!.add(const Duration(days: 1)).toUtc();
-
-    final fromUnix = fromUtc.millisecondsSinceEpoch;
-    final toUnix = toUtc.millisecondsSinceEpoch;
-
-    final List<Map<String, dynamic>> maps = await db.rawQuery(
-      """
-      SELECT
-        rt.tag_name AS key,
-        SUM(r.value) AS value
-      FROM records_tags AS rt
-      INNER JOIN records AS r
-        ON rt.record_id = r.id
-      WHERE r.datetime >= ? AND r.datetime <= ?
-      GROUP BY rt.tag_name
-      ORDER BY value DESC
-    """,
-      [fromUnix, toUnix],
-    );
-    return maps;
+    final records = await getAllRecordsInInterval(from, to);
+    final totals = <String, double>{};
+    for (final record in records) {
+      final value = record.value ?? 0.0;
+      for (final tag in record.tags) {
+        totals[tag] = (totals[tag] ?? 0.0) + value;
+      }
+    }
+    final sorted = totals.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    return sorted
+        .map((entry) => {'key': entry.key, 'value': entry.value})
+        .toList();
   }
 
   Future<void> deleteDatabase() async {
@@ -1989,12 +1991,16 @@ class SqliteDatabase implements DatabaseInterface {
   Future<Set<String>> getRecentlyUsedTags() async {
     final db = (await database)!;
     final List<Map<String, dynamic>> maps = await db.rawQuery('''
-      SELECT DISTINCT rt.tag_name
+      SELECT rt.tag_name
       FROM records_tags AS rt
-      INNER JOIN records AS r
-        ON rt.record_id = r.id
-      ORDER BY r.datetime DESC
-      LIMIT 10
+      INNER JOIN (
+        SELECT id, datetime
+        FROM records
+        ORDER BY datetime DESC
+        LIMIT 10
+      ) recent ON rt.record_id = recent.id
+      GROUP BY rt.tag_name
+      ORDER BY MAX(recent.datetime) DESC
     ''');
     return List.generate(
       maps.length,

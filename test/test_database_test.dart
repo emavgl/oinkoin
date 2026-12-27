@@ -768,7 +768,7 @@ Future main() async {
 
       expect(
         aggregatedTags.length,
-        5,
+        7,
       ); // food, shopping, restaurant, transport, car, income, work
 
       // Verify specific tag aggregations
